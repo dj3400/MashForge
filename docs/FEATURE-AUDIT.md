@@ -1,13 +1,13 @@
-# MashForge — Melty feature audit
+# MashForge — feature audit
 
-This audit compares the launch-era Melty behavior documented in this repository (`README.md`, `docs/CONTRACT.md`, `server/README.md`, `electron/README.md`, `src/game/README.md`) with the MashForge implementation before and after the release-candidate restoration work.
+This audit compares the launch-era reference behavior documented in this repository (`README.md`, `docs/CONTRACT.md`, `server/README.md`, `electron/README.md`, `src/game/README.md`) with the MashForge implementation before and after the release-candidate restoration work.
 
 ## Evidence boundary
 
-- The repository is not a git checkout and contains no original Melty source, installer, proprietary patching engine, or bundled AI model.
-- The original Melty application installed on this PC was intentionally left untouched and was not used as a source of proprietary code or game files.
-- "Original Melty functionality" below means the launch-era behavior documented in this repository's contract and README: Discover, mashup pages, one-click Play install flow, Library, Create with AI, MashForge Net, voice, Arena preview, friends, settings, and the Electron shell.
-- No original Melty capability is invented. Where the proprietary engine or a game-specific loader is unavailable, the gap is called out explicitly.
+- The repository is not a git checkout and contains no original reference app source, installer, proprietary patching engine, or bundled AI model.
+- The original reference application installed on this PC was intentionally left untouched and was not used as a source of proprietary code or game files.
+- "Original reference app functionality" below means the launch-era behavior documented in this repository's contract and README: Discover, mashup pages, one-click Play install flow, Library, Create with AI, MashForge Net, voice, Arena preview, friends, settings, and the Electron shell.
+- No original reference app capability is invented. Where the proprietary engine or a game-specific loader is unavailable, the gap is called out explicitly.
 
 ## Feature comparison
 
@@ -35,7 +35,7 @@ This audit compares the launch-era Melty behavior documented in this repository 
 
 | Item | Why | What MashForge does instead |
 | --- | --- | --- |
-| Melty's proprietary game-patching engine | Not present in the repository and not legally/technically available | Clean-room adapter architecture with reversible file installs and backups |
+| The reference app's proprietary game-patching engine | Not present in the repository and not legally/technically available | Clean-room adapter architecture with reversible file installs and backups |
 | Bundled AI model | No model is bundled | Configurable providers; local Ollama/LM Studio endpoints supported |
 | Real mod creation for Skyrim, GTA V, Cyberpunk 2077, Baldur's Gate 3, Portal 2, Left 4 Dead 2, Elden Ring, Terraria, etc. | Each needs a game-specific loader/SDK/format (ESP/ESM, RPF, WolvenKit `.archive`, `.pak`, VPK, BSP, etc.) | Compatibility status explains the missing integration; imported mod archives can be installed through the generic overlay adapter when the game loads files from that folder |
 | Stardew Valley build on a PC without .NET 6 SDK or SMAPI | External toolchain/game dependency | Scaffold and validation work; build reports the exact missing requirement |
@@ -45,18 +45,18 @@ This audit compares the launch-era Melty behavior documented in this repository 
 
 ## Priority order used
 
-- **P0** — Audit documented Melty behavior vs. current MashForge; identify placeholders and missing systems. Done in this document.
+- **P0** — Audit documented reference behavior vs. current MashForge; identify placeholders and missing systems. Done in this document.
 - **P1** — Real mod creation, editing, validation, build, install, enable/disable, backup/restore, import, export, launch. Done for Minecraft Java resource packs and Stardew Valley SMAPI; generic overlay for imported archives.
 - **P2** — AI provider configuration and tool-using coding agent with history/rollback. Done.
 - **P3** — Online multiplayer hardening: named/token tunnels, custom domain, rate limiting, WS cap, human lobby restore after restart, connection state. Done; TURN remains configurable.
 - **P4** — Connect real mod projects to Play and lobby start; keep Arena clearly labeled. Done.
 - **P5** — Regression tests, packaged Electron, NSIS installer, installed-app smoke test, uninstall/data preservation. Done; see `docs/RELEASE-CANDIDATE.md`.
 
-## 1.1.0 addendum — original Melty upload audit and new systems
+## 1.1.0 addendum — Original reference app upload audit and new systems
 
-### Original Melty upload implementation (read-only audit)
+### Original reference app upload implementation (read-only audit)
 
-The installed Melty app was inspected read-only by extracting `%LOCALAPPDATA%\Programs\melty\resources\app.asar` to a scratch copy under `~/.capy/work/melty-audit/app`. The installed app and `%APPDATA%\Melty` were not modified.
+The installed reference app was inspected read-only by extracting `%LOCALAPPDATA%\Programs\<reference app>\resources\app.asar` to a scratch copy under `~/.capy/work/reference-audit/app`. The installed app and `%APPDATA%\<reference app>` were not modified.
 
 Findings from the bundled desktop code (`dist/main.bundle.mjs`, `pc-uploads.js`, preload):
 
@@ -64,11 +64,11 @@ Findings from the bundled desktop code (`dist/main.bundle.mjs`, `pc-uploads.js`,
 - Uploads required an explicit user **Allow / Don't allow** decision before reading local files.
 - Transfers were chunked with progress, retry, and SHA-256 verification, using direct upload tools `start_upload`, `upload_part_urls`, and `finish_upload`.
 - IPC channels included `mods:pc-upload-look`, `mods:pc-upload-allow`, `mods:pc-upload-decline`, `mods:pc-upload-stop`, `mods:pc-upload-list`, and state pushes on `mods:pc-uploads`; preload exposed `pcUploads` and `agentRuns` (Claude Code/Codex), and a `steamLibrary` IPC surface.
-- The original Melty upload button UI lived in the remote web app and was not bundled in `app.asar`.
+- The original reference app upload button UI lived in the remote web app and was not bundled in `app.asar`.
 
-MashForge 1.1 implements the same user-facing safety principles locally rather than copying Melty's proprietary remote-upload service:
+MashForge 1.1 implements the same user-facing safety principles locally rather than copying the reference app's proprietary remote-upload service:
 
-| Melty behavior | MashForge 1.1 equivalent |
+| Reference behavior | MashForge 1.1 equivalent |
 | --- | --- |
 | Validate local paths and file types | Upload inspection validates file names, archive entries, sizes, and supported formats before commit |
 | Explicit Allow / Don't allow | Nothing is committed until the user presses **Import**; the preview lists entries, warnings, duplicates, and safe fallback |
@@ -105,7 +105,7 @@ MashForge 1.1 implements the same user-facing safety principles locally rather t
 
 ## 1.2.0 addendum — universal modding ecosystem
 
-MashForge 1.2 expands the 1.1 foundation into a multi-game modding workspace while preserving 1.1 data, online systems, installer identity, `mashforge://`, and the original Melty installation. The original Melty app and `%APPDATA%\Melty` were not modified.
+MashForge 1.2 expands the 1.1 foundation into a multi-game modding workspace while preserving 1.1 data, online systems, installer identity, `mashforge://`, and the original reference app installation. The original reference app and `%APPDATA%\<reference app>` were not modified.
 
 ### 1.2 feature status
 
@@ -176,7 +176,7 @@ MashForge 1.2 expands the 1.1 foundation into a multi-game modding workspace whi
 | Real-agent Copy to Agent: Aider 0.86.2 | Exit 0 in 14s; edited `en_us.json`, created proof/report/result, import preview parsed summary, accepted 2 files |
 | Local model | Ollama `qwen3.5:4b`; no paid hosted subscription used |
 | Packaged app / portable | `win-unpacked` and portable 1.3.0: title, preload `appVersion: "1.3.0"`, health `1.3.0`, 12 adapters/15 templates, `/agent-bridge` and other routes rendered, no smoke-script errors |
-| Installer | 1.2.0 silent install → 1.3.0 upgrade exit 0; exe version `1.3.0`; data hash unchanged by install; installed launch preserved profile; uninstall removed app files/dir and protocol key while preserving data/profile; reinstall and second uninstall preserved data; clean 1.3.0 install/launch/uninstall passed; protocol registered at install and removed on uninstall; original Melty hash/file count unchanged |
+| Installer | 1.2.0 silent install → 1.3.0 upgrade exit 0; exe version `1.3.0`; data hash unchanged by install; installed launch preserved profile; uninstall removed app files/dir and protocol key while preserving data/profile; reinstall and second uninstall preserved data; clean 1.3.0 install/launch/uninstall passed; protocol registered at install and removed on uninstall; original reference app hash/file count unchanged |
 
 ### 1.3 caveats and unsupported items
 
@@ -200,7 +200,7 @@ MashForge 1.2 expands the 1.1 foundation into a multi-game modding workspace whi
 | Verification launch observation | `observeLaunch` observes the launched game process/window on Windows; requested-but-unobserved launch is `blocked`; manual `passed` requires evidence | Implemented; `server/__tests__/v14.test.ts` + real Witcher 3 verification evidence |
 | Witcher 3 adapter | Resolves OneDrive Documents `mods.settings` with explicit override; writes `Enabled=true`/`Enabled=false` | Implemented; tests in `server/__tests__/v14.test.ts`; real install/uninstall verified |
 | Release audits | Audits 1–9 checklists, gates, schemas, procedures, CLI, tests, evidence ingestion, certification | Audits 2, 3, 8, 9 pass; Audit 1 blocked on real second-device/two-device checks; 1.4.0 certification **BLOCKED**, `familyBetaReady: false` |
-| Windows packaging | NSIS installer + portable 1.4.0; 1.3.0 and earlier artifacts preserved | Built; upgrade/uninstall/reinstall/clean-install/data-preservation/Melty-preservation validated |
+| Windows packaging | NSIS installer + portable 1.4.0; 1.3.0 and earlier artifacts preserved | Built; upgrade/uninstall/reinstall/clean-install/data-preservation/reference-app preservation validated |
 
 ### 1.4 real-world validation
 
@@ -212,7 +212,7 @@ MashForge 1.2 expands the 1.1 foundation into a multi-game modding workspace whi
 | Real game: The Witcher 3 5.0.0.1145604 | MashForge created, validated, built, and installed a WitcherScript mod; launch observed; in-game notification captured at 45s and 50s; manual behavior verification recorded with evidence; clean uninstall |
 | Network authentication probe | Unauthenticated and `x-profile-id`-only requests rejected; password login and bearer access work; WebSocket token validation works; logout/password changes revoke sessions; LAN access requires authentication |
 | Data migration | 1.3.0 data (7 profiles, 1 project, 9 project files, settings, AI settings) preserved on 1.4.0; auth records initialized |
-| Installer | 1.3.0 install → 1.4.0 upgrade → launch → uninstall → reinstall → launch → uninstall → clean install → launch → clean uninstall all passed; data preserved; executables and protocol key removed on uninstall; original Melty hash/file count unchanged |
+| Installer | 1.3.0 install → 1.4.0 upgrade → launch → uninstall → reinstall → launch → uninstall → clean install → launch → clean uninstall all passed; data preserved; executables and protocol key removed on uninstall; original reference app hash/file count unchanged |
 | Release artifacts | `MashForge-Setup-1.4.0.exe`, `MashForge-Portable-1.4.0.exe`, `win-unpacked/MashForge.exe`; hashes recorded in `audits/results/1.4.0/certification.md`; unsigned |
 
 ### 1.4 caveats and remaining blockers

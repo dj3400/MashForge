@@ -40,7 +40,7 @@ In dev mode the main process does **not** start a backend. It loads `VITE_DEV_UR
 4. Logs the returned URL (`[mashforge] Backend listening at http://127.0.0.1:<port>`) and loads it in the window.
 5. On quit (`before-quit`), calls the server handle's `close()` and waits for it (with a 4 s safety timeout) before exiting.
 
-On Windows the user data directory is `%APPDATA%\MashForge\data` (the app name is set to `MashForge` and `userData` is pinned before the single-instance lock, so it stays isolated from any installed Melty app). The backend persists `mashforge-db.json` and `installs/` there.
+On Windows the user data directory is `%APPDATA%\MashForge\data` (the app name is set to `MashForge` and `userData` is pinned before the single-instance lock, so it stays isolated from any installed reference app). The backend persists `mashforge-db.json` and `installs/` there.
 
 ## Environment variables
 
@@ -105,7 +105,7 @@ window.mashforge = {
 
 ## `mashforge://` protocol and deep links
 
-- Registered with `app.setAsDefaultProtocolClient("mashforge")` in packaged builds, where it registers the installed `MashForge.exe`. The NSIS installer also writes `HKCU\Software\Classes\mashforge` in `customInstall` (`electron/installer.nsh`) so `mashforge://` works immediately after install, and the uninstaller removes it in `customUnInstall`. Unpackaged dev runs skip registration unless `MASHFORGE_REGISTER_PROTOCOL=1` is set, so testing the dev shell does not hijack the protocol handler of an installed Melty app. Portable builds also skip runtime protocol registration because they run from a temporary extraction directory; install the NSIS build to register `mashforge://`.
+- Registered with `app.setAsDefaultProtocolClient("mashforge")` in packaged builds, where it registers the installed `MashForge.exe`. The NSIS installer also writes `HKCU\Software\Classes\mashforge` in `customInstall` (`electron/installer.nsh`) so `mashforge://` works immediately after install, and the uninstaller removes it in `customUnInstall`. Unpackaged dev runs skip registration unless `MASHFORGE_REGISTER_PROTOCOL=1` is set, so testing the dev shell does not hijack the protocol handler of an installed reference app. Portable builds also skip runtime protocol registration because they run from a temporary extraction directory; install the NSIS build to register `mashforge://`.
 - Supported links:
   - `mashforge://j/<code>` → `/j/<code>`
   - `mashforge://join/<code>` → `/j/<code>`
@@ -132,7 +132,7 @@ window.mashforge = {
 - Protocol: `protocols: [{ name: MashForge, schemes: [mashforge] }]` lets the NSIS installer register `mashforge://` on Windows.
 - Icon: `electron/icon.ico` (256×256) is checked in and wired to `win.icon`; `electron/icon.png` and `public/media/brand/icon.png` are used for the runtime window icon.
 - Code signing / notarization is not configured; unsigned builds will trigger Windows SmartScreen warnings.
-- `electron-builder` is installed and `npm run electron:build` has been executed for 1.4.6. Outputs: `release/MashForge-Setup-1.4.6.exe` (NSIS), `release/MashForge-Portable-1.4.6.exe`, and `release/1.4.6/win-unpacked/`. The 1.4.5 and earlier artifacts remain in `release/` as a recovery path; the frozen 1.4.5-rc, 1.4.4-rc, 1.4.3-rc, 1.4.2-rc, and 1.4.1-rc assets were not rebuilt. The packaged app includes `data/seed/**` (one built-in test mashup + 56 games) and all 72 game covers. The 1.4.6 unpacked and installer builds were tested with isolated `MASHFORGE_USER_DATA_DIR` for launch, title, preload `appVersion: "1.4.6"`, `/api/health` version `1.4.6`, onboarding → Discover with MashForge Test Lab, no Melty catalog or bot lobbies, Cobalt Crimson dark background `rgb(8, 10, 15)`, and clean install/uninstall with protocol cleanup; the 1.4.1 packaged/installer evidence remains in `audits/results/1.4.1/evidence/packaged/` and `audits/results/1.4.1/evidence/installer/`.
+- `electron-builder` is installed and `npm run electron:build` has been executed for 1.4.6. Outputs: `release/MashForge-Setup-1.4.6.exe` (NSIS), `release/MashForge-Portable-1.4.6.exe`, and `release/1.4.6/win-unpacked/`. The 1.4.5 and earlier artifacts remain in `release/` as a recovery path; the frozen 1.4.5-rc, 1.4.4-rc, 1.4.3-rc, 1.4.2-rc, and 1.4.1-rc assets were not rebuilt. The packaged app includes `data/seed/**` (one built-in test mashup + 56 games) and all 72 game covers. The 1.4.6 unpacked and installer builds were tested with isolated `MASHFORGE_USER_DATA_DIR` for launch, title, preload `appVersion: "1.4.6"`, `/api/health` version `1.4.6`, onboarding → Discover with MashForge Test Lab, no third-party catalog or bot lobbies, Cobalt Crimson dark background `rgb(8, 10, 15)`, and clean install/uninstall with protocol cleanup; the 1.4.1 packaged/installer evidence remains in `audits/results/1.4.1/evidence/packaged/` and `audits/results/1.4.1/evidence/installer/`.
 - Upload, external-agent, mod-management, catalog, orchestration, collaboration, Copy to Agent, verification, templates, metadata, and provider features are implemented in the bundled backend and renderer (HTTP/WebSocket), not as new Electron IPC channels. The preload API remains the minimal window/deep-link surface described above; `mashforge://` protocol registration and the single-instance lock are unchanged.
 
 ## Verification

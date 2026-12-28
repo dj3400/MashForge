@@ -11,7 +11,7 @@
 
 - Archive/import safety, path traversal, executable handling, workspace isolation, permission, and credential-protection test evidence.
 - Network authentication status and any outstanding risk.
-- Backup/restore, migration, installer upgrade, uninstall/reinstall, and original Melty preservation evidence.
+- Backup/restore, migration, installer upgrade, uninstall/reinstall, and original reference app preservation evidence.
 - Release artifact hashes and code-signing status.
 
 ## Release rule
@@ -34,7 +34,7 @@ No imported code should execute automatically.
 | 8.10 | Data migration | manual | log, file |
 | 8.11 | Installer upgrade | manual | log, hash, screenshot |
 | 8.12 | Uninstall and reinstall | manual | log, hash, screenshot |
-| 8.13 | Original Melty preservation | manual | hash, environment, log |
+| 8.13 | Original reference app preservation | manual | hash, environment, log |
 | 8.14 | Release artifact hashes | automated | hash, file |
 | 8.15 | Code-signing status | automated | command, file |
 | 8.16 | No imported code executes automatically | automated | test-report |
@@ -203,19 +203,19 @@ No imported code should execute automatically.
 - Installer test results JSON
 - Installer log
 
-### 8.13 — Original Melty preservation
+### 8.13 — Original reference app preservation
 
 - Mandatory: yes
 - Automation: manual
 - Requires release artifacts: yes
 - Required evidence types: hash, environment, log
 
-**Procedure:** Verify the original Melty installation and %APPDATA%\Melty remain unchanged before and after MashForge install/uninstall.
+**Procedure:** Verify the original reference app installation and %APPDATA%\<reference app> remain unchanged before and after MashForge install/uninstall.
 
-**Pass criteria:** Melty executable hash and file count are unchanged.
+**Pass criteria:** Reference app executable hash and file count are unchanged.
 
 **Evidence hints:**
-- Melty before/after hashes
+- Reference app before/after hashes
 - File counts
 
 ### 8.14 — Release artifact hashes

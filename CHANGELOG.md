@@ -4,9 +4,9 @@
 
 ### Changed
 
-- Removed the Melty-derived 72-mashup seed catalog and the built-in fallback mashups. MashForge now starts with one locally authored test mashup, **MashForge Test Lab** (Minecraft: Java Edition × Skyrim Special Edition), with multiplayer up to 16 players, invite links, public rooms, voice chat, Arena preview, install/uninstall, favorites, recent, and publishing flows.
+- Removed the third-party 72-mashup seed catalog and the built-in fallback mashups. MashForge now starts with one locally authored test mashup, **MashForge Test Lab** (Minecraft: Java Edition × Skyrim Special Edition), with multiplayer up to 16 players, invite links, public rooms, voice chat, Arena preview, install/uninstall, favorites, recent, and publishing flows.
 - Removed seeded bot profiles, bot-hosted public lobbies, seeded friend requests, and the demo social graph from production. Bot profiles/lobbies/friends/requests/DMs are cleaned from existing local databases on launch; human profiles, local mashups, projects, installs, and settings are preserved. Demo bots remain available only behind `MASHFORGE_DEMO_BOTS=1` for automated tests and demos.
-- Removed `MELTY_*` environment fallbacks from the server and Electron shell. MashForge uses its own bundled Node/Express + WebSocket backend and `MASHFORGE_*` configuration only.
+- Removed legacy environment fallbacks from the server and Electron shell. MashForge uses its own bundled Node/Express + WebSocket backend and `MASHFORGE_*` configuration only.
 - Added `MASHFORGE_SEED_DIR` support for custom/test seed directories; production uses `data/seed` with the single test mashup.
 - Added locally generated cover and gallery art for MashForge Test Lab: `public/media/covers/mashforge-test-lab.jpg`, `public/media/gallery/mashforge-test-lab-1.jpg`, and `public/media/gallery/mashforge-test-lab-2.jpg`.
 - Updated Discover, Play Together, Friends, Create, onboarding, and Settings About for the clean-start catalog: empty states guide to Create/My Games, Quick Play and Quick lobby handle an empty catalog gracefully, and the lobby modal explains when no multiplayer mashups exist.
@@ -17,10 +17,10 @@
 
 - `npm run typecheck`, `npm run build`, `npm run test:server` (82/82), `npm run test:arena` (18/18), `npm run test:audits` (23/23), and `npm run test:e2e` (66/66) pass.
 - Production-mode backend check: fresh data dir returns 0 bots, 0 public lobbies, 0 friends/requests, and the single `mashforge-test-lab` mashup; migration of a copy of the real database removes all 6 bots, 3 bot lobbies, bot friend links, bot requests, and bot DMs while preserving both human profiles and local mashups.
-- Production-mode UI check: Discover shows MashForge Test Lab with no Melty titles, Play Together shows 0 public lobbies and no bot names, Friends shows no bot names, Create shows the games grid and Surprise me, Game Library shows the 72 game covers, and Settings About shows `v1.4.6` with no 72-mashup claim.
+- Production-mode UI check: Discover shows MashForge Test Lab with no third-party catalog titles, Play Together shows 0 public lobbies and no bot names, Friends shows no bot names, Create shows the games grid and Surprise me, Game Library shows the 72 game covers, and Settings About shows `v1.4.6` with no 72-mashup claim.
 - Packaging: `MashForge-Setup-1.4.6.exe` (159,688,737 bytes, SHA-256 `56D8B94F79BC7F3763EF9358FD05B7B8112EABCB0607665F8DB5419234D138F8`) and `MashForge-Portable-1.4.6.exe` (147,000,526 bytes, SHA-256 `8305F69BFF0B3150BBA77B8DD68950208A130F0C66B523066BD61EE23F3E173B`), unsigned. The frozen `v1.4.5-rc` and earlier assets were not rebuilt or modified.
-- Packaged 1.4.6 smoke: `release/1.4.6/win-unpacked/MashForge.exe` launched with isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.6"`, onboarding → Discover with `MashForge Test Lab`, catalog total 1, 0 public lobbies, no Melty titles, Quick Play opens PlayFlow for the test mashup, game covers and test media return HTTP 200; real MashForge data hash unchanged (`67DB9BFB9E9C4107C3864DECDD4139936BD84E09DD73B705228ACCCB1F2015BC`).
-- Installer 1.4.6 smoke: silent install to a temp folder exited 0, installed version `1.4.6`, registered `mashforge://`, launched with isolated user data, preload `appVersion: "1.4.6"`, health `1.4.6`, catalog total 1 (`mashforge-test-lab`), 0 public lobbies; silent uninstall exited 0, removed the executable and protocol key, left Melty and real MashForge data unchanged.
+- Packaged 1.4.6 smoke: `release/1.4.6/win-unpacked/MashForge.exe` launched with isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.6"`, onboarding → Discover with `MashForge Test Lab`, catalog total 1, 0 public lobbies, no third-party catalog titles, Quick Play opens PlayFlow for the test mashup, game covers and test media return HTTP 200; real MashForge data hash unchanged (`67DB9BFB9E9C4107C3864DECDD4139936BD84E09DD73B705228ACCCB1F2015BC`).
+- Installer 1.4.6 smoke: silent install to a temp folder exited 0, installed version `1.4.6`, registered `mashforge://`, launched with isolated user data, preload `appVersion: "1.4.6"`, health `1.4.6`, catalog total 1 (`mashforge-test-lab`), 0 public lobbies; silent uninstall exited 0, removed the executable and protocol key, left the reference app and real MashForge data unchanged.
 
 ## 1.4.5 — Cobalt Crimson blue-red gradient and more game covers (2026-12-28)
 
@@ -38,7 +38,7 @@
 
 - `npm run typecheck`, `npm run build`, `npm run test:server` (82/82), `npm run test:arena` (18/18), `npm run test:audits` (23/23), and `npm run test:e2e` (66/66; one J4 timing flake passed on rerun) pass.
 - Packaged 1.4.5 smoke: `release/1.4.5/win-unpacked/MashForge.exe` launched with isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.5"`, onboarding → Discover, horizontal TopNav, no sidebar, page background `rgb(8, 10, 15)`, theme-color `#080a0f`, Quick Play opens PlayFlow, 48 visible card Play buttons, new game covers served with HTTP 200; real MashForge data hash unchanged.
-- Installer 1.4.5 smoke: silent install to a temp folder exited 0, installed version `1.4.5`, registered `mashforge://`, launched with isolated user data, preload `appVersion: "1.4.5"` and health `1.4.5`; silent uninstall exited 0, removed the executable and protocol key, left Melty and real MashForge data unchanged.
+- Installer 1.4.5 smoke: silent install to a temp folder exited 0, installed version `1.4.5`, registered `mashforge://`, launched with isolated user data, preload `appVersion: "1.4.5"` and health `1.4.5`; silent uninstall exited 0, removed the executable and protocol key, left the reference app and real MashForge data unchanged.
 
 ## 1.4.4 — sleek dark identity and one-click actions (2026-12-28)
 
@@ -56,7 +56,7 @@
 - `npm run typecheck`, `npm run build`, `npm run test:server` (82/82), `npm run test:arena` (18/18), `npm run test:audits` (23/23), and `npm run test:e2e` (66/66) pass.
 - One-click Playwright check: onboarding one-click start → Discover; TopNav Quick Play, Discover Quick Play, and mashup card Play now open PlayFlow; Create Surprise me opens the AI flow; Net Quick lobby creates and opens a lobby; no page errors.
 - Packaged 1.4.4 smoke: `release/1.4.4/win-unpacked/MashForge.exe` launched with isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.4"`, onboarding → Discover, horizontal TopNav, no sidebar, page background `rgb(8, 10, 15)`, theme-color `#080a0f`, Quick Play opens PlayFlow, 24 visible card Play buttons; real MashForge data hash unchanged.
-- Installer 1.4.4 smoke: silent install to a temp folder exited 0, installed version `1.4.4`, registered `mashforge://`, launched with isolated user data, preload `appVersion: "1.4.4"` and health `1.4.4`; silent uninstall exited 0, removed the executable and protocol key, left Melty and real MashForge data unchanged.
+- Installer 1.4.4 smoke: silent install to a temp folder exited 0, installed version `1.4.4`, registered `mashforge://`, launched with isolated user data, preload `appVersion: "1.4.4"` and health `1.4.4`; silent uninstall exited 0, removed the executable and protocol key, left the reference app and real MashForge data unchanged.
 
 ## 1.4.3 — blueprint workshop identity (2026-12-28)
 
@@ -73,7 +73,7 @@
 
 - `npm run typecheck`, `npm run build`, `npm run test:server` (82/82), `npm run test:arena` (18/18), `npm run test:audits` (23/23), and `npm run test:e2e` (66/66) pass.
 - Packaged 1.4.3 smoke: `release/1.4.3/win-unpacked/MashForge.exe` launched with isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.3"`, onboarding → Discover, horizontal TopNav, no sidebar, page background `rgb(242, 234, 216)`, titlebar `rgb(29, 36, 48)`; real MashForge data hash unchanged.
-- Installer 1.4.3 smoke: silent install to a temp folder exited 0, installed version `1.4.3`, registered `mashforge://`, launched with isolated user data, preload `appVersion: "1.4.3"` and health `1.4.3`; silent uninstall exited 0, removed the executable and protocol key, left Melty and real MashForge data unchanged.
+- Installer 1.4.3 smoke: silent install to a temp folder exited 0, installed version `1.4.3`, registered `mashforge://`, launched with isolated user data, preload `appVersion: "1.4.3"` and health `1.4.3`; silent uninstall exited 0, removed the executable and protocol key, left the reference app and real MashForge data unchanged.
 
 ## 1.4.2 — workshop identity (2026-12-28)
 
@@ -90,7 +90,7 @@
 
 - `npm run typecheck`, `npm run build`, `npm run test:server` (82/82), `npm run test:arena` (18/18), `npm run test:audits` (23/23), and `npm run test:e2e` (66/66) pass.
 - Packaged 1.4.2 smoke: `release/1.4.2/win-unpacked/MashForge.exe` launched with title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.2"`, onboarding → Discover, horizontal TopNav present, no sidebar.
-- Installer 1.4.2 smoke: silent install to a temp folder exited 0, installed version `1.4.2`, registered `mashforge://`, launched with preload `appVersion: "1.4.2"` and health `1.4.2`; silent uninstall exited 0, removed the executable and protocol key, and left Melty unchanged.
+- Installer 1.4.2 smoke: silent install to a temp folder exited 0, installed version `1.4.2`, registered `mashforge://`, launched with preload `appVersion: "1.4.2"` and health `1.4.2`; silent uninstall exited 0, removed the executable and protocol key, and left the reference app unchanged.
 
 ## 1.4.1 — universal Agent Harness provider expansion (2026-12-27)
 
@@ -118,7 +118,7 @@
 - `server/agents/registry.ts` resolves Electron asar-backed batch shims so prompts containing quotes are passed safely to DeepAI Code.
 - `server/agents/manager.ts` uses synchronous `taskkill` on Windows so cancelled process trees release work directories deterministically.
 - App version bumped to **1.4.1** in `package.json`, `package-lock.json`, `server/fallbackSeed.ts`, Settings About, and Electron preload fallback.
-- `README.md`, `docs/PROVIDERS.md`, `docs/CONTRACT.md`, `docs/AUTHENTICATION.md`, `docs/AGENT-BRIDGE.md`, `docs/MELTY-FEATURE-AUDIT.md`, and `docs/RELEASE-CANDIDATE.md` updated for 1.4.1.
+- `README.md`, `docs/PROVIDERS.md`, `docs/CONTRACT.md`, `docs/AUTHENTICATION.md`, `docs/AGENT-BRIDGE.md`, `docs/FEATURE-AUDIT.md`, and `docs/RELEASE-CANDIDATE.md` updated for 1.4.1.
 
 ### Fixed
 
@@ -142,8 +142,8 @@
 - Real Freebuff acceptance — 3/3 tasks verified and accepted; rollback, cancellation, and recovery verified; `ACCEPTED`
 - Common benchmark — DeepAI Code 44.4s, FreeCode 135.3s, Freebuff 29.4s, Capy 26.7s, each verified
 - 1.4.1 artifacts — `MashForge-Setup-1.4.1.exe` (158,359,806 bytes, SHA-256 `126689D95A1F8BF774705EDF442435FECE6E09AA1AF7463B6454776505309FC0`), `MashForge-Portable-1.4.1.exe` (145,579,517 bytes, SHA-256 `C73ADE0A088E63DBC639341F443788F9C97F718DDE1179AEC1F799411152D421`), `win-unpacked/MashForge.exe` (250,922,496 bytes, SHA-256 `61AEB25D7AE372C5EF34431A2E84A8C6CC1A8764F7CC1B932C813060829D50A2`); unsigned
-- Packaged app smoke — unpacked and portable 1.4.1 launched with title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.1"`, health `1.4.1`; portable created no install directory and left `mashforge://` unchanged; real MashForge data restored to original hash; Melty hash and `%APPDATA%\Melty` file count unchanged; protocol key absent at end. Evidence: `audits/results/1.4.1/evidence/packaged/results.json`.
-- Installer smoke — `MashForge-Setup-1.4.1.exe` silent install exited 0, installed version `1.4.1`, registered `mashforge://`, launched with preload `appVersion: "1.4.1"` and health `1.4.1`; silent uninstall exited 0, removed the executable and protocol key, preserved `%APPDATA%\MashForge\data`; real data restored to original hash; Melty hash and file count unchanged. Evidence: `audits/results/1.4.1/evidence/installer/results.json`.
+- Packaged app smoke — unpacked and portable 1.4.1 launched with title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.1"`, health `1.4.1`; portable created no install directory and left `mashforge://` unchanged; real MashForge data restored to original hash; reference app hash and `%APPDATA%\<reference app>` file count unchanged; protocol key absent at end. Evidence: `audits/results/1.4.1/evidence/packaged/results.json`.
+- Installer smoke — `MashForge-Setup-1.4.1.exe` silent install exited 0, installed version `1.4.1`, registered `mashforge://`, launched with preload `appVersion: "1.4.1"` and health `1.4.1`; silent uninstall exited 0, removed the executable and protocol key, preserved `%APPDATA%\MashForge\data`; real data restored to original hash; reference app hash and file count unchanged. Evidence: `audits/results/1.4.1/evidence/installer/results.json`.
 - 1.4.0 regression — existing authentication, verification, Copy to Agent, ZIP import/export, workspace permissions, cancellation, multi-agent orchestration, snapshots/rollback, project data, and installer/portable tests remain in the suite and pass.
 
 ## 1.4.0 — network authentication, verification evidence, and release audits (2026-12-26)
@@ -156,7 +156,7 @@
 - **Audit 3 test classification**: real-agent runs and simulated tests are reported separately; simulated tests never satisfy real-agent compatibility.
 - **Audit 5 capacity rules**: real multi-machine/load-test evidence is required; the 256-player claim requires documented sustained-load testing, not a configuration setting or connection-only test.
 - **Audit 6/7 Knowledge Core procedures**: governance and regression/reliability checklists are defined for the future Knowledge Core; the current baseline marks them blocked because the system is not implemented in 1.3.0.
-- **Audit 8 security/recovery/release integrity**: archive safety, path traversal, executable handling, workspace isolation, permissions, credential protection, network authentication status, backup/restore, migration, installer upgrade/uninstall/Melty preservation, artifact hashes, code-signing status, and no-auto-execution checks.
+- **Audit 8 security/recovery/release integrity**: archive safety, path traversal, executable handling, workspace isolation, permissions, credential protection, network authentication status, backup/restore, migration, installer upgrade/uninstall/reference app preservation, artifact hashes, code-signing status, and no-auto-execution checks.
 - **Audit 9 release certification**: generated report with audit identifier/version, environment, coverage, passed/failed/blocked/not-tested checks, known limitations, outstanding risks, artifact hashes, code-signing status, and final decision.
 - **1.4.0 certification** (`audits/results/1.4.0/`): regenerated with `npm run audit:baseline -- --release 1.4.0`; decision **BLOCKED**, `familyBetaReady: false`, 5 audits / 63 checks (54 passed, 0 failed, 9 blocked, 0 not tested). Audits 2, 3, 8, and 9 pass with real evidence; Audit 1 remains blocked only on the checks that require a separate physical Windows PC and two-device collaboration evidence.
 - **Network authentication** (`server/auth.ts`, `server/routes.ts`, `server/ws.ts`, `server/store.ts`, client session handling): scrypt password hashing, opaque bearer session tokens stored hashed, 30-day sessions, login lockout, session listing/revocation, password changes, loopback-only legacy profile claim, `Authorization: Bearer` on API routes, and `Sec-WebSocket-Protocol: mashforge, <token>` on WebSocket connections. Local-only endpoints reject forwarded/tunneled requests, cross-site browser requests, and non-loopback origins; CORS is restricted to same-origin, local dev, and configured public origins. The client-supplied `x-profile-id` header is no longer accepted as identity.
@@ -194,7 +194,7 @@
 - Real game: The Witcher 3 5.0.0.1145604 launch observed, in-game notification captured at 45s and 50s, manual behavior verification recorded with evidence, clean uninstall. Evidence: `audits/results/1.4.0/evidence/game-evidence.json` and `evidence/game/`.
 - Network authentication probe: unauthenticated and `x-profile-id`-only requests rejected, password login and bearer access work, WebSocket token validation works, logout/password changes revoke sessions, LAN access requires authentication. Evidence: `audits/results/1.4.0/evidence/auth-evidence.json`.
 - Data migration: 1.3.0 data (7 profiles, 1 project, 9 project files, settings, AI settings) preserved on 1.4.0; auth records initialized. Evidence: `audits/results/1.4.0/evidence/migration-evidence.json`.
-- Installer: 1.3.0 install → 1.4.0 upgrade → launch → uninstall → reinstall → launch → uninstall → clean install → launch → clean uninstall all passed; data preserved; executables and `mashforge://` protocol key removed on uninstall; original Melty hash and `%APPDATA%\Melty` file count unchanged; real MashForge data restored to original hash. Evidence: `audits/results/1.4.0/evidence/installer/`.
+- Installer: 1.3.0 install → 1.4.0 upgrade → launch → uninstall → reinstall → launch → uninstall → clean install → launch → clean uninstall all passed; data preserved; executables and `mashforge://` protocol key removed on uninstall; original reference app hash and `%APPDATA%\<reference app>` file count unchanged; real MashForge data restored to original hash. Evidence: `audits/results/1.4.0/evidence/installer/`.
 - Portable: `MashForge-Portable-1.4.0.exe` launched with title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.0"`, health `1.4.0`; no install directory or `mashforge://` protocol key was created; real data restored to original hash. The portable build still uses the shared `%APPDATA%\MashForge` data directory. Evidence: `audits/results/1.4.0/evidence/portable/`.
 - Release artifacts: `MashForge-Setup-1.4.0.exe` (158,345,351 bytes, SHA-256 `5A9D1AAD6E46403CDC1D41376301583A9C62B490AC2D4CD57576F193FC62AC93`), `MashForge-Portable-1.4.0.exe` (145,567,159 bytes, SHA-256 `C756B35086567A9B2D9039BDA7944FD92FA069BF40FB6C9E8B18FA8722E58BA1`), `win-unpacked/MashForge.exe` (250,922,496 bytes, SHA-256 `E1DC746ACDAF7404D52AB3B9B4AEFDF0F3F3484A85C41C3CB0FB5463E9F93A97`); all unsigned.
 
@@ -241,7 +241,7 @@
 - `npm run build` — pass
 - `npm run test:e2e` — 66/66 steps; 0 page errors; 3 expected console errors (409 from adding an existing friend, 404 from the intentionally bad invite handle, 404 from the L2 rollback fetch check); new screenshots include `agent-bridge.png`, `agent-bridge-import.png`, `project-verify.png`, `project-details.png`, `create-templates.png`, `multi-agent-copy.png`, `multi-agent-bridge.png`, `multi-agent-merged.png`, `settings-ai-13.png`, `agents-copy.png`, `mod-catalog-verified.png`, `game-workspace-templates.png`, `mod-manager-13.png`
 - Real-world Copy to Agent validation: Codex CLI 0.180.0 (52s), OpenCode 1.19.6 (46s), and Aider 0.86.2 (14s) each received a real exported package, edited `package/assets/minecraft/lang/en_us.json`, created a proof file, `AGENT-REPORT.md`, and `mashforge-result.json`, and returned files that MashForge imported, previewed, and accepted into the project (2 files each). Codex wrote its report/result as UTF-16LE via PowerShell; UTF-16 BOM decoding was added to Agent Bridge and covered by a test. See `docs/RELEASE-CANDIDATE.md` for details.
-- Windows packaging and installer verification: `MashForge-Setup-1.3.0.exe`, `MashForge-Portable-1.3.0.exe`, and `win-unpacked/MashForge.exe` built; packaged/portable smoke checks passed (title, preload `appVersion: "1.3.0"`, health `1.3.0`, 12 adapters/15 templates, `/agent-bridge` and other 1.3 routes); 1.2.0 → 1.3.0 upgrade, clean install, launch, uninstall, reinstall, data/profile preservation, and `mashforge://` registration/cleanup passed; original Melty untouched. See `docs/RELEASE-CANDIDATE.md`.
+- Windows packaging and installer verification: `MashForge-Setup-1.3.0.exe`, `MashForge-Portable-1.3.0.exe`, and `win-unpacked/MashForge.exe` built; packaged/portable smoke checks passed (title, preload `appVersion: "1.3.0"`, health `1.3.0`, 12 adapters/15 templates, `/agent-bridge` and other 1.3 routes); 1.2.0 → 1.3.0 upgrade, clean install, launch, uninstall, reinstall, data/profile preservation, and `mashforge://` registration/cleanup passed; original reference app untouched. See `docs/RELEASE-CANDIDATE.md`.
 
 ## 1.2.0 — universal modding ecosystem (2026-12-25)
 
@@ -346,7 +346,7 @@
 - API rate limiting and per-IP WebSocket connection cap.
 - Human lobby membership and host restored after server restart; player connection state tracked.
 - Windows NSIS installer and portable build; `data/seed/**` included in the packaged app.
-- Documentation: `docs/MELTY-FEATURE-AUDIT.md`, `docs/RELEASE-CANDIDATE.md`, this changelog.
+- Documentation: `docs/FEATURE-AUDIT.md`, `docs/RELEASE-CANDIDATE.md`, this changelog.
 
 ### Fixed
 

@@ -10,7 +10,7 @@ owners.
   generated locally with PIL when no cover was archived or the download failed)
 - `previews/<slug>.mp4` — short preview clips (3 MB or smaller)
 - `gallery/<slug>-N.jpg` — extra 1280x720 screenshots from the launch-era media list
-- `games/<slug>.jpg` — 600x900 game box art (Steam CDN, Melty game assets, or generated)
+- `games/<slug>.jpg` — 600x900 game box art (Steam CDN, legacy game assets, or generated)
 
 The production seed now ships one built-in test mashup (`mashforge-test-lab`) and 56 game
 records. `scripts/build-assets.py` remains as a historical asset-import script; it is not run

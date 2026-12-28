@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "auditId": "AUDIT-5",
   "auditVersion": "1.0.0",
-  "title": "MeltyNet Multiplayer Capacity",
+  "title": "MashForge Net Multiplayer Capacity",
   "objective": "Establish measurable multiplayer reliability.",
   "mandatoryFrom": "1.5.0",
   "requiresRealSecondDevice": true,

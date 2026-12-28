@@ -9,7 +9,7 @@
   "evidenceRequirements": [
     "Archive/import safety, path traversal, executable handling, workspace isolation, permission, and credential-protection test evidence.",
     "Network authentication status and any outstanding risk.",
-    "Backup/restore, migration, installer upgrade, uninstall/reinstall, and original Melty preservation evidence.",
+    "Backup/restore, migration, installer upgrade, uninstall/reinstall, and original reference app preservation evidence.",
     "Release artifact hashes and code-signing status."
   ],
   "releaseRule": "No imported code should execute automatically.",
@@ -298,7 +298,7 @@
     },
     {
       "id": "8.13",
-      "title": "Original Melty preservation",
+      "title": "Original reference app preservation",
       "mandatory": true,
       "automation": "manual",
       "requiresRealSecondDevice": false,
@@ -312,10 +312,10 @@
         "environment",
         "log"
       ],
-      "procedure": "Verify the original Melty installation and %APPDATA%\\Melty remain unchanged before and after MashForge install/uninstall.",
-      "passCriteria": "Melty executable hash and file count are unchanged.",
+      "procedure": "Verify the original reference app installation and %APPDATA%\\<reference app> remain unchanged before and after MashForge install/uninstall.",
+      "passCriteria": "Reference app executable hash and file count are unchanged.",
       "evidenceHints": [
-        "Melty before/after hashes",
+        "Reference app before/after hashes",
         "File counts"
       ]
     },

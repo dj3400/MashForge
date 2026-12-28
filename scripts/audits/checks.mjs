@@ -460,6 +460,8 @@ function installerCheck(ctx, check) {
   }
   const data = loaded.data;
   const checks = data.checks ?? {};
+  const referenceBefore = checks.referenceBefore ?? checks.meltyBefore;
+  const referenceAfter = checks.referenceAfter ?? checks.meltyAfter;
   const steps = data.steps ?? {};
   const afterUpgrade = checks.afterUpgrade ?? checks.afterUpgrade13 ?? null;
   const afterReinstall = checks.afterReinstall ?? checks.afterReinstall13 ?? null;
@@ -483,7 +485,7 @@ function installerCheck(ctx, check) {
   const evidence = [
     makeEvidence({ type: "log", description: "Installer audit results", path: relPath(loaded.full), sha256: sha256File(loaded.full) }),
     makeEvidence({ type: "file", description: "Installer results JSON", path: relPath(loaded.full), sha256: sha256File(loaded.full) }),
-    makeEvidence({ type: "hash", description: `Melty before/after hashes: ${checks.meltyBefore?.hash ?? "missing"} / ${checks.meltyAfter?.hash ?? "missing"}` }),
+    makeEvidence({ type: "hash", description: `Reference app before/after hashes: ${referenceBefore?.hash ?? "missing"} / ${referenceAfter?.hash ?? "missing"}` }),
     makeEvidence({ type: "environment", description: `Installer audit target version: ${version ?? "unknown"}` }),
     ...(screenshotEvidence.length > 0 ? screenshotEvidence : [makeEvidence({ type: "screenshot", description: "Installer audit smoke evidence recorded in results JSON" })]),
   ];
@@ -585,30 +587,30 @@ function installerCheck(ctx, check) {
   }
   if (check.id === "8.13") {
     const ok = Boolean(
-      checks.meltyBefore?.hash &&
-        checks.meltyAfter?.hash &&
-        checks.meltyBefore.hash === checks.meltyAfter.hash &&
-        String(checks.meltyBefore.fileCount) === String(checks.meltyAfter.fileCount)
+      referenceBefore?.hash &&
+        referenceAfter?.hash &&
+        referenceBefore.hash === referenceAfter.hash &&
+        String(referenceBefore.fileCount) === String(referenceAfter.fileCount)
     );
     return ok
       ? {
           status: "passed",
-          summary: "Original Melty executable hash and %APPDATA%\\Melty file count are unchanged.",
+          summary: "Original reference app executable hash and %APPDATA%\\<reference app> file count are unchanged.",
           details: [
-            `hash=${checks.meltyBefore.hash}`,
-            `fileCount=${checks.meltyBefore.fileCount}`,
+            `hash=${referenceBefore.hash}`,
+            `fileCount=${referenceBefore.fileCount}`,
             `mashforge data restored=${checks.dataRestored?.matchesOriginal === true}`,
             `protocol after cleanup='${checks.protocolAfterCleanup ?? ""}'`,
           ],
           evidence,
-          metrics: { meltyHash: checks.meltyBefore.hash, fileCount: checks.meltyBefore.fileCount },
+          metrics: { referenceHash: referenceBefore.hash, fileCount: referenceBefore.fileCount },
         }
       : {
           status: "failed",
-          summary: "Original Melty preservation check failed.",
-          details: [`before=${JSON.stringify(checks.meltyBefore)}`, `after=${JSON.stringify(checks.meltyAfter)}`],
+          summary: "Original reference app preservation check failed.",
+          details: [`before=${JSON.stringify(referenceBefore)}`, `after=${JSON.stringify(referenceAfter)}`],
           evidence,
-          reproductionSteps: ["Compare Melty executable hash and %APPDATA%\\Melty file count before and after installer audit"],
+          reproductionSteps: ["Compare reference app executable hash and %APPDATA%\\<reference app> file count before and after installer audit"],
           severity: "critical",
           metrics: {},
         };
