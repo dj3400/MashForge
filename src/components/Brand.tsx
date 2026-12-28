@@ -13,7 +13,7 @@ export function MashForgeMark({ size = 28, className = "" }: { size?: number; cl
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <rect width="64" height="64" rx="16" fill="#008CFD" />
+      <rect width="64" height="64" rx="16" fill="#EA580C" />
       <path
         d="M12 50V16c0-1.7 1.3-3 3-3h4.2c1.2 0 2.3.7 2.8 1.8L32 36.2l9.9-21.4c.5-1.1 1.6-1.8 2.8-1.8H49c1.7 0 3 1.3 3 3v34c0 1.7-1.3 3-3 3h-4.5c-1.7 0-3-1.3-3-3V27.8L35.2 44c-.5 1.1-1.6 1.8-2.8 1.8h-.8c-1.2 0-2.3-.7-2.8-1.8L22.5 27.8V50c0 1.7-1.3 3-3 3H15c-1.7 0-3-1.3-3-3z"
         fill="white"
@@ -62,7 +62,7 @@ export function Avatar({
   style?: CSSProperties;
 }) {
   const emoji = profile.avatarEmoji?.trim();
-  const color = profile.avatarColor || "#008cfd";
+  const color = profile.avatarColor || "#ea580c";
   const presenceClass =
     presence === true || presence === "online"
       ? "online"

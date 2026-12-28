@@ -1116,7 +1116,7 @@ export function Settings() {
                   </div>
                 </div>
                 <div className="field" style={{ marginTop: 14 }}>
-                  <span className="label">Share address</span>
+                  <span className="label">Invite address</span>
                   <div className="row" style={{ gap: 8 }}>
                     <code
                       className="mono"
@@ -1147,15 +1147,15 @@ export function Settings() {
                   </div>
                   <p className="muted small" style={{ marginTop: 8 }}>
                     {networkInfo?.publicUrl
-                      ? "This public address is used for invite links."
+                      ? "Friends can join from anywhere using this public address."
                       : networkInfo?.lanEnabled
-                        ? "Friends on the same network can open this address in a browser or point the desktop app at it with MASHFORGE_SERVER_URL."
-                        : "LAN sharing is off. Run npm run start:lan (or set MASHFORGE_HOST=0.0.0.0) so another PC can join with your invite link."}
+                        ? "Friends on the same Wi-Fi can join using this address."
+                        : "This PC only. Friends on other PCs can join when LAN sharing or online mode is enabled."}
                   </p>
                 </div>
                 <div className="row" style={{ gap: 10, marginTop: 14 }}>
                   <button className="btn btn-primary" onClick={() => navigate("/net")}>
-                    <RadioTower size={16} /> Open MashForge Net
+                    <RadioTower size={16} /> Open Play Together
                   </button>
                   <button className="btn btn-secondary" onClick={() => navigate("/net?create=1")}>
                     <Plus size={16} /> Create a lobby
@@ -1213,8 +1213,9 @@ export function Settings() {
                   <span className="pill pill-blue">{providers.length} configured</span>
                 </div>
                 <p className="hint" style={{ marginBottom: 12 }}>
-                  Connect OpenAI, Anthropic, Ollama, LM Studio, OpenRouter, or any OpenAI-compatible endpoint. API keys stay in your local
-                  MashForge data store and are masked after saving. The coding agent uses these providers to edit real project files.
+                  Optional — MashForge works without any AI provider. Add OpenAI, Anthropic, Ollama, LM Studio, OpenRouter, or any
+                  OpenAI-compatible endpoint to enable the project coding agent. API keys stay in your local data store and are masked
+                  after saving.
                 </p>
                 {providers.length === 0 ? (
                   <div className="muted">No AI providers yet. Add one below to enable the project coding agent.</div>
@@ -1664,10 +1665,10 @@ export function Settings() {
               </div>
               <div className="settings-theme-preview">
                 <div className="settings-theme-card">
-                  <span className="settings-theme-swatch" style={{ background: "#141414" }} />
+                  <span className="settings-theme-swatch" style={{ background: "#101113" }} />
                   <div>
-                    <strong>Midnight</strong>
-                    <span className="muted small">Launch-era dark theme · #141414 / #008cfd</span>
+                    <strong>Forge Dark</strong>
+                    <span className="muted small">MashForge dark theme</span>
                   </div>
                   <span className="pill pill-green">
                     <Check size={12} /> Active
@@ -1688,16 +1689,15 @@ export function Settings() {
                   </div>
                 </div>
                 <p className="about-copy">
-                  A clean-room, all-in-one recreation of the launch-era Melty desktop app: Discover, one-click Play, Library, Create
-                  with AI, and MashForge Net multiplayer with invite-link lobbies and voice chat. Everything lives in one app again — no
-                  split between a launcher and a website.
+                  MashForge is a local-first desktop workspace for game mashups and mods. Discover and play mashups, keep your games
+                  and projects in one place, create real mods with AI, and play with friends through invite-link lobbies and voice chat.
                 </p>
                 <div className="about-pills">
                   <span className="pill pill-blue">
-                    <Sparkles size={12} /> 72+ launch-era mashups
+                    <Sparkles size={12} /> 72+ mashups
                   </span>
                   <span className="pill pill-green">
-                    <RadioTower size={12} /> MashForge Net up to 256 players
+                    <RadioTower size={12} /> Play Together up to 256 players
                   </span>
                   <span className="pill pill-purple">
                     <Monitor size={12} /> Windows desktop + local web
@@ -1717,7 +1717,7 @@ export function Settings() {
                   <li>
                     <Check size={15} /> <strong>Real:</strong> catalog, search, profiles, library installs with staged files, reversible
                     uninstall, real mod projects with file editing, validation, build, install/backup/restore, enable/disable, game launch
-                    adapters, configurable AI providers with a tool-using coding agent, publishing, MashForge Net lobbies, chat, invite
+                    adapters, configurable AI providers with a tool-using coding agent, publishing, Play Together lobbies, chat, invite
                     links, voice signaling, and the server-authoritative MashForge Arena multiplayer game.
                   </li>
                   <li>
@@ -1730,13 +1730,13 @@ export function Settings() {
                     launch the built-in MashForge Arena preview. It is clearly labeled and never claims to modify a real game.
                   </li>
                   <li>
-                    <Info size={15} /> <strong>Not included:</strong> Melty's proprietary game-patching engine, bundled AI models, or
+                    <Info size={15} /> <strong>Not included:</strong> proprietary game-patching engines, bundled AI models, or
                     third-party game files. AI features use providers you configure; unsupported games show a compatibility status and
                     missing integration instead of pretending to work.
                   </li>
                   <li>
-                    <Info size={15} /> <strong>Disclaimer:</strong> Fan-made recreation, not affiliated with or endorsed by Stella
-                    Montis Inc. or Melty. Catalog metadata and media are from the public launch-era Melty catalog for personal use.
+                    <Info size={15} /> <strong>Independent project:</strong> MashForge is not affiliated with any game publisher or
+                    third-party catalog. Catalog metadata and media are provided for personal use.
                   </li>
                 </ul>
               </section>
@@ -1757,7 +1757,7 @@ export function Settings() {
                   </div>
                   <div>
                     <span className="muted small">Catalog</span>
-                    <strong>Launch-era Melty public catalog (Oct 2026 snapshot)</strong>
+                    <strong>Catalog snapshot (Oct 2026)</strong>
                   </div>
                 </div>
                 <div className="row" style={{ gap: 10, marginTop: 14 }}>

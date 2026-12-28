@@ -1,14 +1,14 @@
 :root {
   color-scheme: dark;
-  --page: #141414;
-  --page-deep: #0d0d0e;
-  --page-soft: #181819;
-  --panel: #1b1b1b;
-  --panel-soft: #232323;
-  --surface-1: #202020;
-  --surface-2: #2b2b2b;
-  --surface-3: #363636;
-  --surface-glass: rgba(20, 20, 21, 0.78);
+  --page: #101113;
+  --page-deep: #0a0b0c;
+  --page-soft: #151619;
+  --panel: #18191c;
+  --panel-soft: #202226;
+  --surface-1: #1d1f23;
+  --surface-2: #282b30;
+  --surface-3: #33373d;
+  --surface-glass: rgba(16, 17, 19, 0.82);
   --text: #f2f2f2;
   --text-strong: #ffffff;
   --muted: #a6a6a6;
@@ -16,20 +16,20 @@
   --line: rgba(238, 238, 238, 0.15);
   --line-soft: rgba(238, 238, 238, 0.08);
   --line-strong: rgba(238, 238, 238, 0.26);
-  --brand: #008cfd;
-  --brand-hover: #1f98ff;
-  --brand-strong: #0076d5;
-  --brand-deep: #0064c2;
-  --brand-soft: rgba(0, 140, 253, 0.14);
-  --brand-softer: rgba(0, 140, 253, 0.08);
-  --ok: #5aaeff;
+  --brand: #ea580c;
+  --brand-hover: #f97316;
+  --brand-strong: #c2410c;
+  --brand-deep: #9a3412;
+  --brand-soft: rgba(234, 88, 12, 0.14);
+  --brand-softer: rgba(234, 88, 12, 0.08);
+  --ok: #3ddc97;
   --green: #3ddc97;
   --danger: #ff6a6a;
   --danger-soft: rgba(255, 106, 106, 0.12);
   --warn: #ffb347;
   --warn-soft: rgba(255, 179, 71, 0.12);
   --gold: #ffc53d;
-  --purple: #b28dff;
+  --purple: #fbbf24;
   --pink: #ff7ab8;
   --radius-xs: 4px;
   --radius-s: 6px;
@@ -41,7 +41,7 @@
   --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35);
   --shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.55);
   --font-body: "Inter Variable", Inter, "Segoe UI", Arial, sans-serif;
-  --font-display: "Nunito Variable", "Nunito", "Inter Variable", "Segoe UI", sans-serif;
+  --font-display: "Inter Variable", Inter, "Segoe UI", Arial, sans-serif;
   --titlebar-h: 40px;
   --sidebar-w: 236px;
   --sidebar-w-collapsed: 68px;
@@ -78,7 +78,7 @@ body {
 }
 
 ::selection {
-  background: rgba(0, 140, 253, 0.45);
+  background: rgba(234, 88, 12, 0.45);
   color: #fff;
 }
 

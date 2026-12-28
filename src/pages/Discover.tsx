@@ -182,6 +182,18 @@ export function Discover() {
         </div>
       </div>
 
+      <div className="discover-start">
+        <div className="discover-start-copy">
+          <strong>New to MashForge?</strong>
+          <span>Pick a mashup below and press Play. MashForge handles the setup — no files to manage.</span>
+        </div>
+        <div className="discover-start-steps">
+          <span><b>1</b> Pick a mashup</span>
+          <span><b>2</b> Press Play</span>
+          <span><b>3</b> Invite friends</span>
+        </div>
+      </div>
+
       {homeError && !home && (
         <div className="inline-error">
           <span>Could not load the featured catalog: {homeError}</span>
@@ -364,7 +376,7 @@ export function Discover() {
               <span className="count">{catalogLoading ? "…" : `${total} results`}</span>
             </h2>
             <p className="page-sub" style={{ marginTop: 4 }}>
-              {activeGame ? `Showing mashups for ${activeGame.name}` : "Every mashup and mod in the launch-era catalog."}
+              {activeGame ? `Showing mashups for ${activeGame.name}` : "Every mashup and mod in the catalog."}
             </p>
           </div>
           <div className="browse-controls">

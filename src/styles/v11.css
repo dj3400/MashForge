@@ -36,7 +36,7 @@
 .game-card-meta { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); }
 .game-card-meta span { display: inline-flex; align-items: center; gap: 4px; }
 .game-card-formats { display: flex; flex-wrap: wrap; gap: 5px; }
-.format-chip { font-size: 11px; padding: 2px 7px; border-radius: var(--radius-pill); background: var(--brand-softer); color: #9fd0ff; border: 1px solid rgba(0, 140, 253, 0.2); }
+.format-chip { font-size: 11px; padding: 2px 7px; border-radius: var(--radius-pill); background: var(--brand-softer); color: #fdba74; border: 1px solid rgba(234, 88, 12, 0.2); }
 .game-card-issues { display: flex; flex-direction: column; gap: 3px; }
 .game-card-issues .small { display: flex; align-items: flex-start; gap: 5px; }
 .game-card-projects { display: flex; flex-wrap: wrap; gap: 5px; }
@@ -60,7 +60,7 @@
 .upload-queue-list { display: flex; flex-direction: column; gap: 5px; max-height: 60vh; overflow: auto; }
 .upload-queue-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: transparent; border: 1px solid transparent; border-radius: var(--radius-s); padding: 8px; color: var(--text); cursor: pointer; }
 .upload-queue-item:hover { background: var(--panel-soft); }
-.upload-queue-item.active { background: var(--brand-softer); border-color: rgba(0, 140, 253, 0.35); }
+.upload-queue-item.active { background: var(--brand-softer); border-color: rgba(234, 88, 12, 0.35); }
 .upload-queue-item .grow { display: flex; flex-direction: column; min-width: 0; }
 .upload-queue-item strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
 .upload-queue-icon { color: var(--brand); flex: none; }
@@ -98,7 +98,7 @@
 .field textarea { resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; }
 
 /* Agents */
-.agent-safety-banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-m); background: var(--brand-softer); border: 1px solid rgba(0, 140, 253, 0.25); margin-bottom: 14px; font-size: 12.5px; color: #cfe8ff; }
+.agent-safety-banner { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-m); background: var(--brand-softer); border: 1px solid rgba(234, 88, 12, 0.25); margin-bottom: 14px; font-size: 12.5px; color: #ffe0c2; }
 .agent-safety-banner svg { color: var(--brand); flex: none; margin-top: 1px; }
 .agent-builtin-card { padding: 14px; margin-bottom: 14px; }
 .agent-card-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

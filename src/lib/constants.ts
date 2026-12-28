@@ -1,6 +1,6 @@
 export const AVATAR_COLORS = [
-  "#008cfd",
-  "#7c5cff",
+  "#ea580c",
+  "#f59e0b",
   "#e5484d",
   "#f59e0b",
   "#10b981",
@@ -41,16 +41,16 @@ export const GENRES = [
 
 export const LAUNCH_FEATURES = [
   {
-    title: "One-click Play",
-    body: "Every mashup ships with a recipe. MashForge grabs the files, sets everything up, and launches the game.",
+    title: "Pick a mashup",
+    body: "Browse mashups and mods for the games you already own.",
   },
   {
-    title: "MashForge Net multiplayer",
-    body: "Invite-link lobbies and public rooms for up to 256 players in one shared lobby. No port forwarding.",
+    title: "Press Play",
+    body: "MashForge handles the setup and launches the game for you.",
   },
   {
-    title: "Create with AI",
-    body: "Pick one or two games you own, copy MashForge's instructions into your coding agent, and publish.",
+    title: "Play with friends",
+    body: "Invite friends with a link. No port forwarding or server setup.",
   },
 ];
 

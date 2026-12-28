@@ -20,7 +20,7 @@ import { classNames, timeAgo } from "../lib/format";
 export function TitleBar({ onOpenSearch }: { onOpenSearch: () => void }) {
   const navigate = useNavigate();
   const location = useLocation();
-  const { profile, notifications, unreadNotifications, markNotificationsRead, onlineCount, lobbies, wsStatus } = useApp();
+  const { profile, notifications, unreadNotifications, markNotificationsRead, wsStatus } = useApp();
   const [notifOpen, setNotifOpen] = useState(false);
   const [maximized, setMaximized] = useState(false);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -42,8 +42,6 @@ export function TitleBar({ onOpenSearch }: { onOpenSearch: () => void }) {
     window.addEventListener("mousedown", onDown);
     return () => window.removeEventListener("mousedown", onDown);
   }, [notifOpen]);
-
-  const liveCount = onlineCount || 0;
 
   return (
     <header className="titlebar">
@@ -72,7 +70,7 @@ export function TitleBar({ onOpenSearch }: { onOpenSearch: () => void }) {
           style={{ border: 0 }}
         >
           <span className="live-dot" style={{ background: wsStatus === "open" ? undefined : "#77777d" }} />
-          {liveCount > 0 ? `${liveCount} online` : `${lobbies.length} live`}
+          {wsStatus === "open" ? "Connected" : "Offline"}
         </button>
         <div style={{ position: "relative" }} ref={notifRef}>
           <button

@@ -20,13 +20,15 @@ export function Onboarding() {
   const [emoji, setEmoji] = useState(AVATAR_EMOJIS[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showSignIn, setShowSignIn] = useState(false);
   const from = (location.state as { from?: string } | null)?.from || "/discover";
 
-  const effectiveHandle = useMemo(() => (handleTouched ? handleize(handle) : handleize(name || "player")), [handle, handleTouched, name]);
+  const effectiveHandle = useMemo(() => (handleTouched ? handle : handleize(name || "player")), [handle, handleTouched, name]);
   const preview = useMemo(
     () => ({ name: name.trim() || "New player", avatarColor: color, avatarEmoji: emoji }),
     [color, emoji, name],
   );
+  const existingProfiles = useMemo(() => profiles.filter((p) => !p.id.startsWith("bot-")), [profiles]);
 
   if (booting) {
     return (
@@ -99,11 +101,9 @@ export function Onboarding() {
   return (
     <div className="onboarding">
       <div className="onboarding-bg" aria-hidden="true">
-        <div className="onboarding-bg-tile t1" />
-        <div className="onboarding-bg-tile t2" />
-        <div className="onboarding-bg-tile t3" />
-        <div className="onboarding-bg-tile t4" />
-        <div className="onboarding-bg-shade" />
+        <div className="onboarding-glow g1" />
+        <div className="onboarding-glow g2" />
+        <div className="onboarding-grid" />
       </div>
       <div className="onboarding-top">
         <div className="onboarding-brand">
@@ -111,7 +111,7 @@ export function Onboarding() {
           <MashForgeWordmark height={26} />
         </div>
         <span className="pill pill-glass">
-          <span className="live-dot" /> MashForge Net is live
+          <span className="live-dot" /> Ready to play
         </span>
       </div>
       <div className="onboarding-main">
@@ -120,47 +120,39 @@ export function Onboarding() {
             <Sparkles size={14} /> Mashups and mods for the games you own
           </div>
           <h1>
-            Create and play mashups with friends in <span className="grad">one click.</span>
+            Play mashups.
+            <br />
+            <span className="grad">Build mods.</span>
+            <br />
+            Invite friends.
           </h1>
           <p className="onboarding-lede">
-            The all-in-one MashForge experience: discover mashups, press Play, hop into a MashForge Net lobby with up to 256
-            players, and build something new with your AI coding agent.
+            Pick a mashup, press Play, and MashForge handles the setup. Create your own mods with AI when you're ready.
           </p>
-          <div className="onboarding-features">
+          <div className="onboarding-steps">
             {LAUNCH_FEATURES.map((f, i) => {
-              const Icon = i === 0 ? Zap : i === 1 ? RadioTower : Sparkles;
+              const Icon = i === 0 ? Sparkles : i === 1 ? Zap : RadioTower;
               return (
-                <div className="onboarding-feature" key={f.title}>
-                  <span className="onboarding-feature-icon">
-                    <Icon size={17} />
+                <div className="onboarding-step" key={f.title}>
+                  <span className="onboarding-step-icon">
+                    <Icon size={16} />
                   </span>
                   <div>
-                    <div className="onboarding-feature-title">{f.title}</div>
-                    <div className="onboarding-feature-body">{f.body}</div>
+                    <div className="onboarding-step-title">{f.title}</div>
+                    <div className="onboarding-step-body">{f.body}</div>
                   </div>
                 </div>
               );
             })}
           </div>
-          <div className="onboarding-proof">
-            <div>
-              <strong>72+</strong>
-              <span>launch-era mashups</span>
-            </div>
-            <div>
-              <strong>256</strong>
-              <span>players per lobby</span>
-            </div>
-            <div>
-              <strong>$0</strong>
-              <span>free for Windows</span>
-            </div>
+          <div className="onboarding-trust">
+            <ShieldCheck size={14} /> Local-first. No account required. Your data stays on this PC.
           </div>
         </section>
         <section className="onboarding-card">
           <div className="onboarding-card-head">
-            <div className="onboarding-card-title">Make your MashForge profile</div>
-            <div className="onboarding-card-sub">Local-first. No email, no password, no website detour.</div>
+            <div className="onboarding-card-title">Create your profile</div>
+            <div className="onboarding-card-sub">Just a display name to get started. You can change everything later.</div>
           </div>
           <form onSubmit={submit} className="onboarding-form">
             <div className="onboarding-preview">
@@ -187,74 +179,79 @@ export function Onboarding() {
                 autoFocus
               />
             </div>
-            <div className="field">
-              <label className="label" htmlFor="ob-handle">
-                Handle
-              </label>
-              <div className="input-wrap">
-                <span style={{ position: "absolute", left: 13, color: "var(--muted-2)", fontSize: 14 }}>@</span>
-                <input
-                  id="ob-handle"
-                  className="input"
-                  style={{ paddingLeft: 28 }}
-                  value={handleTouched ? handle : effectiveHandle}
-                  onChange={(e) => {
-                    setHandleTouched(true);
-                    setHandle(e.target.value.replace(/[^a-zA-Z0-9_]/g, "").toLowerCase().slice(0, 18));
-                  }}
-                  placeholder="yourhandle"
-                  maxLength={18}
-                />
-              </div>
-            </div>
-            <div className="field">
-              <label className="label" htmlFor="ob-password">
-                Network password (optional)
-              </label>
-              <input
-                id="ob-password"
-                className="input"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="At least 8 characters to sign in from another PC"
-                autoComplete="new-password"
-                maxLength={256}
-              />
-              <div className="hint">Required to sign in from another device. You can also set it later in Settings.</div>
-            </div>
-            <div className="field">
-              <span className="label">Avatar</span>
-              <div className="avatar-picker-row">
-                <div className="color-picker">
-                  {AVATAR_COLORS.map((c) => (
-                    <button
-                      type="button"
-                      key={c}
-                      className={classNames("color-swatch", color === c && "active")}
-                      style={{ background: c }}
-                      onClick={() => setColor(c)}
-                      aria-label={`Pick color ${c}`}
-                    >
-                      {color === c && <Check size={13} />}
-                    </button>
-                  ))}
+            <details className="onboarding-more">
+              <summary>Customize handle, password, and avatar</summary>
+              <div className="onboarding-more-body">
+                <div className="field">
+                  <label className="label" htmlFor="ob-handle">
+                    Handle
+                  </label>
+                  <div className="input-wrap">
+                    <span style={{ position: "absolute", left: 13, color: "var(--muted-2)", fontSize: 14 }}>@</span>
+                    <input
+                      id="ob-handle"
+                      className="input"
+                      style={{ paddingLeft: 28 }}
+                      value={handleTouched ? handle : effectiveHandle}
+                      onChange={(e) => {
+                        setHandleTouched(true);
+                        setHandle(e.target.value.replace(/[^a-zA-Z0-9_]/g, "").toLowerCase().slice(0, 18));
+                      }}
+                      placeholder="yourhandle"
+                      maxLength={18}
+                    />
+                  </div>
                 </div>
-                <div className="emoji-picker">
-                  {AVATAR_EMOJIS.map((e) => (
-                    <button
-                      type="button"
-                      key={e}
-                      className={classNames("emoji-swatch", emoji === e && "active")}
-                      onClick={() => setEmoji(e)}
-                      aria-label={`Pick avatar ${e}`}
-                    >
-                      {e}
-                    </button>
-                  ))}
+                <div className="field">
+                  <label className="label" htmlFor="ob-password">
+                    Network password (optional)
+                  </label>
+                  <input
+                    id="ob-password"
+                    className="input"
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 8 characters to sign in from another PC"
+                    autoComplete="new-password"
+                    maxLength={256}
+                  />
+                  <div className="hint">Only needed if you want to sign in from another PC. You can set it later in Settings.</div>
+                </div>
+                <div className="field">
+                  <span className="label">Avatar</span>
+                  <div className="avatar-picker-row">
+                    <div className="color-picker">
+                      {AVATAR_COLORS.map((c) => (
+                        <button
+                          type="button"
+                          key={c}
+                          className={classNames("color-swatch", color === c && "active")}
+                          style={{ background: c }}
+                          onClick={() => setColor(c)}
+                          aria-label={`Pick color ${c}`}
+                        >
+                          {color === c && <Check size={13} />}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="emoji-picker">
+                      {AVATAR_EMOJIS.map((e) => (
+                        <button
+                          type="button"
+                          key={e}
+                          className={classNames("emoji-swatch", emoji === e && "active")}
+                          onClick={() => setEmoji(e)}
+                          aria-label={`Pick avatar ${e}`}
+                        >
+                          {e}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
-            </div>
+            </details>
             {error && <div className="form-error">{error}</div>}
             <button className="btn btn-primary btn-lg btn-wide" type="submit" disabled={busy}>
               {busy ? <span className="btn-spinner" /> : <Gamepad2 size={18} />}
@@ -265,13 +262,13 @@ export function Onboarding() {
               Quick start with a random profile
             </button>
           </form>
-          {profiles.length > 0 && (
+          {existingProfiles.length > 0 && (
             <div className="onboarding-existing">
               <div className="onboarding-existing-title">
                 <Users size={14} /> Profiles on this PC
               </div>
               <div className="onboarding-existing-list">
-                {profiles.slice(0, 6).map((p) => (
+                {existingProfiles.slice(0, 6).map((p) => (
                   <button
                     key={p.id}
                     className="onboarding-existing-item"
@@ -297,48 +294,49 @@ export function Onboarding() {
               </div>
             </div>
           )}
-          <form className="onboarding-existing" onSubmit={signIn}>
-            <div className="onboarding-existing-title">
-              <ShieldCheck size={14} /> Sign in with a network password
-            </div>
-            <div className="field">
-              <label className="label" htmlFor="ob-login-handle">
-                Handle
-              </label>
-              <input
-                id="ob-login-handle"
-                className="input"
-                value={loginHandle}
-                onChange={(e) => setLoginHandle(e.target.value)}
-                placeholder="yourhandle"
-                autoComplete="username"
-                maxLength={20}
-              />
-            </div>
-            <div className="field">
-              <label className="label" htmlFor="ob-login-password">
-                Password
-              </label>
-              <input
-                id="ob-login-password"
-                className="input"
-                type="password"
-                value={loginPassword}
-                onChange={(e) => setLoginPassword(e.target.value)}
-                autoComplete="current-password"
-                maxLength={256}
-              />
-            </div>
-            <button className="btn btn-secondary btn-wide" type="submit" disabled={busy}>
-              {busy ? <span className="btn-spinner" /> : <ShieldCheck size={16} />} Sign in
+          <div className="onboarding-signin">
+            <button type="button" className="onboarding-link" onClick={() => setShowSignIn((v) => !v)}>
+              {showSignIn ? "Hide sign in" : "Already have a profile? Sign in"}
             </button>
-          </form>
+            {showSignIn && (
+              <form className="onboarding-signin-form" onSubmit={signIn}>
+                <div className="field">
+                  <label className="label" htmlFor="ob-login-handle">
+                    Handle
+                  </label>
+                  <input
+                    id="ob-login-handle"
+                    className="input"
+                    value={loginHandle}
+                    onChange={(e) => setLoginHandle(e.target.value)}
+                    placeholder="yourhandle"
+                    autoComplete="username"
+                    maxLength={20}
+                  />
+                </div>
+                <div className="field">
+                  <label className="label" htmlFor="ob-login-password">
+                    Password
+                  </label>
+                  <input
+                    id="ob-login-password"
+                    className="input"
+                    type="password"
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    autoComplete="current-password"
+                    maxLength={256}
+                  />
+                </div>
+                <button className="btn btn-secondary btn-wide" type="submit" disabled={busy}>
+                  {busy ? <span className="btn-spinner" /> : <ShieldCheck size={16} />} Sign in
+                </button>
+              </form>
+            )}
+          </div>
           <div className="onboarding-legal">
             <ShieldCheck size={14} />
-            <span>
-              A clean-room recreation of launch-era Melty. Not affiliated with Stella Montis. Built-in MashForge Arena sessions are
-              playable previews; real game patching is recipe-driven.
-            </span>
+            <span>Your profile and data stay on this PC. Built-in Arena sessions are playable previews.</span>
           </div>
         </section>
       </div>

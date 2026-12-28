@@ -1,10 +1,10 @@
 # MashForge
 
-A clean-room, all-in-one recreation of the **launch-era Melty** desktop app: Discover mashups, press **Play** once, keep everything in your **Library**, build new mashups with your coding agent in **Create**, and play with friends through **MashForge Net** invite-link lobbies and voice chat — all inside one app again, with no split between a launcher and a website.
+MashForge is a local-first desktop workspace for game mashups and mods: discover mashups, press **Play** once, keep everything in your **Library**, build new mods with your coding agent in **Create**, and play with friends through **MashForge Net** invite-link lobbies and voice chat — all inside one app.
 
 MashForge 1.4.1 expands the Agent Manager into a priority-ordered universal Agent Harness: **Capy** (primary, official REST API), **DeepAI Code** (secondary, installed CLI), **FreeCode** (third, FreeCode Desktop automation), and **Freebuff** (fourth, interactive CLI). Capy, DeepAI Code, FreeCode, and Freebuff are **ACCEPTED** with real execution evidence; Capy acceptance used real device-mode execution with the free `particle/particle-1` model because the organization has no Capy credits or plan. The 1.4.0 network authentication, verification evidence, audit certification, and 1.3 agent-independent modding workspace remain intact.
 
-> Fan-made recreation for personal use. Not affiliated with or endorsed by Stella Montis Inc. or Melty. Catalog metadata and media come from the public launch-era Melty catalog (October 2026 snapshot). Melty's proprietary game-patching engine, AI models, and third-party game files are not included.
+> Independent project for personal use. Catalog metadata and media are provided for personal use. Proprietary game-patching engines, bundled AI models, and third-party game files are not included.
 
 ## What's new in 1.4.1
 
@@ -248,7 +248,7 @@ Outputs go to `release/`:
 
 The 1.4.0 and earlier installers, portable builds, and unpacked app remain in `release/` as a recovery path.
 
-The packaged app is named **MashForge** and uses its own `%APPDATA%\MashForge\data` directory, so it can sit alongside an installed Melty app without sharing data or its single-instance lock. The packaged app includes `data/seed/**` (72-mashup catalog + 50 games), `dist/**`, `dist-server/**`, and production dependencies including `adm-zip`. Uninstalling removes the app files and shortcuts but preserves `%APPDATA%\MashForge\data` so profiles, projects, installs, and settings survive upgrades and reinstalls.
+The packaged app is named **MashForge** and uses its own `%APPDATA%\MashForge\data` directory, so it can sit alongside other apps without sharing data or its single-instance lock. The packaged app includes `data/seed/**` (72-mashup catalog + 56 games), `dist/**`, `dist-server/**`, and production dependencies including `adm-zip`. Uninstalling removes the app files and shortcuts but preserves `%APPDATA%\MashForge\data` so profiles, projects, installs, and settings survive upgrades and reinstalls.
 
 ## Testing
 
@@ -296,7 +296,7 @@ src/               React 19 + Vite renderer
 public/media/      Local covers, previews, gallery images, game art, brand icons
 data/seed/         Launch-era catalog + games seed
 data/runtime/      Runtime JSON database, projects, installs, backups (created on first run)
-docs/              Contract, Melty feature audit, release candidate notes
+docs/              Contract, feature audit, release candidate notes
 tests/e2e/         Playwright end-to-end suite + screenshots
 ```
 
@@ -336,6 +336,6 @@ tests/e2e/         Playwright end-to-end suite + screenshots
 - Profiles are local-only (no email/password). Use Settings → Profile → "Add another profile" or a second browser context to test multiplayer on one PC, or use the LAN steps above for two PCs.
 - Environment variables: `MASHFORGE_HOST` (default `127.0.0.1`; set `0.0.0.0` for LAN), `MASHFORGE_PORT` / `PORT` (default `8787`), `MASHFORGE_DATA_DIR`, `MASHFORGE_PUBLIC_URL`, `MASHFORGE_SERVER_URL` (Electron remote-server mode), `MASHFORGE_TUNNEL_NAME` / `MASHFORGE_TUNNEL_TOKEN` / `MASHFORGE_CLOUDFLARED_ARGS` for persistent tunnels, and optional `MASHFORGE_TURN_URL` / `MASHFORGE_TURN_USERNAME` / `MASHFORGE_TURN_CREDENTIAL` for strict-NAT voice.
 - The demo library marks 8 popular games as installed so Create works out of the box; turn it off in Settings → Library & games to use only real detected games.
-- Data lives in `data/runtime/` in dev, or `%APPDATA%\MashForge\data` in the Electron app. Unpackaged Electron dev runs skip `mashforge://` protocol registration unless `MASHFORGE_REGISTER_PROTOCOL=1` is set, so they do not hijack an installed Melty app's protocol handler.
+- Data lives in `data/runtime/` in dev, or `%APPDATA%\MashForge\data` in the Electron app. Unpackaged Electron dev runs skip `mashforge://` protocol registration unless `MASHFORGE_REGISTER_PROTOCOL=1` is set, so they do not hijack another app's protocol handler.
 - Copy to Agent packages are stored under `<dataDir>/agent-bridge/`; verification reports are stored in `mashforge-db.json` and attached to projects. Imported files are never executed automatically; executables and suspicious scripts are flagged and excluded from default selection.
 - Local AI is first-class: Ollama and LM Studio providers work without any hosted subscription. MashForge never silently switches to a paid provider; fallback only happens when you configure a fallback provider and enable `allowFallback`.

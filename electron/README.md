@@ -68,7 +68,7 @@ These are already defined in the repo's `package.json`:
 
 ## Window, IPC, and preload API
 
-Frameless window: `1440x900` default, `1120x720` minimum, `#141414` background, `frame: false`, `show: false` until `ready-to-show`, title `MashForge`. Icon is picked from the first existing path: `public/media/brand/icon.png`, `electron/icon.png`, `dist/media/brand/icon.png`.
+Frameless window: `1440x900` default, `1120x720` minimum, `#101113` background, `frame: false`, `show: false` until `ready-to-show`, title `MashForge`. Icon is picked from the first existing path: `public/media/brand/icon.png`, `electron/icon.png`, `dist/media/brand/icon.png`.
 
 `webPreferences`: `preload: electron/preload.cjs`, `contextIsolation: true`, `nodeIntegration: false`, `sandbox: false`, `webSecurity: true`. The application menu is removed (`Menu.setApplicationMenu(null)`).
 

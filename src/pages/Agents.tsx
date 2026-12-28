@@ -506,7 +506,7 @@ export function Agents() {
       <div className="page-head">
         <div className="page-head-left">
           <h1 className="page-title">Agent Manager</h1>
-          <p className="page-sub">MashForge owns the game library, project safety, snapshots, and the shared task contract. Provider priority: Capy (official API), DeepAI Code (CLI), FreeCode (Copy to Agent), Freebuff (Copy to Agent). Existing built-in, OpenCode, Claude Code, Codex, Aider, Continue, Cline, Roo Code, and custom agents remain supported.</p>
+          <p className="page-sub">Connect an AI coding agent to help build mods. Start with Copy to Agent — no installation required — or add a provider you already use. Provider priority: Capy (official API), DeepAI Code (CLI), FreeCode (Copy to Agent), Freebuff (Copy to Agent). Existing built-in, OpenCode, Claude Code, Codex, Aider, Continue, Cline, Roo Code, and custom agents remain supported.</p>
         </div>
         <div className="page-actions">
           <button className="btn btn-secondary" onClick={() => void detect()} disabled={busy === "detect"}>
