@@ -16,14 +16,14 @@ export function MashForgeMark({ size = 28, className = "" }: { size?: number; cl
     >
       <defs>
         <linearGradient id={gradientId} x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#FF9A4D" />
-          <stop offset="0.55" stopColor="#FF6B1A" />
-          <stop offset="1" stopColor="#C2410C" />
+          <stop stopColor="#60A5FA" />
+          <stop offset="0.45" stopColor="#3B82F6" />
+          <stop offset="1" stopColor="#EF4444" />
         </linearGradient>
       </defs>
       <rect x="3" y="3" width="58" height="58" rx="16" fill={`url(#${gradientId})`} stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
-      <path d="M4 22C4 19.8 5.8 18 8 18H52C53.1 18 54 18.9 54 20V23C54 24.1 53.1 25 52 25H42V34H48C50.2 34 52 35.8 52 38V40C52 42.2 50.2 44 48 44H16C13.8 44 12 42.2 12 40V38C12 35.8 13.8 34 16 34H22V25H8C5.8 25 4 23.2 4 22Z" fill="#1A120C" />
-      <path d="M49 10.5 50.7 14.3 54.5 16 50.7 17.7 49 21.5 47.3 17.7 43.5 16 47.3 14.3 49 10.5Z" fill="#FFF7ED" />
+      <path d="M4 22C4 19.8 5.8 18 8 18H52C53.1 18 54 18.9 54 20V23C54 24.1 53.1 25 52 25H42V34H48C50.2 34 52 35.8 52 38V40C52 42.2 50.2 44 48 44H16C13.8 44 12 42.2 12 40V38C12 35.8 13.8 34 16 34H22V25H8C5.8 25 4 23.2 4 22Z" fill="#0A0F1A" />
+      <path d="M49 10.5 50.7 14.3 54.5 16 50.7 17.7 49 21.5 47.3 17.7 43.5 16 47.3 14.3 49 10.5Z" fill="#FFFFFF" />
     </svg>
   );
 }
@@ -46,7 +46,7 @@ export function MashForgeWordmark({ className = "", height = 24 }: { className?:
         }}
       >
         <span style={{ color: "var(--wordmark-ink, var(--text-strong))" }}>MASH</span>
-        <span style={{ color: "var(--brand-hover)" }}>FORGE</span>
+        <span className="mashforge-wordmark-forge">FORGE</span>
       </span>
     </span>
   );
@@ -66,7 +66,7 @@ export function Avatar({
   style?: CSSProperties;
 }) {
   const emoji = profile.avatarEmoji?.trim();
-  const color = profile.avatarColor || "#ea580c";
+  const color = profile.avatarColor || "#3b82f6";
   const presenceClass =
     presence === true || presence === "online"
       ? "online"

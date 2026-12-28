@@ -33,5 +33,5 @@ contextBridge.exposeInMainWorld("mashforge", {
     if (typeof url === "string" && url.trim()) ipcRenderer.send("shell:openExternal", url.trim());
   },
   onDeepLink: (cb) => subscribe("deeplink", (route) => cb(String(route))),
-  appVersion: process.env.npm_package_version || "1.4.4",
+  appVersion: process.env.npm_package_version || "1.4.5",
 });

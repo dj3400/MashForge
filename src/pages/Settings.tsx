@@ -1653,10 +1653,10 @@ export function Settings() {
               </div>
               <div className="settings-theme-preview">
                 <div className="settings-theme-card">
-                  <span className="settings-theme-swatch" style={{ background: "#080a0f" }} />
+                  <span className="settings-theme-swatch" style={{ background: "linear-gradient(135deg, #3b82f6, #ef4444)" }} />
                   <div>
-                    <strong>Obsidian Ember</strong>
-                    <span className="muted small">Sleek dark theme with ember accents</span>
+                    <strong>Cobalt Crimson</strong>
+                    <span className="muted small">Blue-to-red gradient theme</span>
                   </div>
                   <span className="pill pill-green">
                     <Check size={12} /> Active
@@ -1673,7 +1673,7 @@ export function Settings() {
                   <MashForgeMark size={54} />
                   <div>
                     <div className="about-title">MashForge</div>
-                    <div className="muted">Mashups and Mods · v1.4.4</div>
+                    <div className="muted">Mashups and Mods · v1.4.5</div>
                   </div>
                 </div>
                 <p className="about-copy">

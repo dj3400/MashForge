@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4.5 — Cobalt Crimson blue-red gradient and more game covers (2026-12-28)
+
+### Changed
+
+- Replaced the orange Obsidian Ember accents with the **Cobalt Crimson** blue-to-red gradient identity: cobalt `#3b82f6` and crimson `#ef4444` accents, blue-to-red gradients on primary buttons, active navigation, chips, progress bars, Quick Play, Surprise me, Quick lobby, and the anvil logo; cool slate panels (`#101622`) and blue/red ambient glows.
+- Updated the anvil badge and wordmark to the blue-to-red gradient; regenerated `public/media/brand/icon.png`, `public/favicon.png`, `public/favicon.ico`, `electron/icon.png`, and `electron/icon.ico`.
+- Added 16 game cover images for Steam-detected games that previously fell back to initials: God of War, ARC Raiders, Call of Duty, THE FINALS, Steamworks Common Redistributables, The Elder Scrolls IV: Oblivion Remastered, Marvel Rivals, ROB RUN, Game Compressor, Aimlabs, Islands of Nyne: Battle Royale, Vampire: The Masquerade - Bloodhunt, Sekiro: Shadows Die Twice, KovaaK's, Hogwarts Legacy, and Lossless Scaling. All 72 games in the library now have cover art.
+- Updated the avatar color palette to blue/red/violet/teal tones and removed the remaining orange brand accents.
+- Updated Settings → Appearance to “Cobalt Crimson” with a blue-to-red gradient swatch; Settings → About to `v1.4.5`.
+- App version bumped to **1.4.5** in `package.json`, `package-lock.json`, `server/fallbackSeed.ts`, Settings About, and Electron preload fallback.
+- Packaging: `MashForge-Setup-1.4.5.exe` (159,463,589 bytes, SHA-256 `9EEBA6E7B967EB4422651B485937E15E767A96DAF9F242768D9C873CFEE04CAD`) and `MashForge-Portable-1.4.5.exe` (146,780,850 bytes, SHA-256 `580932AE8C23BE2D8ECBCFB965EE3EB5D214272F6D63ACD8EDE2B024E0721857`), unsigned. The frozen `v1.4.4-rc`, `v1.4.3-rc`, `v1.4.2-rc`, and `v1.4.1-rc` assets were not rebuilt or modified.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, `npm run test:server` (82/82), `npm run test:arena` (18/18), `npm run test:audits` (23/23), and `npm run test:e2e` (66/66; one J4 timing flake passed on rerun) pass.
+- Packaged 1.4.5 smoke: `release/1.4.5/win-unpacked/MashForge.exe` launched with isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.5"`, onboarding → Discover, horizontal TopNav, no sidebar, page background `rgb(8, 10, 15)`, theme-color `#080a0f`, Quick Play opens PlayFlow, 48 visible card Play buttons, new game covers served with HTTP 200; real MashForge data hash unchanged.
+- Installer 1.4.5 smoke: silent install to a temp folder exited 0, installed version `1.4.5`, registered `mashforge://`, launched with isolated user data, preload `appVersion: "1.4.5"` and health `1.4.5`; silent uninstall exited 0, removed the executable and protocol key, left Melty and real MashForge data unchanged.
+
 ## 1.4.4 — sleek dark identity and one-click actions (2026-12-28)
 
 ### Changed
