@@ -9,7 +9,7 @@ import type {
   Mashup,
   Profile,
 } from "../shared/types";
-import { clamp, round } from "./http";
+import { clamp, nowIso, round } from "./http";
 import type { Store } from "./store";
 import type { WsHub } from "./ws";
 
@@ -114,12 +114,33 @@ export class ArenaManager {
     this.onClosed = options.onClosed;
   }
 
+  private ephemeralArenaBots(count: number): Profile[] {
+    const colors = ["#3b82f6", "#ef4444", "#8b5cf6"];
+    const emojis = ["🤖", "👾", "⚡"];
+    return Array.from({ length: count }, (_, index) => ({
+      id: `arena-bot-${index + 1}`,
+      name: `Arena Bot ${index + 1}`,
+      handle: `arenabot${index + 1}`,
+      avatarColor: colors[index % colors.length],
+      avatarEmoji: emojis[index % emojis.length],
+      bio: "",
+      createdAt: nowIso(),
+      status: "online" as const,
+      currentLobbyId: null,
+      isBot: true,
+      friendCode: "",
+    }));
+  }
+
   createSoloArena(profile: Profile, mashup: Mashup): { arenaId: string; state: ArenaState } {
     const bots = this.store.bots().slice(0, 3);
     const seeds: ArenaPlayerSeed[] = [
       { profile, isBot: false },
       ...bots.map((bot) => ({ profile: bot, isBot: true })),
     ];
+    if (bots.length === 0) {
+      for (const bot of this.ephemeralArenaBots(3)) seeds.push({ profile: bot, isBot: true });
+    }
     return this.createArena({ lobbyId: null, mashupSlug: mashup.slug, seeds });
   }
 
@@ -150,6 +171,13 @@ export class ArenaManager {
       for (const bot of extraBots) {
         seen.add(bot.id);
         seeds.push({ profile: bot, isBot: true });
+      }
+      if (extraBots.length < needed) {
+        for (const bot of this.ephemeralArenaBots(needed - extraBots.length)) {
+          if (seen.has(bot.id)) continue;
+          seen.add(bot.id);
+          seeds.push({ profile: bot, isBot: true });
+        }
       }
     }
     return this.createArena({ lobbyId: lobby.id, mashupSlug: mashup.slug, seeds });

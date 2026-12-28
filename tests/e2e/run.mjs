@@ -39,7 +39,7 @@ let serverLog = { out: "", err: "", exited: null };
 let serverLogsPrinted = false;
 
 function spawnServer(entry) {
-  const env = { ...process.env, PORT: String(PORT), MASHFORGE_DATA_DIR: DATA_DIR };
+  const env = { ...process.env, PORT: String(PORT), MASHFORGE_DATA_DIR: DATA_DIR, MASHFORGE_DEMO_BOTS: "1", MASHFORGE_SEED_DIR: path.join(REPO_ROOT, "server", "__tests__", "fixtures", "seed") };
   delete env.MASHFORGE_PORT;
   const command = `npx tsx ${entry}`;
   const child = IS_WIN

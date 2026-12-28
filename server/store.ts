@@ -250,6 +250,7 @@ export class Store {
   readonly dataDir: string;
   readonly seedDir: string;
   readonly file: string;
+  readonly demoBots: boolean;
   db: DB = emptyDb();
 
   private saveTimer: NodeJS.Timeout | null = null;
@@ -261,6 +262,7 @@ export class Store {
     this.dataDir = options.dataDir;
     this.seedDir = options.seedDir;
     this.file = path.join(this.dataDir, "mashforge-db.json");
+    this.demoBots = process.env.MASHFORGE_DEMO_BOTS === "1";
   }
 
   async init(): Promise<void> {
@@ -304,7 +306,8 @@ export class Store {
       this.db.seeded = true;
     }
 
-    this.ensureBots();
+    if (this.demoBots) this.ensureBots();
+    else this.removeBots();
     this.resetTransientState();
     this.ensureProfileDefaults();
     this.scheduleSave();
@@ -322,6 +325,62 @@ export class Store {
       }
       this.db.profiles.push({ ...bot, status: "online", currentLobbyId: null });
     }
+  }
+
+  private removeBots(): void {
+    const bots = this.db.profiles.filter((p) => p.isBot);
+    if (bots.length === 0) return;
+    const botIds = new Set(bots.map((p) => p.id));
+    const botNames = bots.map((p) => p.name);
+    this.db.profiles = this.db.profiles.filter((p) => !p.isBot);
+    const profileMaps: Record<string, unknown>[] = [
+      this.db.authByProfile,
+      this.db.settingsByProfile,
+      this.db.installsByProfile,
+      this.db.favoritesByProfile,
+      this.db.recentByProfile,
+      this.db.friendsByProfile,
+      this.db.notificationsByProfile,
+      this.db.libraryByProfile,
+      this.db.aiProvidersByProfile,
+      this.db.aiSettingsByProfile,
+      this.db.externalAgentsByProfile,
+      this.db.agentAssignmentsByProfile,
+      this.db.favoriteGamesByProfile,
+      this.db.modLoadOrderByProfile,
+      this.db.modFavoritesByProfile,
+    ];
+    for (const map of profileMaps) {
+      for (const id of botIds) delete map[id];
+    }
+    for (const profileId of Object.keys(this.db.friendsByProfile)) {
+      this.db.friendsByProfile[profileId] = (this.db.friendsByProfile[profileId] || []).filter((id) => !botIds.has(id));
+    }
+    this.db.requests = this.db.requests.filter((r) => !botIds.has(r.fromId) && !botIds.has(r.toId));
+    this.db.dms = this.db.dms.filter((m) => !botIds.has(m.fromId) && !botIds.has(m.toId));
+    for (const profileId of Object.keys(this.db.notificationsByProfile)) {
+      this.db.notificationsByProfile[profileId] = (this.db.notificationsByProfile[profileId] || []).filter((n) => {
+        if (n.type !== "friend" || n.link !== "/friends") return true;
+        return !botNames.some((name) => n.title.includes(name));
+      });
+    }
+    this.db.lobbies = this.db.lobbies.filter(
+      (l) => !botIds.has(l.hostId) && !(l.players || []).some((p) => botIds.has(p.id)),
+    );
+    this.db.authSessions = this.db.authSessions.filter((s) => !botIds.has(s.profileId));
+    this.db.agentRuns = this.db.agentRuns.filter((r) => !botIds.has(r.profileId));
+    this.db.modProjects = this.db.modProjects.filter((p) => !botIds.has(p.profileId) && !botIds.has(p.authorId));
+    this.db.modInstalls = this.db.modInstalls.filter((i) => !botIds.has(i.profileId));
+    this.db.modListings = this.db.modListings.filter((l) => !botIds.has(l.authorId));
+    this.db.modDownloads = this.db.modDownloads.filter((d) => !botIds.has(d.profileId));
+    this.db.orchestrations = this.db.orchestrations.filter((o) => !botIds.has(o.profileId));
+    this.db.collabSessions = this.db.collabSessions.filter(
+      (s) => !botIds.has(s.ownerId) && !s.members.some((m) => botIds.has(m.profileId)),
+    );
+    this.db.collabProposals = this.db.collabProposals.filter((p) => !botIds.has(p.authorId));
+    this.db.agentBridgeTasks = this.db.agentBridgeTasks.filter((t) => !botIds.has(t.profileId));
+    this.db.agentBridgeImports = this.db.agentBridgeImports.filter((i) => !botIds.has(i.profileId));
+    this.db.verificationReports = this.db.verificationReports.filter((r) => !botIds.has(r.profileId));
   }
 
   private resetTransientState(): void {
@@ -370,6 +429,10 @@ export class Store {
   }
 
   private seedNewProfileSocial(profile: Profile): void {
+    if (!this.demoBots) {
+      this.db.friendsByProfile[profile.id] = [];
+      return;
+    }
     const friendIds = SEED_FRIEND_IDS.filter((id) => this.findProfile(id));
     this.db.friendsByProfile[profile.id] = friendIds;
     const juno = this.findProfile(SEED_REQUEST_FROM_ID);

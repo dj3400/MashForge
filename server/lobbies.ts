@@ -135,6 +135,7 @@ export class LobbyManager {
   }
 
   private ensureBotLobbies(): void {
+    if (!this.store.demoBots) return;
     const countBotLobbies = () =>
       [...this.lobbies.values()].filter(
         (lobby) => lobby.visibility === "public" && Boolean(this.store.findProfile(lobby.hostId)?.isBot),

@@ -56,7 +56,11 @@ export function TopNav() {
     try {
       const res = await apiClient.catalog({ sort: "popular", limit: 60 });
       const pool = (res.items || []).filter((m) => m.status !== "draft");
-      if (!pool.length) throw new Error("No playable mashups yet");
+      if (!pool.length) {
+        toast({ kind: "info", title: "No mashups yet", text: "Create your first mashup to start playing." });
+        navigate("/create");
+        return;
+      }
       startPlay(pool[Math.floor(Math.random() * pool.length)]);
     } catch (err) {
       toast({ kind: "error", title: "Quick Play unavailable", text: err instanceof Error ? err.message : undefined });

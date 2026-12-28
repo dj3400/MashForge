@@ -1,3 +1,4 @@
+process.env.MASHFORGE_DEMO_BOTS = "1";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fsp from "node:fs/promises";
@@ -268,7 +269,7 @@ console.log("v12 fake agent done");
     port: 0,
     host: "127.0.0.1",
     dataDir: path.join(tempDir, "data"),
-    seedDir: path.join(repoRoot, "data", "seed"),
+    seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
     scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
     quiet: true,
   });

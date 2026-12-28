@@ -2,9 +2,16 @@
 
 MashForge is a local-first desktop workspace for game mashups and mods: discover mashups, press **Play** once, keep everything in your **Library**, build new mods with your coding agent in **Create**, and play with friends through **MashForge Net** invite-link lobbies and voice chat — all inside one app.
 
-MashForge 1.4.5 gives the app a sleek dark **Cobalt Crimson** identity: cobalt-blue and crimson-red gradients, a distinct anvil badge mark, rounded glass panels, a horizontal top navigation with a Tools menu, one-click **Quick Play**, **Surprise me**, and **Quick lobby** actions, and cover art for all 72 games in the library. The 1.4.1 universal Agent Harness provider expansion remains intact: **Capy** (primary, official REST API), **DeepAI Code** (secondary, installed CLI), **FreeCode** (third, FreeCode Desktop automation), and **Freebuff** (fourth, interactive CLI) are **ACCEPTED** with real execution evidence; Capy acceptance used real device-mode execution with the free `particle/particle-1` model because the organization has no Capy credits or plan. The 1.4.0 network authentication, verification evidence, audit certification, and 1.3 agent-independent modding workspace remain intact.
+MashForge 1.4.6 keeps the sleek dark **Cobalt Crimson** identity: cobalt-blue and crimson-red gradients, a distinct anvil badge mark, rounded glass panels, a horizontal top navigation with a Tools menu, one-click **Quick Play**, **Surprise me**, and **Quick lobby** actions, and cover art for all 72 games in the library. MashForge runs its own bundled local backend and starts with one built-in test mashup, **MashForge Test Lab**, for exercising online lobbies, voice, Arena, install, and publishing; no Melty backend or third-party catalog is called at runtime. The 1.4.1 universal Agent Harness provider expansion remains intact: **Capy** (primary, official REST API), **DeepAI Code** (secondary, installed CLI), **FreeCode** (third, FreeCode Desktop automation), and **Freebuff** (fourth, interactive CLI) are **ACCEPTED** with real execution evidence; Capy acceptance used real device-mode execution with the free `particle/particle-1` model because the organization has no Capy credits or plan. The 1.4.0 network authentication, verification evidence, audit certification, and 1.3 agent-independent modding workspace remain intact.
 
 > Independent project for personal use. Catalog metadata and media are provided for personal use. Proprietary game-patching engines, bundled AI models, and third-party game files are not included.
+
+## What's new in 1.4.6
+
+- **Own backend, no third-party catalog** — MashForge runs its own bundled Node/Express + WebSocket backend and makes no runtime calls to Melty. Removed the 72-mashup Melty-derived seed catalog, seeded bot profiles, bot-hosted public lobbies, seeded friend requests, and the demo social graph. Existing local databases migrate on launch: bot profiles, bot lobbies, bot friends, bot requests, and bot DMs are removed while human profiles, local mashups, projects, installs, and settings are preserved.
+- **One built-in test mashup** — **MashForge Test Lab** (Minecraft: Java Edition × Skyrim Special Edition) is a local test mashup with multiplayer up to 16 players, invite links, public rooms, voice chat, the built-in Arena preview, install/uninstall, favorites, recent, and publishing flows. It ships with a locally generated cover and two gallery images.
+- **Clean-start UI** — Discover, Play Together, Friends, and Create guide you to add games and create your first mashup when the catalog is empty. Quick Play, Quick lobby, and Create lobby handle an empty catalog gracefully instead of failing.
+- **Packaging** — `MashForge-Setup-1.4.6.exe`, `MashForge-Portable-1.4.6.exe`, and `release/1.4.6/win-unpacked/MashForge.exe`; the frozen `v1.4.5-rc` and earlier assets remain unchanged.
 
 ## What's new in 1.4.5
 
@@ -65,7 +72,7 @@ MashForge 1.4.5 gives the app a sleek dark **Cobalt Crimson** identity: cobalt-b
 
 ## What's inside
 
-- **Discover** — launch-era featured carousel, browse by game, Our picks, New this week, multiplayer row, search, sort, genre/game filters, and a 72-mashup catalog with real covers, preview videos, and gallery media.
+- **Discover** — featured carousel, browse by game, Our picks, New this week, multiplayer row, search, sort, genre/game filters, and a local catalog that starts with the built-in **MashForge Test Lab** test mashup plus anything you create and publish locally.
 - **Mashup pages** — hero video/cover, tagline, creator, rating, required games with library status, recipe steps, first-launch notes, media gallery, safety notes, report flow, favorites, and related mashups.
 - **One-click Play** — real game launch for published mod projects (install → validate → launch the actual game with backup/restore), and a clearly labeled built-in **MashForge Arena** preview for catalog mashups that do not have a real mod project.
 - **Library** — installed mashups, active downloads, updates, favorites, recent plays, storage stats, and uninstall with restore confirmation.
@@ -274,7 +281,7 @@ Outputs go to `release/`:
 
 The 1.4.4 and earlier installers, portable builds, and unpacked app remain in `release/` as a recovery path; the frozen `v1.4.4-rc`, `v1.4.3-rc`, `v1.4.2-rc`, and `v1.4.1-rc` release assets were not rebuilt.
 
-The packaged app is named **MashForge** and uses its own `%APPDATA%\MashForge\data` directory, so it can sit alongside other apps without sharing data or its single-instance lock. The packaged app includes `data/seed/**` (72-mashup catalog + 56 games), `dist/**`, `dist-server/**`, and production dependencies including `adm-zip`. Uninstalling removes the app files and shortcuts but preserves `%APPDATA%\MashForge\data` so profiles, projects, installs, and settings survive upgrades and reinstalls.
+The packaged app is named **MashForge** and uses its own `%APPDATA%\MashForge\data` directory, so it can sit alongside other apps without sharing data or its single-instance lock. The packaged app includes `data/seed/**` (one built-in test mashup + 56 games), `dist/**`, `dist-server/**`, and production dependencies including `adm-zip`. Uninstalling removes the app files and shortcuts but preserves `%APPDATA%\MashForge\data` so profiles, projects, installs, and settings survive upgrades and reinstalls.
 
 ## Testing
 

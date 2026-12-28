@@ -41,12 +41,12 @@ export const GENRES = [
 
 export const LAUNCH_FEATURES = [
   {
-    title: "Pick a mashup",
-    body: "Browse mashups and mods for the games you already own.",
+    title: "Add your games",
+    body: "MashForge scans Steam, Epic, GOG, Riot, and Xbox on this PC.",
   },
   {
-    title: "Press Play",
-    body: "MashForge handles the setup and launches the game for you.",
+    title: "Create a mashup",
+    body: "Pick two games and let MashForge build the recipe with your AI agent.",
   },
   {
     title: "Play with friends",

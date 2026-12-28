@@ -85,7 +85,7 @@ function isAllowedOrigin(req: Request, origin: string): boolean {
     const port = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
     if (port === "5180" || port === "5173") return true;
   }
-  const publicUrl = (process.env.MASHFORGE_PUBLIC_URL ?? process.env.MELTY_PUBLIC_URL ?? "").trim();
+  const publicUrl = (process.env.MASHFORGE_PUBLIC_URL ?? "").trim();
   if (publicUrl) {
     try {
       if (new URL(publicUrl).origin === parsed.origin) return true;
@@ -121,11 +121,11 @@ function errorHandler(err: unknown, _req: Request, res: Response, next: NextFunc
 export async function startServer(options: StartServerOptions = {}): Promise<StartedServer> {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const dataDir = path.resolve(
-    options.dataDir ?? process.env.MASHFORGE_DATA_DIR ?? process.env.MELTY_DATA_DIR ?? path.join(repoRoot, "data", "runtime"),
+    options.dataDir ?? process.env.MASHFORGE_DATA_DIR ?? path.join(repoRoot, "data", "runtime"),
   );
-  const seedDir = path.resolve(options.seedDir ?? path.join(repoRoot, "data", "seed"));
-  const host = options.host ?? process.env.MASHFORGE_HOST ?? process.env.MELTY_HOST ?? "127.0.0.1";
-  const envPortRaw = process.env.MASHFORGE_PORT ?? process.env.MELTY_PORT ?? process.env.PORT;
+  const seedDir = path.resolve(options.seedDir ?? process.env.MASHFORGE_SEED_DIR ?? path.join(repoRoot, "data", "seed"));
+  const host = options.host ?? process.env.MASHFORGE_HOST ?? "127.0.0.1";
+  const envPortRaw = process.env.MASHFORGE_PORT ?? process.env.PORT;
   const envPort = envPortRaw !== undefined && envPortRaw.trim() !== "" ? Number(envPortRaw) : NaN;
   const requestedPort = options.port ?? (Number.isFinite(envPort) ? envPort : 8787);
 
@@ -133,7 +133,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
   await store.init();
   const auth = new AuthManager(store);
 
-  const publicUrlRaw = (process.env.MASHFORGE_PUBLIC_URL ?? process.env.MELTY_PUBLIC_URL ?? "").trim();
+  const publicUrlRaw = (process.env.MASHFORGE_PUBLIC_URL ?? "").trim();
   const stunRaw = (process.env.MASHFORGE_STUN_URLS ?? "").trim();
   const stunUrls = stunRaw
     ? stunRaw.split(",").map((item) => item.trim()).filter(Boolean)

@@ -1,3 +1,4 @@
+process.env.MASHFORGE_DEMO_BOTS = "1";
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import fsp from "node:fs/promises";
@@ -68,7 +69,7 @@ before(async () => {
     port: 0,
     host: "127.0.0.1",
     dataDir: path.join(tempDir, "data"),
-    seedDir: path.join(process.env.MASHFORGE_TEST_SEED_DIR || path.join(repoRoot, "data", "seed")),
+    seedDir: path.join(process.env.MASHFORGE_TEST_SEED_DIR || path.join(repoRoot, "server", "__tests__", "fixtures", "seed")),
     scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
     quiet: true,
   });
@@ -194,7 +195,7 @@ test("loopback detection and network profile creation require credentials", asyn
     port: 0,
     host: "0.0.0.0",
     dataDir: path.join(tempDir, "lan-data"),
-    seedDir: path.join(repoRoot, "data", "seed"),
+    seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
     scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
     quiet: true,
   });
@@ -644,7 +645,7 @@ test("store marks interrupted installs as failed on restart", async () => {
     },
   };
   await fsp.writeFile(path.join(dataDir, "mashforge-db.json"), JSON.stringify(db), "utf8");
-  const store = new Store({ dataDir, seedDir: path.join(repoRoot, "data", "seed") });
+  const store = new Store({ dataDir, seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed") });
   await store.init();
   try {
     const installs = store.getInstalls(profileId);

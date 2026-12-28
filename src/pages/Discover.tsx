@@ -39,7 +39,7 @@ export function Discover() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const { startPlay } = usePlayFlow();
-  const { lobbies, onlineCount, wsStatus } = useApp();
+  const { lobbies, onlineCount, wsStatus, toast } = useApp();
   const q = params.get("q") || "";
   const game = params.get("game") || "";
   const sort = (params.get("sort") as Sort) || "popular";
@@ -143,6 +143,7 @@ export function Discover() {
   const activeGame = games.find((g) => g.slug === game) || topGames.find((x) => x.game.slug === game)?.game;
   const hasFilters = Boolean(q || game || multiplayerOnly || genre || sort !== "popular");
   const shown = items.slice(0, visible);
+  const catalogEmpty = !catalogLoading && !catalogError && !hasFilters && total === 0 && (home?.stats?.mashups ?? 0) === 0;
 
   const clearFilters = () => {
     setSearchInput("");
@@ -158,8 +159,16 @@ export function Discover() {
 
   const quickPlay = () => {
     const pool = items.filter((m) => m.status !== "draft");
-    const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : featured[0];
-    if (pick) startPlay(pick);
+    const fallback = [...(home?.featured || []), ...(home?.picks || []), ...(home?.new || []), ...(home?.multiplayer || [])];
+    const pick = pool.length
+      ? pool[Math.floor(Math.random() * pool.length)]
+      : fallback[Math.floor(Math.random() * fallback.length)];
+    if (pick) {
+      startPlay(pick);
+      return;
+    }
+    toast({ kind: "info", title: "No mashups yet", text: "Create your first mashup to start playing." });
+    navigate("/create");
   };
 
   return (
@@ -177,9 +186,15 @@ export function Discover() {
           </p>
         </div>
         <div className="page-actions">
-          <button className="btn btn-primary" onClick={quickPlay}>
-            <Play size={16} fill="currentColor" /> Quick Play
-          </button>
+          {catalogEmpty ? (
+            <button className="btn btn-primary" onClick={() => navigate("/create")}>
+              <Plus size={17} /> Create your first mashup
+            </button>
+          ) : (
+            <button className="btn btn-primary" onClick={quickPlay}>
+              <Play size={16} fill="currentColor" /> Quick Play
+            </button>
+          )}
           <button className="btn btn-secondary" onClick={() => navigate("/net")}>
             <RadioTower size={16} /> MashForge Net
             <span className="pill pill-green" style={{ height: 20, padding: "0 7px" }}>
@@ -194,13 +209,27 @@ export function Discover() {
 
       <div className="discover-start">
         <div className="discover-start-copy">
-          <strong>New to MashForge?</strong>
-          <span>Pick a mashup below and press Play. MashForge handles the setup — no files to manage.</span>
+          <strong>{catalogEmpty ? "Start with your games" : "New to MashForge?"}</strong>
+          <span>
+            {catalogEmpty
+              ? "Add a game, then create your first mashup with AI. Nothing is preloaded from another service."
+              : "Pick a mashup below and press Play. MashForge handles the setup — no files to manage."}
+          </span>
         </div>
         <div className="discover-start-steps">
-          <span><b>1</b> Pick a mashup</span>
-          <span><b>2</b> Press Play</span>
-          <span><b>3</b> Invite friends</span>
+          {catalogEmpty ? (
+            <>
+              <span><b>1</b> Add games</span>
+              <span><b>2</b> Create a mashup</span>
+              <span><b>3</b> Play with friends</span>
+            </>
+          ) : (
+            <>
+              <span><b>1</b> Pick a mashup</span>
+              <span><b>2</b> Press Play</span>
+              <span><b>3</b> Invite friends</span>
+            </>
+          )}
         </div>
       </div>
 
@@ -386,7 +415,11 @@ export function Discover() {
               <span className="count">{catalogLoading ? "…" : `${total} results`}</span>
             </h2>
             <p className="page-sub" style={{ marginTop: 4 }}>
-              {activeGame ? `Showing mashups for ${activeGame.name}` : "Every mashup and mod in the catalog."}
+              {activeGame
+                ? `Showing mashups for ${activeGame.name}`
+                : catalogEmpty
+                  ? "Your local catalog is empty. Create a mashup to get started."
+                  : "Every mashup and mod in the catalog."}
             </p>
           </div>
           <div className="browse-controls">
@@ -466,16 +499,34 @@ export function Discover() {
             ))}
           </div>
         ) : shown.length === 0 ? (
-          <EmptyState
-            icon={<Compass size={36} />}
-            title="No mashups match those filters"
-            text="Try a different game, clear the search, or turn off the multiplayer filter."
-            actions={
-              <button className="btn btn-primary" onClick={clearFilters}>
-                Clear filters
-              </button>
-            }
-          />
+          catalogEmpty ? (
+            <EmptyState
+              icon={<Sparkles size={36} />}
+              title="No mashups yet"
+              text="MashForge starts clean. Create your first mashup from the games on this PC, or add a game to get started."
+              actions={
+                <>
+                  <button className="btn btn-primary" onClick={() => navigate("/create")}>
+                    <Plus size={17} /> Create your first mashup
+                  </button>
+                  <button className="btn btn-secondary" onClick={() => navigate("/games")}>
+                    <Gamepad2 size={16} /> Open My Games
+                  </button>
+                </>
+              }
+            />
+          ) : (
+            <EmptyState
+              icon={<Compass size={36} />}
+              title="No mashups match those filters"
+              text="Try a different game, clear the search, or turn off the multiplayer filter."
+              actions={
+                <button className="btn btn-primary" onClick={clearFilters}>
+                  Clear filters
+                </button>
+              }
+            />
+          )
         ) : (
           <>
             <div className="mashup-grid">

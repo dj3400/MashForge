@@ -1673,7 +1673,7 @@ export function Settings() {
                   <MashForgeMark size={54} />
                   <div>
                     <div className="about-title">MashForge</div>
-                    <div className="muted">Mashups and Mods · v1.4.5</div>
+                    <div className="muted">Mashups and Mods · v1.4.6</div>
                   </div>
                 </div>
                 <p className="about-copy">
@@ -1682,7 +1682,7 @@ export function Settings() {
                 </p>
                 <div className="about-pills">
                   <span className="pill pill-blue">
-                    <Sparkles size={12} /> 72+ mashups
+                    <Sparkles size={12} /> Create your own mashups
                   </span>
                   <span className="pill pill-green">
                     <RadioTower size={12} /> Play Together up to 256 players

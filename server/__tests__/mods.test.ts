@@ -1,3 +1,4 @@
+process.env.MASHFORGE_DEMO_BOTS = "1";
 import assert from "node:assert/strict";
 import fsp from "node:fs/promises";
 import http from "node:http";
@@ -142,7 +143,7 @@ before(async () => {
     port: 0,
     host: "127.0.0.1",
     dataDir: path.join(tempDir, "data"),
-    seedDir: path.join(repoRoot, "data", "seed"),
+    seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
     scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
     quiet: true,
   });
@@ -356,7 +357,7 @@ test("lobby snapshot restores human host and members after server restart", asyn
     port: 0,
     host: "127.0.0.1",
     dataDir: path.join(restartDir, "data"),
-    seedDir: path.join(repoRoot, "data", "seed"),
+    seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
     scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
     quiet: true,
   });
@@ -392,7 +393,7 @@ test("lobby snapshot restores human host and members after server restart", asyn
     port: 0,
     host: "127.0.0.1",
     dataDir: path.join(restartDir, "data"),
-    seedDir: path.join(repoRoot, "data", "seed"),
+    seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
     scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
     quiet: true,
   });

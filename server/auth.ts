@@ -81,7 +81,7 @@ export function clientAddress(req: {
 }): string {
   const remote = req.socket.remoteAddress || "unknown";
   const trustProxy = Boolean(
-    (process.env.MASHFORGE_PUBLIC_URL ?? process.env.MELTY_PUBLIC_URL ?? "").trim() || process.env.MASHFORGE_TRUST_PROXY === "1",
+    (process.env.MASHFORGE_PUBLIC_URL ?? "").trim() || process.env.MASHFORGE_TRUST_PROXY === "1",
   );
   if (trustProxy && isLoopbackAddress(remote)) {
     const cf = req.headers["cf-connecting-ip"];

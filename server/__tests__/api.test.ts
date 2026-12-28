@@ -1,3 +1,4 @@
+process.env.MASHFORGE_DEMO_BOTS = "1";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
@@ -181,7 +182,7 @@ before(async () => {
     port: 0,
     host: "127.0.0.1",
     dataDir: path.join(tempDir, "data"),
-    seedDir: process.env.MASHFORGE_TEST_SEED_DIR || path.join(repoRoot, "data", "seed"),
+    seedDir: process.env.MASHFORGE_TEST_SEED_DIR || path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
     scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
     quiet: true,
   });
@@ -1266,7 +1267,7 @@ test("network info reports LAN mode and ICE servers", async () => {
     port: 0,
     host: "0.0.0.0",
     dataDir: path.join(tempDir, "data-net"),
-    seedDir: path.join(repoRoot, "data", "seed"),
+    seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
     quiet: true,
     scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
   });
@@ -1296,7 +1297,7 @@ test("staticDir SPA fallback, CORS, and graceful close", async () => {
     port: 0,
     host: "127.0.0.1",
     dataDir: path.join(tempDir, "data2"),
-    seedDir: path.join(repoRoot, "data", "seed"),
+    seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
     staticDir,
     scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
     quiet: true,

@@ -9,7 +9,7 @@ This file is the source of truth for the backend, frontend, arena, and Electron 
 - `src/game/` — MashForge Arena canvas client (owned by Arena agent).
 - `electron/` — Electron main + preload (owned by Electron agent).
 - `public/media/` — local covers, previews, game art (owned by Assets agent).
-- `data/seed/` — `catalog.json`, `games.json` (owned by Assets agent).
+- `data/seed/` — `catalog.json` (one built-in test mashup, `mashforge-test-lab`), `games.json` (56 game records), and `seed-report.json`.
 - `data/runtime/` — runtime JSON database (gitignored, created by server).
 
 ## Server
@@ -21,7 +21,7 @@ This file is the source of truth for the backend, frontend, arena, and Electron 
 - `GET /api/network` returns `{ host, port, lanEnabled, lanIps, publicUrl }` so the renderer can build reachable invite links (public URL, LAN IP, or current origin).
 - If `staticDir` is provided and exists, serve it at `/` with SPA fallback for non-`/api` and non-`/ws` routes.
 - Persist profiles, settings, installs, favorites, recent, friends, requests, DMs, notifications, user-created mashups, and lobbies snapshot to `<dataDir>/mashforge-db.json`. Write atomically (temp file + rename). Debounce writes.
-- Seed catalog from `data/seed/catalog.json` and games from `data/seed/games.json` on first boot. If missing, fall back to a tiny built-in seed so tests still run.
+- Seed catalog from `data/seed/catalog.json` and games from `data/seed/games.json` on first boot. Production ships one built-in test mashup; if seed files are missing, the catalog falls back to empty and games fall back to `FALLBACK_GAMES`. Tests use `server/__tests__/fixtures/seed` and `MASHFORGE_DEMO_BOTS=1`.
 - CORS enabled for dev origins. JSON body limit 2mb (except `/api/uploads/folder`, which accepts up to 200mb).
 - Profile identity: `Authorization: Bearer <sessionToken>` on profile-scoped endpoints. Missing/invalid/expired/revoked tokens return `401 { error: { code: "UNAUTHENTICATED", message: "Authentication required" } }`. The client-supplied `x-profile-id` header is not accepted as identity. `GET/POST /api/profiles`, `/api/auth/login`, `/api/auth/local-claim`, `/api/health`, `/api/home`, `/api/catalog`, `/api/mashups/:slug`, `GET /api/lobbies`, `GET /api/lobbies/:id`, and `GET /api/arena/:id` work without a token. WebSocket clients authenticate with the `Sec-WebSocket-Protocol: mashforge, <sessionToken>` header; query-string tokens are not accepted.
 - Errors: HTTP status + `{ error: { code, message } }`.
@@ -100,7 +100,7 @@ This file is the source of truth for the backend, frontend, arena, and Electron 
 - Frameless window (`frame:false`), min size 1120x720, default 1440x900, background `#080a0f`, custom titlebar via IPC channels `window:minimize`, `window:maximize`, `window:close`, `window:isMaximized`; preload exposes `window.mashforge = { platform, isElectron: true, minimize, maximize, close, isMaximized, onMaximizeChange, openExternal, onDeepLink, appVersion }`. `MASHFORGE_USER_DATA_DIR` overrides the userData directory for isolated smoke tests; normal builds use `%APPDATA%\MashForge`.
 - Register `mashforge://` protocol in packaged builds (dev skips registration unless `MASHFORGE_REGISTER_PROTOCOL=1` so it does not hijack another app's protocol handler); handle `mashforge://j/<code>` by navigating to `/j/<code>`; single-instance lock; second-instance args handled.
 - Permission handler allows microphone for voice chat.
-- `npm run electron:dev` runs Vite + backend + Electron; `npm run electron:build` builds renderer + server bundle + runs electron-builder (Windows NSIS/portable if feasible). At minimum `npm run electron:start` launches Electron against built assets. 1.4.5 packaging produces `release/MashForge-Setup-1.4.5.exe`, `release/MashForge-Portable-1.4.5.exe`, and `release/1.4.5/win-unpacked/MashForge.exe`; preload fallback `appVersion` is `1.4.5`. The frozen 1.4.4-rc, 1.4.3-rc, 1.4.2-rc, and 1.4.1-rc assets and 1.4.4 and earlier artifacts remain in `release/`.
+- `npm run electron:dev` runs Vite + backend + Electron; `npm run electron:build` builds renderer + server bundle + runs electron-builder (Windows NSIS/portable if feasible). At minimum `npm run electron:start` launches Electron against built assets. 1.4.6 packaging produces `release/MashForge-Setup-1.4.6.exe`, `release/MashForge-Portable-1.4.6.exe`, and `release/1.4.6/win-unpacked/MashForge.exe`; preload fallback `appVersion` is `1.4.6`. The frozen 1.4.5-rc, 1.4.4-rc, 1.4.3-rc, 1.4.2-rc, and 1.4.1-rc assets and 1.4.5 and earlier artifacts remain in `release/`.
 
 ## Assets
 

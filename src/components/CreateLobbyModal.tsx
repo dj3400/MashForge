@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Globe2, Lock, Mic, RadioTower, Users } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { Globe2, Lock, Mic, Plus, RadioTower, Users } from "lucide-react";
 import type { Lobby, Mashup } from "../../shared/types";
 import { apiClient } from "../lib/api";
 import { Modal } from "./Modal";
@@ -20,7 +21,9 @@ export function CreateLobbyModal({
   defaultMashupSlug?: string;
   onCreated: (lobby: Lobby) => void;
 }) {
+  const navigate = useNavigate();
   const [options, setOptions] = useState<Mashup[]>(mashups || []);
+  const [loaded, setLoaded] = useState(false);
   const [slug, setSlug] = useState(defaultMashupSlug || "");
   const [name, setName] = useState("");
   const [visibility, setVisibility] = useState<"private" | "public">("private");
@@ -38,13 +41,16 @@ export function CreateLobbyModal({
     setVisibility("private");
     setVoice(true);
     setRegion("auto");
+    setLoaded(false);
     if (mashups?.length) {
       setOptions(mashups);
+      setLoaded(true);
     } else {
       apiClient
         .catalog({ multiplayer: true, sort: "popular", limit: 60 })
         .then((res) => setOptions((res.items || []).filter((m) => m.multiplayer)))
-        .catch(() => undefined);
+        .catch(() => undefined)
+        .finally(() => setLoaded(true));
     }
   }, [defaultMashupSlug, mashups, open]);
 
@@ -116,13 +122,29 @@ export function CreateLobbyModal({
             Multiplayer mashup
           </label>
           <select id="lobby-mashup" className="select" value={slug} onChange={(e) => setSlug(e.target.value)}>
-            {options.length === 0 && <option value="">Loading multiplayer mashups…</option>}
+            {options.length === 0 && <option value="">{loaded ? "No multiplayer mashups yet" : "Loading multiplayer mashups…"}</option>}
             {options.map((m) => (
               <option key={m.slug} value={m.slug}>
                 {m.title} · up to {m.multiplayer?.maxPlayers || 2} players
               </option>
             ))}
           </select>
+          {loaded && options.length === 0 && (
+            <div className="hint" style={{ marginTop: 8 }}>
+              No multiplayer mashups yet. Create a mashup with multiplayer enabled first.{" "}
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                style={{ marginLeft: 8 }}
+                onClick={() => {
+                  onClose();
+                  navigate("/create");
+                }}
+              >
+                <Plus size={14} /> Create a mashup
+              </button>
+            </div>
+          )}
         </div>
         {selected && (
           <div className="create-lobby-preview">

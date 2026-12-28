@@ -1,0 +1,506 @@
+[
+  {
+    "slug": "balatro",
+    "name": "Balatro",
+    "shortName": "Balatro",
+    "steamAppId": "2379780",
+    "cover": "/media/games/balatro.jpg",
+    "storeUrl": "https://store.steampowered.com/app/2379780/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-baldis-basics-classic-remastered",
+    "name": "Baldi's Basics Classic Remastered",
+    "shortName": "Baldi's Basics Classic Remastered",
+    "steamAppId": "1712830",
+    "cover": "/media/games/custom-baldis-basics-classic-remastered.jpg",
+    "storeUrl": "https://store.steampowered.com/app/1712830/",
+    "source": "catalog"
+  },
+  {
+    "slug": "baldurs-gate-3",
+    "name": "Baldur's Gate 3",
+    "shortName": "Baldur's Gate 3",
+    "steamAppId": "1086940",
+    "cover": "/media/games/baldurs-gate-3.jpg",
+    "storeUrl": "https://store.steampowered.com/app/1086940/",
+    "source": "catalog"
+  },
+  {
+    "slug": "beamng-drive",
+    "name": "BeamNG.drive",
+    "shortName": "BeamNG.drive",
+    "steamAppId": "284160",
+    "cover": "/media/games/beamng-drive.jpg",
+    "storeUrl": "https://store.steampowered.com/app/284160/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-blender",
+    "name": "Blender",
+    "shortName": "Blender",
+    "steamAppId": "365670",
+    "cover": "/media/games/custom-blender.jpg",
+    "storeUrl": "https://store.steampowered.com/app/365670/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-bloons-td-6",
+    "name": "Bloons TD 6+",
+    "shortName": "Bloons TD 6+",
+    "steamAppId": "960090",
+    "cover": "/media/games/custom-bloons-td-6.jpg",
+    "storeUrl": "https://store.steampowered.com/app/960090/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-bodycam",
+    "name": "Bodycam",
+    "shortName": "Bodycam",
+    "steamAppId": "2406770",
+    "cover": "/media/games/custom-bodycam.jpg",
+    "storeUrl": "https://store.steampowered.com/app/2406770/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-call-of-duty-black-ops",
+    "name": "Call of Duty Black Ops",
+    "shortName": "Call of Duty Black Ops",
+    "steamAppId": "42700",
+    "cover": "/media/games/custom-call-of-duty-black-ops.jpg",
+    "storeUrl": "https://store.steampowered.com/app/42700/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-call-of-duty-black-ops-ii",
+    "name": "Call of Duty: Black Ops II",
+    "shortName": "Black Ops II",
+    "steamAppId": "202970",
+    "cover": "/media/games/custom-call-of-duty-black-ops-ii.jpg",
+    "storeUrl": "https://store.steampowered.com/app/202970/",
+    "source": "catalog"
+  },
+  {
+    "slug": "counter-strike",
+    "name": "Counter-Strike",
+    "shortName": "Counter-Strike",
+    "steamAppId": "10",
+    "cover": "/media/games/counter-strike.jpg",
+    "storeUrl": "https://store.steampowered.com/app/10/",
+    "source": "catalog"
+  },
+  {
+    "slug": "counter-strike-2",
+    "name": "Counter-Strike 2",
+    "shortName": "Counter-Strike 2",
+    "steamAppId": "730",
+    "cover": "/media/games/counter-strike-2.jpg",
+    "storeUrl": "https://store.steampowered.com/app/730/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-cuphead",
+    "name": "Cuphead",
+    "shortName": "Cuphead",
+    "steamAppId": "268910",
+    "cover": "/media/games/custom-cuphead.jpg",
+    "storeUrl": "https://store.steampowered.com/app/268910/",
+    "source": "catalog"
+  },
+  {
+    "slug": "cyberpunk-2077",
+    "name": "Cyberpunk 2077",
+    "shortName": "Cyberpunk 2077",
+    "steamAppId": "1091500",
+    "cover": "/media/games/cyberpunk-2077.jpg",
+    "storeUrl": "https://store.steampowered.com/app/1091500/",
+    "source": "catalog"
+  },
+  {
+    "slug": "deltarune",
+    "name": "Deltarune",
+    "shortName": "Deltarune",
+    "steamAppId": "1671210",
+    "cover": "/media/games/deltarune.jpg",
+    "storeUrl": "https://store.steampowered.com/app/1671210/",
+    "source": "catalog"
+  },
+  {
+    "slug": "elden-ring",
+    "name": "Elden Ring",
+    "shortName": "Elden Ring",
+    "steamAppId": "1245620",
+    "cover": "/media/games/elden-ring.jpg",
+    "storeUrl": "https://store.steampowered.com/app/1245620/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-escape-the-backrooms",
+    "name": "Escape the Backrooms",
+    "shortName": "Escape the Backrooms",
+    "steamAppId": "1943950",
+    "cover": "/media/games/custom-escape-the-backrooms.jpg",
+    "storeUrl": "https://store.steampowered.com/app/1943950/",
+    "source": "catalog"
+  },
+  {
+    "slug": "fallout-4",
+    "name": "Fallout 4",
+    "shortName": "Fallout 4",
+    "steamAppId": "377160",
+    "cover": "/media/games/fallout-4.jpg",
+    "storeUrl": "https://store.steampowered.com/app/377160/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-gamble-with-your-friends",
+    "name": "Gamble With Your Friends",
+    "shortName": "Gamble With Your Friends",
+    "steamAppId": "3892270",
+    "cover": "/media/games/custom-gamble-with-your-friends.jpg",
+    "storeUrl": "https://store.steampowered.com/app/3892270/",
+    "source": "catalog"
+  },
+  {
+    "slug": "garrys-mod",
+    "name": "Garry's Mod",
+    "shortName": "Garry's Mod",
+    "steamAppId": "4000",
+    "cover": "/media/games/garrys-mod.jpg",
+    "storeUrl": "https://store.steampowered.com/app/4000/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-geometry-dash",
+    "name": "Geometry Dash",
+    "shortName": "Geometry Dash",
+    "steamAppId": "322170",
+    "cover": "/media/games/custom-geometry-dash.jpg",
+    "storeUrl": "https://store.steampowered.com/app/322170/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-goat-simulator",
+    "name": "Goat Simulator",
+    "shortName": "Goat Simulator",
+    "steamAppId": "265930",
+    "cover": "/media/games/custom-goat-simulator.jpg",
+    "storeUrl": "https://store.steampowered.com/app/265930/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-gorilla-tag",
+    "name": "Gorilla Tag",
+    "shortName": "Gorilla Tag",
+    "steamAppId": "1533390",
+    "cover": "/media/games/custom-gorilla-tag.jpg",
+    "storeUrl": "https://store.steampowered.com/app/1533390/",
+    "source": "catalog"
+  },
+  {
+    "slug": "gta-v",
+    "name": "Grand Theft Auto V Legacy",
+    "shortName": "Grand Theft Auto V",
+    "steamAppId": "271590",
+    "cover": "/media/games/gta-v.jpg",
+    "storeUrl": "https://store.steampowered.com/app/271590/",
+    "source": "catalog"
+  },
+  {
+    "slug": "half-life-2",
+    "name": "Half-Life 2",
+    "shortName": "Half-Life 2",
+    "steamAppId": "220",
+    "cover": "/media/games/half-life-2.jpg",
+    "storeUrl": "https://store.steampowered.com/app/220/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-half-life-2-episode-one",
+    "name": "Half-Life 2: Episode One",
+    "shortName": "Half-Life 2: Episode One",
+    "steamAppId": null,
+    "cover": "/media/games/custom-half-life-2-episode-one.jpg",
+    "storeUrl": null,
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-half-life-2-episode-two",
+    "name": "Half-Life 2: Episode Two",
+    "shortName": "Half-Life 2: Episode Two",
+    "steamAppId": null,
+    "cover": "/media/games/custom-half-life-2-episode-two.jpg",
+    "storeUrl": null,
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-hello-neighbor",
+    "name": "Hello Neighbor",
+    "shortName": "Hello Neighbor",
+    "steamAppId": "521890",
+    "cover": "/media/games/custom-hello-neighbor.jpg",
+    "storeUrl": "https://store.steampowered.com/app/521890/",
+    "source": "catalog"
+  },
+  {
+    "slug": "hollow-knight-silksong",
+    "name": "Hollow Knight: Silksong",
+    "shortName": "Silksong",
+    "steamAppId": "1030300",
+    "cover": "/media/games/hollow-knight-silksong.jpg",
+    "storeUrl": "https://store.steampowered.com/app/1030300/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-how-to-fish",
+    "name": "How to Fish",
+    "shortName": "How to Fish",
+    "steamAppId": "4001890",
+    "cover": "/media/games/custom-how-to-fish.jpg",
+    "storeUrl": "https://store.steampowered.com/app/4001890/",
+    "source": "catalog"
+  },
+  {
+    "slug": "league-of-legends",
+    "name": "League of Legends",
+    "shortName": "League",
+    "steamAppId": null,
+    "cover": "/media/games/league-of-legends.jpg",
+    "storeUrl": "https://www.leagueoflegends.com/",
+    "source": "catalog"
+  },
+  {
+    "slug": "left-4-dead-2",
+    "name": "Left 4 Dead 2",
+    "shortName": "Left 4 Dead 2",
+    "steamAppId": "550",
+    "cover": "/media/games/left-4-dead-2.jpg",
+    "storeUrl": "https://store.steampowered.com/app/550/",
+    "source": "catalog"
+  },
+  {
+    "slug": "lethal-company",
+    "name": "Lethal Company",
+    "shortName": "Lethal Company",
+    "steamAppId": "1966720",
+    "cover": "/media/games/lethal-company.jpg",
+    "storeUrl": "https://store.steampowered.com/app/1966720/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-metal-gear-rising-revengeance",
+    "name": "Metal Gear Rising: Revengeance",
+    "shortName": "Revengeance",
+    "steamAppId": "235460",
+    "cover": "/media/games/custom-metal-gear-rising-revengeance.jpg",
+    "storeUrl": "https://store.steampowered.com/app/235460/",
+    "source": "catalog"
+  },
+  {
+    "slug": "minecraft-java",
+    "name": "Minecraft: Java Edition",
+    "shortName": "Minecraft",
+    "steamAppId": null,
+    "cover": "/media/games/minecraft-java.jpg",
+    "storeUrl": "https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc",
+    "source": "catalog"
+  },
+  {
+    "slug": "peak",
+    "name": "PEAK",
+    "shortName": "PEAK",
+    "steamAppId": "3527290",
+    "cover": "/media/games/peak.jpg",
+    "storeUrl": "https://store.steampowered.com/app/3527290/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-plants-vs-zombies-game-of-the-year",
+    "name": "Plants vs Zombies Game of the Year",
+    "shortName": "Plants vs Zombies Game of the Year",
+    "steamAppId": "3590",
+    "cover": "/media/games/custom-plants-vs-zombies-game-of-the-year.jpg",
+    "storeUrl": "https://store.steampowered.com/app/3590/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-poppy-playtime",
+    "name": "Poppy Playtime",
+    "shortName": "Poppy Playtime",
+    "steamAppId": "1721470",
+    "cover": "/media/games/custom-poppy-playtime.jpg",
+    "storeUrl": "https://store.steampowered.com/app/1721470/",
+    "source": "catalog"
+  },
+  {
+    "slug": "portal-2",
+    "name": "Portal 2",
+    "shortName": "Portal 2",
+    "steamAppId": "620",
+    "cover": "/media/games/portal-2.jpg",
+    "storeUrl": "https://store.steampowered.com/app/620/",
+    "source": "catalog"
+  },
+  {
+    "slug": "repo",
+    "name": "R.E.P.O.",
+    "shortName": "R.E.P.O.",
+    "steamAppId": "3241660",
+    "cover": "/media/games/repo.jpg",
+    "storeUrl": "https://store.steampowered.com/app/3241660/",
+    "source": "catalog"
+  },
+  {
+    "slug": "ready-or-not",
+    "name": "Ready or Not",
+    "shortName": "Ready or Not",
+    "steamAppId": "1144200",
+    "cover": "/media/games/ready-or-not.jpg",
+    "storeUrl": "https://store.steampowered.com/app/1144200/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-resident-evil-4-2005",
+    "name": "Resident Evil 4 (2005)",
+    "shortName": "Resident Evil 4",
+    "steamAppId": "254700",
+    "cover": "/media/games/custom-resident-evil-4-2005.jpg",
+    "storeUrl": "https://store.steampowered.com/app/254700/",
+    "source": "catalog"
+  },
+  {
+    "slug": "risk-of-rain-2",
+    "name": "Risk of Rain 2",
+    "shortName": "Risk of Rain 2",
+    "steamAppId": "632360",
+    "cover": "/media/games/risk-of-rain-2.jpg",
+    "storeUrl": "https://store.steampowered.com/app/632360/",
+    "source": "catalog"
+  },
+  {
+    "slug": "skate",
+    "name": "skate.",
+    "shortName": "skate.",
+    "steamAppId": "3354750",
+    "cover": "/media/games/skate.jpg",
+    "storeUrl": "https://store.steampowered.com/app/3354750/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-sonic-adventure-2",
+    "name": "Sonic Adventure 2",
+    "shortName": "Sonic Adventure 2",
+    "steamAppId": "213610",
+    "cover": "/media/games/custom-sonic-adventure-2.jpg",
+    "storeUrl": "https://store.steampowered.com/app/213610/",
+    "source": "catalog"
+  },
+  {
+    "slug": "stardew-valley",
+    "name": "Stardew Valley",
+    "shortName": "Stardew",
+    "steamAppId": "413150",
+    "cover": "/media/games/stardew-valley.jpg",
+    "storeUrl": "https://store.steampowered.com/app/413150/",
+    "source": "catalog"
+  },
+  {
+    "slug": "subnautica",
+    "name": "Subnautica",
+    "shortName": "Subnautica",
+    "steamAppId": "264710",
+    "cover": "/media/games/subnautica.jpg",
+    "storeUrl": "https://store.steampowered.com/app/264710/",
+    "source": "catalog"
+  },
+  {
+    "slug": "super-mario-64",
+    "name": "Super Mario 64",
+    "shortName": "Mario 64",
+    "steamAppId": null,
+    "cover": "/media/games/super-mario-64.jpg",
+    "storeUrl": null,
+    "source": "catalog"
+  },
+  {
+    "slug": "team-fortress-2",
+    "name": "Team Fortress 2",
+    "shortName": "Team Fortress 2",
+    "steamAppId": "440",
+    "cover": "/media/games/team-fortress-2.jpg",
+    "storeUrl": "https://store.steampowered.com/app/440/",
+    "source": "catalog"
+  },
+  {
+    "slug": "terraria",
+    "name": "Terraria",
+    "shortName": "Terraria",
+    "steamAppId": "105600",
+    "cover": "/media/games/terraria.jpg",
+    "storeUrl": "https://store.steampowered.com/app/105600/",
+    "source": "catalog"
+  },
+  {
+    "slug": "custom-the-binding-of-isaac-rebirth",
+    "name": "The Binding of Isaac Rebirth",
+    "shortName": "The Binding of Isaac Rebirth",
+    "steamAppId": "250900",
+    "cover": "/media/games/custom-the-binding-of-isaac-rebirth.jpg",
+    "storeUrl": "https://store.steampowered.com/app/250900/",
+    "source": "catalog"
+  },
+  {
+    "slug": "skyrim-se",
+    "name": "The Elder Scrolls V: Skyrim Special Edition",
+    "shortName": "Skyrim",
+    "steamAppId": "489830",
+    "cover": "/media/games/skyrim-se.jpg",
+    "storeUrl": "https://store.steampowered.com/app/489830/",
+    "source": "catalog"
+  },
+  {
+    "slug": "the-forest",
+    "name": "The Forest",
+    "shortName": "The Forest",
+    "steamAppId": "242760",
+    "cover": "/media/games/the-forest.jpg",
+    "storeUrl": "https://store.steampowered.com/app/242760/",
+    "source": "catalog"
+  },
+  {
+    "slug": "the-witcher-3",
+    "name": "The Witcher 3: Wild Hunt",
+    "shortName": "The Witcher 3",
+    "steamAppId": "292030",
+    "cover": "/media/games/the-witcher-3.jpg",
+    "storeUrl": "https://store.steampowered.com/app/292030/",
+    "source": "catalog"
+  },
+  {
+    "slug": "ultrakill",
+    "name": "ULTRAKILL",
+    "shortName": "ULTRAKILL",
+    "steamAppId": "1229490",
+    "cover": "/media/games/ultrakill.jpg",
+    "storeUrl": "https://store.steampowered.com/app/1229490/",
+    "source": "catalog"
+  },
+  {
+    "slug": "undertale",
+    "name": "Undertale",
+    "shortName": "Undertale",
+    "steamAppId": "391540",
+    "cover": "/media/games/undertale.jpg",
+    "storeUrl": "https://store.steampowered.com/app/391540/",
+    "source": "catalog"
+  },
+  {
+    "slug": "valheim",
+    "name": "Valheim",
+    "shortName": "Valheim",
+    "steamAppId": "892970",
+    "cover": "/media/games/valheim.jpg",
+    "storeUrl": "https://store.steampowered.com/app/892970/",
+    "source": "catalog"
+  }
+]

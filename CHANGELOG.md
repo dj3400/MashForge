@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.4.6 — own backend, no third-party catalog, one built-in test mashup (2026-12-28)
+
+### Changed
+
+- Removed the Melty-derived 72-mashup seed catalog and the built-in fallback mashups. MashForge now starts with one locally authored test mashup, **MashForge Test Lab** (Minecraft: Java Edition × Skyrim Special Edition), with multiplayer up to 16 players, invite links, public rooms, voice chat, Arena preview, install/uninstall, favorites, recent, and publishing flows.
+- Removed seeded bot profiles, bot-hosted public lobbies, seeded friend requests, and the demo social graph from production. Bot profiles/lobbies/friends/requests/DMs are cleaned from existing local databases on launch; human profiles, local mashups, projects, installs, and settings are preserved. Demo bots remain available only behind `MASHFORGE_DEMO_BOTS=1` for automated tests and demos.
+- Removed `MELTY_*` environment fallbacks from the server and Electron shell. MashForge uses its own bundled Node/Express + WebSocket backend and `MASHFORGE_*` configuration only.
+- Added `MASHFORGE_SEED_DIR` support for custom/test seed directories; production uses `data/seed` with the single test mashup.
+- Added locally generated cover and gallery art for MashForge Test Lab: `public/media/covers/mashforge-test-lab.jpg`, `public/media/gallery/mashforge-test-lab-1.jpg`, and `public/media/gallery/mashforge-test-lab-2.jpg`.
+- Updated Discover, Play Together, Friends, Create, onboarding, and Settings About for the clean-start catalog: empty states guide to Create/My Games, Quick Play and Quick lobby handle an empty catalog gracefully, and the lobby modal explains when no multiplayer mashups exist.
+- Updated `data/seed/seed-report.json` and `public/media/.build-manifest.json` to remove external catalog URLs.
+- App version bumped to **1.4.6** in `package.json`, `package-lock.json`, `server/fallbackSeed.ts`, Settings About, and Electron preload fallback.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, `npm run test:server` (82/82), `npm run test:arena` (18/18), `npm run test:audits` (23/23), and `npm run test:e2e` (66/66) pass.
+- Production-mode backend check: fresh data dir returns 0 bots, 0 public lobbies, 0 friends/requests, and the single `mashforge-test-lab` mashup; migration of a copy of the real database removes all 6 bots, 3 bot lobbies, bot friend links, bot requests, and bot DMs while preserving both human profiles and local mashups.
+- Production-mode UI check: Discover shows MashForge Test Lab with no Melty titles, Play Together shows 0 public lobbies and no bot names, Friends shows no bot names, Create shows the games grid and Surprise me, Game Library shows the 72 game covers, and Settings About shows `v1.4.6` with no 72-mashup claim.
+- Packaging: `MashForge-Setup-1.4.6.exe` (159,688,737 bytes, SHA-256 `56D8B94F79BC7F3763EF9358FD05B7B8112EABCB0607665F8DB5419234D138F8`) and `MashForge-Portable-1.4.6.exe` (147,000,526 bytes, SHA-256 `8305F69BFF0B3150BBA77B8DD68950208A130F0C66B523066BD61EE23F3E173B`), unsigned. The frozen `v1.4.5-rc` and earlier assets were not rebuilt or modified.
+- Packaged 1.4.6 smoke: `release/1.4.6/win-unpacked/MashForge.exe` launched with isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.6"`, onboarding → Discover with `MashForge Test Lab`, catalog total 1, 0 public lobbies, no Melty titles, Quick Play opens PlayFlow for the test mashup, game covers and test media return HTTP 200; real MashForge data hash unchanged (`67DB9BFB9E9C4107C3864DECDD4139936BD84E09DD73B705228ACCCB1F2015BC`).
+- Installer 1.4.6 smoke: silent install to a temp folder exited 0, installed version `1.4.6`, registered `mashforge://`, launched with isolated user data, preload `appVersion: "1.4.6"`, health `1.4.6`, catalog total 1 (`mashforge-test-lab`), 0 public lobbies; silent uninstall exited 0, removed the executable and protocol key, left Melty and real MashForge data unchanged.
+
 ## 1.4.5 — Cobalt Crimson blue-red gradient and more game covers (2026-12-28)
 
 ### Changed

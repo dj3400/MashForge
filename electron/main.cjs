@@ -28,10 +28,9 @@ if (process.platform === "win32") app.setAppUserModelId(APP_ID);
 
 const isDev =
   process.env.MASHFORGE_DEV === "1" ||
-  process.env.MELTY_DEV === "1" ||
   (!app.isPackaged && Boolean(process.env.MASHFORGE_DEV_URL || process.env.VITE_DEV_URL));
 const devUrl = process.env.MASHFORGE_DEV_URL || process.env.VITE_DEV_URL || DEFAULT_DEV_URL;
-const remoteServerUrl = (process.env.MASHFORGE_SERVER_URL || process.env.MELTY_SERVER_URL || "").trim().replace(/\/+$/, "");
+const remoteServerUrl = (process.env.MASHFORGE_SERVER_URL || "").trim().replace(/\/+$/, "");
 
 let mainWindow = null;
 let serverHandle = null;
@@ -533,7 +532,7 @@ async function startBundledServer() {
   }
 
   try {
-    const host = process.env.MASHFORGE_HOST || process.env.MELTY_HOST || "127.0.0.1";
+    const host = process.env.MASHFORGE_HOST || "127.0.0.1";
     const handle = await startServer({ port: 0, host, dataDir, staticDir });
     const port = handle && typeof handle.port === "number" ? handle.port : 0;
     const boundHost = (handle && handle.host) || "127.0.0.1";

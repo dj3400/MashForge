@@ -120,14 +120,14 @@ export function Onboarding() {
             <Sparkles size={14} /> Mashups and mods for the games you own
           </div>
           <h1>
-            Play mashups.
+            Build mashups.
             <br />
-            <span className="grad">Build mods.</span>
+            <span className="grad">Create mods.</span>
             <br />
             Invite friends.
           </h1>
           <p className="onboarding-lede">
-            Pick a mashup, press Play, and MashForge handles the setup. Create your own mods with AI when you're ready.
+            Add your games, create mashups with AI, and play with friends. Everything runs locally on this PC.
           </p>
           <div className="onboarding-steps">
             {LAUNCH_FEATURES.map((f, i) => {

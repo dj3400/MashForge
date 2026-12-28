@@ -19,7 +19,8 @@ Environment / options:
 | `port` | `MASHFORGE_PORT` or `PORT` | `8787` |
 | `host` | `MASHFORGE_HOST` | `127.0.0.1` (set `0.0.0.0` for LAN) |
 | `dataDir` | `MASHFORGE_DATA_DIR` | `<repo>/data/runtime` |
-| `seedDir` | — | `<repo>/data/seed` |
+| `seedDir` | `MASHFORGE_SEED_DIR` | `<repo>/data/seed` (one built-in test mashup + 56 games) |
+| Demo bots | `MASHFORGE_DEMO_BOTS=1` | off; seeds the six demo profiles, three bot lobbies, and demo social graph for tests/demos only |
 | `staticDir` | — | auto `dist/` when run directly and it exists; explicit option overrides |
 | `publicUrl` | `MASHFORGE_PUBLIC_URL` | none (used by `GET /api/network` for invite links) |
 | TURN relay | `MASHFORGE_TURN_URL`, `MASHFORGE_TURN_USERNAME`, `MASHFORGE_TURN_CREDENTIAL` | none (optional; added to `iceServers` in `GET /api/network`) |
@@ -34,7 +35,7 @@ npm run test:server
 npx tsx --test server/__tests__/api.test.ts server/__tests__/mods.test.ts server/__tests__/v11.test.ts server/__tests__/v12.test.ts server/__tests__/v13.test.ts
 ```
 
-The suite starts a server on an ephemeral port with a temp `dataDir`, uses the real `data/seed` files when present (fallback seed otherwise; override with `MASHFORGE_TEST_SEED_DIR`), and removes all temp data on exit.
+The suite starts a server on an ephemeral port with a temp `dataDir`, uses the test-only fixture seed in `server/__tests__/fixtures/seed` with `MASHFORGE_DEMO_BOTS=1` (override with `MASHFORGE_TEST_SEED_DIR`), and removes all temp data on exit. Production uses `data/seed` with one built-in test mashup and no demo bots.
 
 ## Data & persistence
 
@@ -48,8 +49,8 @@ The suite starts a server on an ephemeral port with a temp `dataDir`, uses the r
 - `<dataDir>/orchestrations/` — isolated multi-agent task work copies and merge snapshots.
 - `<dataDir>/collab/` — collaboration snapshots and sync state (session metadata lives in `mashforge-db.json`).
 - `<dataDir>/agent-bridge/` — Copy to Agent task packages (`package/`, `package.zip`) and import staging; task/import metadata lives in `mashforge-db.json`.
-- Seed files (`data/seed/catalog.json`, `data/seed/games.json`) are read-only. If they are missing, a built-in fallback seed is used; on the next boot the real seed files are picked up automatically.
-- Seed bots: Maya, Ives, Tomas, Kital, Juno, Rook (`isBot: true`). New profiles start with Maya/Ives/Tomas as friends and a pending request from Juno. Three public bot-hosted lobbies are seeded on multiplayer mashups.
+- Seed files (`data/seed/catalog.json`, `data/seed/games.json`) are read-only. Production ships one built-in test mashup (`mashforge-test-lab`) and 56 game records; if the catalog is missing, the catalog falls back to empty. On the next boot the seed files are picked up automatically.
+- Demo bots (Maya, Ives, Tomas, Kital, Juno, Rook) and bot-hosted lobbies are **off by default**. Set `MASHFORGE_DEMO_BOTS=1` for automated tests or demos. On launch without that flag, any legacy bot profiles, bot lobbies, bot friends, bot requests, and bot DMs are removed from the local database while human data is preserved.
 
 ## Conventions
 

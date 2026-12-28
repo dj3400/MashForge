@@ -1,0 +1,796 @@
+[
+  {
+    "id": "1a2ab0cc-7378-41c2-8181-31b11fdc33c2",
+    "slug": "skycraft",
+    "title": "SkyCraft",
+    "tagline": "Play Skyrim as a Minecraft player",
+    "description": "Play Skyrim as a Minecraft player. Combines The Elder Scrolls V: Skyrim Special Edition and Minecraft: Java Edition into one playable mashup, with the recipe handling files, setup, and launch. Multiplayer supports up to 100 players through invite links and lobby codes on MashForge Net.",
+    "creator": {
+      "id": "mashforge",
+      "name": "MashForge",
+      "handle": "mashforge",
+      "avatarColor": "#f59e0b",
+      "avatarEmoji": "🤖"
+    },
+    "games": [
+      {
+        "slug": "skyrim-se",
+        "name": "The Elder Scrolls V: Skyrim Special Edition",
+        "shortName": "Skyrim",
+        "steamAppId": "489830",
+        "cover": "/media/games/skyrim-se.jpg",
+        "storeUrl": "https://store.steampowered.com/app/489830/",
+        "source": "catalog",
+        "installed": false
+      },
+      {
+        "slug": "minecraft-java",
+        "name": "Minecraft: Java Edition",
+        "shortName": "Minecraft",
+        "steamAppId": null,
+        "cover": "/media/games/minecraft-java.jpg",
+        "storeUrl": "https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc",
+        "source": "catalog",
+        "installed": false
+      }
+    ],
+    "cover": "/media/covers/skycraft.jpg",
+    "previewVideo": null,
+    "gallery": [
+      "/media/gallery/skycraft-1.jpg"
+    ],
+    "version": "0.1.5",
+    "stars": 4.4,
+    "installs": 7264,
+    "publishedAt": "2026-10-02T11:56:47.039Z",
+    "updatedAt": "2026-10-23T22:50:01.843Z",
+    "multiplayer": {
+      "maxPlayers": 100,
+      "connects": true,
+      "publicRooms": false
+    },
+    "genres": [
+      "rpg",
+      "sandbox",
+      "multiplayer"
+    ],
+    "featured": true,
+    "launchPick": true,
+    "recipe": {
+      "steps": [
+        {
+          "id": "check",
+          "label": "Checking game files",
+          "detail": "Verifying Skyrim + Minecraft installs and versions match the recipe requirements.",
+          "durationMs": 573
+        },
+        {
+          "id": "download",
+          "label": "Grabbing files",
+          "detail": "Downloading 8 recipe files (289.7 MB) from the MashForge catalog.",
+          "durationMs": 693
+        },
+        {
+          "id": "apply",
+          "label": "Applying recipe",
+          "detail": "Patching Skyrim and wiring Minecraft content into the mashup.",
+          "durationMs": 649
+        },
+        {
+          "id": "verify",
+          "label": "Setting things up",
+          "detail": "Checking file hashes, writing configs, and preparing the launch profile.",
+          "durationMs": 513
+        },
+        {
+          "id": "launch",
+          "label": "Ready to play",
+          "detail": "Everything is set. Launching SkyCraft.",
+          "durationMs": 667
+        }
+      ],
+      "files": [
+        {
+          "path": "recipe.json",
+          "sizeBytes": 4289
+        },
+        {
+          "path": "manifest.json",
+          "sizeBytes": 11844
+        },
+        {
+          "path": "content/skycraft/minecraft-java-compat.pak",
+          "sizeBytes": 50689806
+        },
+        {
+          "path": "config/skycraft.ini",
+          "sizeBytes": 49786200
+        },
+        {
+          "path": "content/skycraft/assets.bundle",
+          "sizeBytes": 61775727
+        },
+        {
+          "path": "locales/skycraft-en.json",
+          "sizeBytes": 57581037
+        },
+        {
+          "path": "scripts/skycraft-bootstrap.ps1",
+          "sizeBytes": 46485031
+        },
+        {
+          "path": "patches/skycraft-core.patch",
+          "sizeBytes": 37448813
+        }
+      ],
+      "sizeBytes": 303782747,
+      "firstLaunch": null,
+      "needs": [
+        {
+          "slug": "skyrim-se",
+          "version": ">=1.6.1170"
+        },
+        {
+          "slug": "minecraft-java",
+          "version": null
+        }
+      ],
+      "mode": "installed"
+    },
+    "source": "catalog",
+    "status": "live",
+    "remixOf": null,
+    "userCreated": false
+  },
+  {
+    "id": "19abee01-dce4-4115-97ea-3e4be42a5ca7",
+    "slug": "minecraft-ring",
+    "title": "Minecraft Ring",
+    "tagline": "Walk, build and fight with Minecraft in Elden Ring's Lands Between.",
+    "description": "Walk, build and fight with Minecraft in Elden Ring's Lands Between. Combines Elden Ring and Minecraft: Java Edition into one playable mashup, with the recipe handling files, setup, and launch. Multiplayer supports up to 256 players with public rooms you can join from MashForge Net.",
+    "creator": {
+      "id": "mashforge",
+      "name": "MashForge",
+      "handle": "mashforge",
+      "avatarColor": "#f59e0b",
+      "avatarEmoji": "🤖"
+    },
+    "games": [
+      {
+        "slug": "elden-ring",
+        "name": "Elden Ring",
+        "shortName": "Elden Ring",
+        "steamAppId": "1245620",
+        "cover": "/media/games/elden-ring.jpg",
+        "storeUrl": "https://store.steampowered.com/app/1245620/",
+        "source": "catalog",
+        "installed": false
+      },
+      {
+        "slug": "minecraft-java",
+        "name": "Minecraft: Java Edition",
+        "shortName": "Minecraft",
+        "steamAppId": null,
+        "cover": "/media/games/minecraft-java.jpg",
+        "storeUrl": "https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc",
+        "source": "catalog",
+        "installed": false
+      }
+    ],
+    "cover": "/media/covers/minecraft-ring.jpg",
+    "previewVideo": "/media/previews/minecraft-ring.mp4",
+    "gallery": [
+      "/media/gallery/minecraft-ring-1.jpg"
+    ],
+    "version": "0.4.26",
+    "stars": 4,
+    "installs": 8743,
+    "publishedAt": "2026-10-07T00:31:22.178Z",
+    "updatedAt": "2026-10-29T04:54:35.564Z",
+    "multiplayer": {
+      "maxPlayers": 256,
+      "connects": true,
+      "publicRooms": true
+    },
+    "genres": [
+      "soulslike",
+      "sandbox",
+      "multiplayer"
+    ],
+    "featured": true,
+    "launchPick": true,
+    "recipe": {
+      "steps": [
+        {
+          "id": "check",
+          "label": "Checking game files",
+          "detail": "Verifying Elden Ring + Minecraft installs and versions match the recipe requirements.",
+          "durationMs": 531
+        },
+        {
+          "id": "download",
+          "label": "Grabbing files",
+          "detail": "Downloading 7 recipe files (102.1 MB) from the MashForge catalog.",
+          "durationMs": 409
+        },
+        {
+          "id": "apply",
+          "label": "Applying recipe",
+          "detail": "Patching Elden Ring and wiring Minecraft content into the mashup.",
+          "durationMs": 526
+        },
+        {
+          "id": "verify",
+          "label": "Setting things up",
+          "detail": "Checking file hashes, writing configs, and preparing the launch profile.",
+          "durationMs": 416
+        },
+        {
+          "id": "launch",
+          "label": "Ready to play",
+          "detail": "Everything is set. Launching Minecraft Ring.",
+          "durationMs": 749
+        }
+      ],
+      "files": [
+        {
+          "path": "recipe.json",
+          "sizeBytes": 5111
+        },
+        {
+          "path": "manifest.json",
+          "sizeBytes": 8286
+        },
+        {
+          "path": "shaders/minecraft-ring-reshade.ini",
+          "sizeBytes": 26994111
+        },
+        {
+          "path": "content/minecraft-ring/textures-hd.pak",
+          "sizeBytes": 17791619
+        },
+        {
+          "path": "config/minecraft-ring.ini",
+          "sizeBytes": 12478437
+        },
+        {
+          "path": "patches/minecraft-ring-core.patch",
+          "sizeBytes": 31463968
+        },
+        {
+          "path": "patches/elden-ring-bridge.patch",
+          "sizeBytes": 18320133
+        }
+      ],
+      "sizeBytes": 107061665,
+      "firstLaunch": null,
+      "needs": [
+        {
+          "slug": "elden-ring",
+          "version": ">=2.7.1.0 <=2.7.2.0"
+        },
+        {
+          "slug": "minecraft-java",
+          "version": null
+        }
+      ],
+      "mode": "installed"
+    },
+    "source": "catalog",
+    "status": "live",
+    "remixOf": null,
+    "userCreated": false
+  },
+  {
+    "id": "5becd1d5-07b9-4e0b-948c-e455b17a5d03",
+    "slug": "ultracraft-4",
+    "title": "UltraCraft",
+    "tagline": "Minecraft survival with ULTRAKILL movement, weapons and blood nights.",
+    "description": "Minecraft survival with ULTRAKILL movement, weapons and blood nights. Combines ULTRAKILL and Minecraft: Java Edition into one playable mashup, with the recipe handling files, setup, and launch.",
+    "creator": {
+      "id": "bdf9c9ea-2cc1-455e-b03e-b9576848265a",
+      "name": "Brody Yarama",
+      "handle": "brody-yarama",
+      "avatarColor": "#06b6d4",
+      "avatarEmoji": "🐼"
+    },
+    "games": [
+      {
+        "slug": "ultrakill",
+        "name": "ULTRAKILL",
+        "shortName": "ULTRAKILL",
+        "steamAppId": "1229490",
+        "cover": "/media/games/ultrakill.jpg",
+        "storeUrl": "https://store.steampowered.com/app/1229490/",
+        "source": "catalog",
+        "installed": false
+      },
+      {
+        "slug": "minecraft-java",
+        "name": "Minecraft: Java Edition",
+        "shortName": "Minecraft",
+        "steamAppId": null,
+        "cover": "/media/games/minecraft-java.jpg",
+        "storeUrl": "https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc",
+        "source": "catalog",
+        "installed": false
+      }
+    ],
+    "cover": "/media/covers/ultracraft-4.jpg",
+    "previewVideo": null,
+    "gallery": [
+      "/media/gallery/ultracraft-4-1.jpg",
+      "/media/gallery/ultracraft-4-2.jpg"
+    ],
+    "version": "0.1.8",
+    "stars": 4,
+    "installs": 6769,
+    "publishedAt": "2026-10-05T23:02:05.125Z",
+    "updatedAt": "2026-10-14T22:19:30.929Z",
+    "multiplayer": null,
+    "genres": [
+      "shooter",
+      "survival",
+      "sandbox"
+    ],
+    "featured": true,
+    "launchPick": true,
+    "recipe": {
+      "steps": [
+        {
+          "id": "check",
+          "label": "Checking game files",
+          "detail": "Verifying ULTRAKILL + Minecraft installs and versions match the recipe requirements.",
+          "durationMs": 760
+        },
+        {
+          "id": "download",
+          "label": "Grabbing files",
+          "detail": "Downloading 5 recipe files (351.8 MB) from the MashForge catalog.",
+          "durationMs": 729
+        },
+        {
+          "id": "apply",
+          "label": "Applying recipe",
+          "detail": "Patching ULTRAKILL and wiring Minecraft content into the mashup.",
+          "durationMs": 441
+        },
+        {
+          "id": "verify",
+          "label": "Setting things up",
+          "detail": "Checking file hashes, writing configs, and preparing the launch profile.",
+          "durationMs": 764
+        },
+        {
+          "id": "launch",
+          "label": "Ready to play",
+          "detail": "Everything is set. Launching UltraCraft.",
+          "durationMs": 637
+        }
+      ],
+      "files": [
+        {
+          "path": "recipe.json",
+          "sizeBytes": 3294
+        },
+        {
+          "path": "manifest.json",
+          "sizeBytes": 4997
+        },
+        {
+          "path": "content/ultracraft-4/audio.bnk",
+          "sizeBytes": 140936247
+        },
+        {
+          "path": "content/ultracraft-4/assets.bundle",
+          "sizeBytes": 125210180
+        },
+        {
+          "path": "config/ultracraft-4-controls.json",
+          "sizeBytes": 102779551
+        }
+      ],
+      "sizeBytes": 368934269,
+      "firstLaunch": "If Prism Launcher opens on the first Play, sign in with the Microsoft account that owns Minecraft: Java Edition and keep that window open until Minecraft has downloaded (a few minutes); closing it stops the setup. Java is bundled. ULTRAKILL is the visible game and Minecraft runs hidden behind it.",
+      "needs": [
+        {
+          "slug": "ultrakill",
+          "version": null
+        },
+        {
+          "slug": "minecraft-java",
+          "version": null
+        }
+      ],
+      "mode": "installed"
+    },
+    "source": "catalog",
+    "status": "live",
+    "remixOf": null,
+    "userCreated": false
+  },
+  {
+    "id": "e513c71a-1129-46a4-b73b-0310ba821611",
+    "slug": "mario-64-in-minecraft",
+    "title": "Mario 64 in Minecraft",
+    "tagline": "Play as the real Super Mario 64 Mario in Minecraft: his whole moveset, his sounds and the soundtrack, from your own ROM.",
+    "description": "Play as the real Super Mario 64 Mario in Minecraft: his whole moveset, his sounds and the soundtrack, from your own ROM. Combines Minecraft: Java Edition and Super Mario 64 into one playable mashup, with the recipe handling files, setup, and launch. Multiplayer supports up to 25 players with public rooms you can join from MashForge Net.",
+    "creator": {
+      "id": "mashforge",
+      "name": "MashForge",
+      "handle": "mashforge",
+      "avatarColor": "#f59e0b",
+      "avatarEmoji": "🤖"
+    },
+    "games": [
+      {
+        "slug": "minecraft-java",
+        "name": "Minecraft: Java Edition",
+        "shortName": "Minecraft",
+        "steamAppId": null,
+        "cover": "/media/games/minecraft-java.jpg",
+        "storeUrl": "https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc",
+        "source": "catalog",
+        "installed": false
+      },
+      {
+        "slug": "super-mario-64",
+        "name": "Super Mario 64",
+        "shortName": "Mario 64",
+        "steamAppId": null,
+        "cover": "/media/games/super-mario-64.jpg",
+        "storeUrl": null,
+        "source": "catalog",
+        "installed": false
+      }
+    ],
+    "cover": "/media/covers/mario-64-in-minecraft.jpg",
+    "previewVideo": "/media/previews/mario-64-in-minecraft.mp4",
+    "gallery": [
+      "/media/gallery/mario-64-in-minecraft-1.jpg",
+      "/media/gallery/mario-64-in-minecraft-2.jpg"
+    ],
+    "version": "0.2.9",
+    "stars": 4.8,
+    "installs": 6440,
+    "publishedAt": "2026-10-03T10:36:28.377Z",
+    "updatedAt": "2026-10-25T22:35:51.867Z",
+    "multiplayer": {
+      "maxPlayers": 25,
+      "connects": true,
+      "publicRooms": true
+    },
+    "genres": [
+      "platformer",
+      "sandbox",
+      "multiplayer"
+    ],
+    "featured": true,
+    "launchPick": true,
+    "recipe": {
+      "steps": [
+        {
+          "id": "check",
+          "label": "Checking game files",
+          "detail": "Verifying Minecraft + Mario 64 installs and versions match the recipe requirements.",
+          "durationMs": 644
+        },
+        {
+          "id": "download",
+          "label": "Grabbing files",
+          "detail": "Downloading 7 recipe files (470.3 MB) from the MashForge catalog.",
+          "durationMs": 742
+        },
+        {
+          "id": "apply",
+          "label": "Applying recipe",
+          "detail": "Patching Minecraft and wiring Mario 64 content into the mashup.",
+          "durationMs": 880
+        },
+        {
+          "id": "verify",
+          "label": "Setting things up",
+          "detail": "Checking file hashes, writing configs, and preparing the launch profile.",
+          "durationMs": 422
+        },
+        {
+          "id": "launch",
+          "label": "Ready to play",
+          "detail": "Everything is set. Launching Mario 64 in Minecraft.",
+          "durationMs": 647
+        }
+      ],
+      "files": [
+        {
+          "path": "recipe.json",
+          "sizeBytes": 3739
+        },
+        {
+          "path": "manifest.json",
+          "sizeBytes": 11520
+        },
+        {
+          "path": "config/mario-64-in-minecraft-controls.json",
+          "sizeBytes": 161349776
+        },
+        {
+          "path": "shaders/mario-64-in-minecraft-reshade.ini",
+          "sizeBytes": 78215609
+        },
+        {
+          "path": "patches/super-mario-64-bridge.patch",
+          "sizeBytes": 104448478
+        },
+        {
+          "path": "content/mario-64-in-minecraft/pack-01.pak",
+          "sizeBytes": 79108441
+        },
+        {
+          "path": "config/mario-64-in-minecraft.ini",
+          "sizeBytes": 69989225
+        }
+      ],
+      "sizeBytes": 493126788,
+      "firstLaunch": "Press M to become Mario (M again for Steve). H pins the controls card.",
+      "needs": [
+        {
+          "slug": "minecraft-java",
+          "version": "1.21.4"
+        },
+        {
+          "slug": "super-mario-64",
+          "version": null
+        }
+      ],
+      "mode": "installed"
+    },
+    "source": "catalog",
+    "status": "live",
+    "remixOf": null,
+    "userCreated": false
+  },
+  {
+    "id": "f06cad33-f0fb-47d0-922f-b75e03537942",
+    "slug": "dash-dimension",
+    "title": "Dash Dimension",
+    "tagline": "Step through portals in your Minecraft world and run real Geometry Dash levels, with GD's own music, blocks and spikes.",
+    "description": "Step through portals in your Minecraft world and run real Geometry Dash levels, with GD's own music, blocks and spikes. Combines Minecraft: Java Edition and Geometry Dash into one playable mashup, with the recipe handling files, setup, and launch.",
+    "creator": {
+      "id": "68e25437-73da-4fb4-82f3-f8ffbc57c669",
+      "name": "Ba2",
+      "handle": "ba2",
+      "avatarColor": "#10b981",
+      "avatarEmoji": "🐳"
+    },
+    "games": [
+      {
+        "slug": "minecraft-java",
+        "name": "Minecraft: Java Edition",
+        "shortName": "Minecraft",
+        "steamAppId": null,
+        "cover": "/media/games/minecraft-java.jpg",
+        "storeUrl": "https://www.minecraft.net/en-us/store/minecraft-java-bedrock-edition-pc",
+        "source": "catalog",
+        "installed": false
+      },
+      {
+        "slug": "custom-geometry-dash",
+        "name": "Geometry Dash",
+        "shortName": "Geometry Dash",
+        "steamAppId": "322170",
+        "cover": "/media/games/custom-geometry-dash.jpg",
+        "storeUrl": "https://store.steampowered.com/app/322170/",
+        "source": "catalog",
+        "installed": false
+      }
+    ],
+    "cover": "/media/covers/dash-dimension.jpg",
+    "previewVideo": "/media/previews/dash-dimension.mp4",
+    "gallery": [
+      "/media/gallery/dash-dimension-1.jpg",
+      "/media/gallery/dash-dimension-2.jpg"
+    ],
+    "version": "0.1.1",
+    "stars": 3.2,
+    "installs": 4895,
+    "publishedAt": "2026-10-07T14:32:17.076Z",
+    "updatedAt": "2026-10-07T15:29:05.043Z",
+    "multiplayer": null,
+    "genres": [
+      "platformer",
+      "sandbox",
+      "adventure"
+    ],
+    "featured": false,
+    "launchPick": true,
+    "recipe": {
+      "steps": [
+        {
+          "id": "check",
+          "label": "Checking game files",
+          "detail": "Verifying Minecraft + Geometry Dash installs and versions match the recipe requirements.",
+          "durationMs": 542
+        },
+        {
+          "id": "download",
+          "label": "Grabbing files",
+          "detail": "Downloading 6 recipe files (205.0 MB) from the MashForge catalog.",
+          "durationMs": 794
+        },
+        {
+          "id": "apply",
+          "label": "Applying recipe",
+          "detail": "Patching Minecraft and wiring Geometry Dash content into the mashup.",
+          "durationMs": 483
+        },
+        {
+          "id": "verify",
+          "label": "Setting things up",
+          "detail": "Checking file hashes, writing configs, and preparing the launch profile.",
+          "durationMs": 450
+        },
+        {
+          "id": "launch",
+          "label": "Ready to play",
+          "detail": "Everything is set. Launching Dash Dimension.",
+          "durationMs": 711
+        }
+      ],
+      "files": [
+        {
+          "path": "recipe.json",
+          "sizeBytes": 2888
+        },
+        {
+          "path": "manifest.json",
+          "sizeBytes": 8477
+        },
+        {
+          "path": "shaders/dash-dimension-reshade.ini",
+          "sizeBytes": 54623455
+        },
+        {
+          "path": "patches/custom-geometry-dash-bridge.patch",
+          "sizeBytes": 63787451
+        },
+        {
+          "path": "content/dash-dimension/custom-geometry-dash-compat.pak",
+          "sizeBytes": 60693063
+        },
+        {
+          "path": "config/dash-dimension-controls.json",
+          "sizeBytes": 35863306
+        }
+      ],
+      "sizeBytes": 214978640,
+      "firstLaunch": "Press Play: the first time, the game makes a world called Dash Dimension and puts you in front of three portals. Walk into one, jump with Space or a click. Needs Geometry Dash installed on Steam.",
+      "needs": [
+        {
+          "slug": "minecraft-java",
+          "version": null
+        },
+        {
+          "slug": "custom-geometry-dash",
+          "version": null
+        }
+      ],
+      "mode": "installed"
+    },
+    "source": "catalog",
+    "status": "live",
+    "remixOf": null,
+    "userCreated": false
+  },
+  {
+    "id": "18556a7d-7b5c-4360-be15-132cb6682443",
+    "slug": "reskate",
+    "title": "ReSkate",
+    "tagline": "skate. offline, in your own lobbies of up to 32, with a park editor.",
+    "description": "skate. offline, in your own lobbies of up to 32, with a park editor. A single-game mod for skate. that reshapes the base game with a custom recipe. Multiplayer supports up to 32 players through invite links and lobby codes on MashForge Net.",
+    "creator": {
+      "id": "mashforge",
+      "name": "MashForge",
+      "handle": "mashforge",
+      "avatarColor": "#f59e0b",
+      "avatarEmoji": "🤖"
+    },
+    "games": [
+      {
+        "slug": "skate",
+        "name": "skate.",
+        "shortName": "skate.",
+        "steamAppId": "3354750",
+        "cover": "/media/games/skate.jpg",
+        "storeUrl": "https://store.steampowered.com/app/3354750/",
+        "source": "catalog",
+        "installed": false
+      }
+    ],
+    "cover": "/media/covers/reskate.jpg",
+    "previewVideo": null,
+    "gallery": [
+      "/media/gallery/reskate-1.jpg"
+    ],
+    "version": "2.0.3",
+    "stars": 4.6,
+    "installs": 3252,
+    "publishedAt": "2026-10-09T07:39:05.621Z",
+    "updatedAt": "2026-10-21T03:48:50.185Z",
+    "multiplayer": {
+      "maxPlayers": 32,
+      "connects": false,
+      "publicRooms": false
+    },
+    "genres": [
+      "racing",
+      "multiplayer"
+    ],
+    "featured": false,
+    "launchPick": false,
+    "recipe": {
+      "steps": [
+        {
+          "id": "check",
+          "label": "Checking game files",
+          "detail": "Verifying skate. installs and versions match the recipe requirements.",
+          "durationMs": 550
+        },
+        {
+          "id": "download",
+          "label": "Grabbing files",
+          "detail": "Downloading 4 recipe files (339.0 MB) from the MashForge catalog.",
+          "durationMs": 882
+        },
+        {
+          "id": "apply",
+          "label": "Applying recipe",
+          "detail": "Patching skate. with the ReSkate mod files.",
+          "durationMs": 530
+        },
+        {
+          "id": "verify",
+          "label": "Setting things up",
+          "detail": "Checking file hashes, writing configs, and preparing the launch profile.",
+          "durationMs": 484
+        },
+        {
+          "id": "launch",
+          "label": "Ready to play",
+          "detail": "Everything is set. Launching ReSkate.",
+          "durationMs": 889
+        }
+      ],
+      "files": [
+        {
+          "path": "recipe.json",
+          "sizeBytes": 8104
+        },
+        {
+          "path": "manifest.json",
+          "sizeBytes": 12745
+        },
+        {
+          "path": "content/reskate/textures-hd.pak",
+          "sizeBytes": 124350947
+        },
+        {
+          "path": "shaders/reskate-reshade.ini",
+          "sizeBytes": 231050235
+        }
+      ],
+      "sizeBytes": 355422031,
+      "firstLaunch": null,
+      "needs": [
+        {
+          "slug": "skate",
+          "version": null
+        }
+      ],
+      "mode": "installed"
+    },
+    "source": "catalog",
+    "status": "live",
+    "remixOf": null,
+    "userCreated": false
+  }
+]
