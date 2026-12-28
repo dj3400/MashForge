@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.4.2 — workshop identity (2026-12-28)
+
+### Changed
+
+- Replaced the left sidebar with a horizontal **TopNav** and **Tools** menu (Upload a mod, Mod Manager, Mod Catalog, Multi-Agent, Copy to Agent, AI Agents); core tabs are Discover, My Games, My Mashups, Create, Play Together, Friends, Tools, and Settings.
+- Added a hexagon spark brand mark and two-tone MASH/FORGE wordmark; regenerated `public/media/brand/icon.png`, `public/favicon.png`, `public/favicon.ico`, `electron/icon.png`, and `electron/icon.ico`.
+- Switched to a warm forge palette (`#12100e` page, `#1b1714` panel, `#ea580c` brand), Bahnschrift display type, Cascadia Mono metadata, squared controls, and a blueprint grid; updated titlebar copy to “MASHFORGE WORKSHOP.”
+- Removed the unused “Collapse sidebar” setting from Settings → Appearance; updated `docs/CONTRACT.md` and `electron/README.md` for the new shell and tokens.
+- App version bumped to **1.4.2** in `package.json`, `package-lock.json`, `server/fallbackSeed.ts`, Settings About, and Electron preload fallback.
+- Packaging: `MashForge-Setup-1.4.2.exe` (158,234,178 bytes, SHA-256 `50057CF08F5D185A5215C6025D42742980B6711278E99DCED966A9972C34350A`) and `MashForge-Portable-1.4.2.exe` (145,577,423 bytes, SHA-256 `4760BDA5E4DE8215900124537AAA20F560382E918CE978B7C76327400B83DB6E`), unsigned. The frozen `v1.4.1-rc` assets were not rebuilt or modified.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, `npm run test:server` (82/82), `npm run test:arena` (18/18), `npm run test:audits` (23/23), and `npm run test:e2e` (66/66) pass.
+- Packaged 1.4.2 smoke: `release/1.4.2/win-unpacked/MashForge.exe` launched with title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.2"`, onboarding → Discover, horizontal TopNav present, no sidebar.
+- Installer 1.4.2 smoke: silent install to a temp folder exited 0, installed version `1.4.2`, registered `mashforge://`, launched with preload `appVersion: "1.4.2"` and health `1.4.2`; silent uninstall exited 0, removed the executable and protocol key, and left Melty unchanged.
+
 ## 1.4.1 — universal Agent Harness provider expansion (2026-12-27)
 
 ### Added

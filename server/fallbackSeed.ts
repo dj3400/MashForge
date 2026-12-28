@@ -1,6 +1,6 @@
 import type { Game, Mashup, Profile, Recipe, RecipeStep, Settings } from "../shared/types";
 
-export const SERVER_VERSION = "1.4.1";
+export const SERVER_VERSION = "1.4.2";
 
 export const REGION_IDS = [
   "auto",
