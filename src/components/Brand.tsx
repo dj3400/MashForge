@@ -1,8 +1,9 @@
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import type { Game, Profile } from "../../shared/types";
 import { avatarGradient, classNames, initials } from "../lib/format";
 
 export function MashForgeMark({ size = 28, className = "" }: { size?: number; className?: string }) {
+  const gradientId = useId().replace(/:/g, "");
   return (
     <svg
       className={className}
@@ -13,11 +14,21 @@ export function MashForgeMark({ size = 28, className = "" }: { size?: number; cl
       xmlns="http://www.w3.org/2000/svg"
       aria-hidden="true"
     >
-      <rect width="64" height="64" rx="16" fill="#EA580C" />
+      <defs>
+        <linearGradient id={gradientId} x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#FB923C" />
+          <stop offset="0.55" stopColor="#EA580C" />
+          <stop offset="1" stopColor="#9A3412" />
+        </linearGradient>
+      </defs>
       <path
-        d="M12 50V16c0-1.7 1.3-3 3-3h4.2c1.2 0 2.3.7 2.8 1.8L32 36.2l9.9-21.4c.5-1.1 1.6-1.8 2.8-1.8H49c1.7 0 3 1.3 3 3v34c0 1.7-1.3 3-3 3h-4.5c-1.7 0-3-1.3-3-3V27.8L35.2 44c-.5 1.1-1.6 1.8-2.8 1.8h-.8c-1.2 0-2.3-.7-2.8-1.8L22.5 27.8V50c0 1.7-1.3 3-3 3H15c-1.7 0-3-1.3-3-3z"
-        fill="white"
+        d="M32 3.5 57 17.75v28.5L32 60.5 7 46.25v-28.5L32 3.5Z"
+        fill={`url(#${gradientId})`}
+        stroke="rgba(255,255,255,0.18)"
+        strokeWidth="1.5"
       />
+      <path d="M18 45V21h6.2l7.8 13.4L39.8 21H46v24h-5.6V30.2L34.2 40h-4.4l-6.2-9.8V45H18Z" fill="#fff" />
+      <path d="M47.5 11.5 49.4 15.6 53.5 17.5 49.4 19.4 47.5 23.5 45.6 19.4 41.5 17.5 45.6 15.6 47.5 11.5Z" fill="#FFE0C2" />
     </svg>
   );
 }
@@ -32,17 +43,15 @@ export function MashForgeWordmark({ className = "", height = 24 }: { className?:
       <span
         style={{
           fontFamily: "var(--font-display)",
-          fontWeight: 900,
-          letterSpacing: "-0.045em",
-          color: "#fff",
+          fontWeight: 800,
+          letterSpacing: "0.015em",
           fontSize: height,
           lineHeight: 1,
           display: "inline-block",
-          transform: "scaleY(1.04)",
-          transformOrigin: "left center",
         }}
       >
-        MASHFORGE
+        <span style={{ color: "#fff" }}>MASH</span>
+        <span style={{ color: "var(--brand-hover)" }}>FORGE</span>
       </span>
     </span>
   );

@@ -1633,18 +1633,6 @@ export function Settings() {
                 <label className="toggle-row">
                   <input
                     type="checkbox"
-                    checked={settings.sidebarCollapsed}
-                    onChange={(e) => void updateSettings({ sidebarCollapsed: e.target.checked })}
-                  />
-                  <span className="toggle-ui" />
-                  <span className="toggle-text">
-                    <strong>Collapse sidebar</strong>
-                    <small>Show icons only to give mashup grids more room.</small>
-                  </span>
-                </label>
-                <label className="toggle-row">
-                  <input
-                    type="checkbox"
                     checked={settings.reduceMotion}
                     onChange={(e) => void updateSettings({ reduceMotion: e.target.checked })}
                   />
@@ -1665,7 +1653,7 @@ export function Settings() {
               </div>
               <div className="settings-theme-preview">
                 <div className="settings-theme-card">
-                  <span className="settings-theme-swatch" style={{ background: "#101113" }} />
+                  <span className="settings-theme-swatch" style={{ background: "#12100e" }} />
                   <div>
                     <strong>Forge Dark</strong>
                     <span className="muted small">MashForge dark theme</span>

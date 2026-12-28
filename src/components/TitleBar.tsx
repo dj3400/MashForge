@@ -14,7 +14,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useApp } from "../state/AppContext";
-import { Avatar, MashForgeMark } from "./Brand";
+import { Avatar, MashForgeMark, MashForgeWordmark } from "./Brand";
 import { classNames, timeAgo } from "../lib/format";
 
 export function TitleBar({ onOpenSearch }: { onOpenSearch: () => void }) {
@@ -46,8 +46,9 @@ export function TitleBar({ onOpenSearch }: { onOpenSearch: () => void }) {
   return (
     <header className="titlebar">
       <button className="titlebar-brand" onClick={() => navigate("/discover")} title="MashForge home">
-        <span className="titlebar-brand-mark">M</span>
-        <span style={{ letterSpacing: "0.06em" }}>MASHFORGE</span>
+        <MashForgeMark size={24} />
+        <MashForgeWordmark height={18} />
+        <span className="titlebar-brand-tag">WORKSHOP</span>
       </button>
       <div className="titlebar-nav">
         <button className="titlebar-icon-btn" onClick={() => navigate(-1)} title="Back" aria-label="Back">

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { TitleBar } from "./TitleBar";
-import { Sidebar } from "./Sidebar";
+import { TopNav } from "./TopNav";
 import { SearchPalette } from "./SearchPalette";
 import { Toasts } from "./Toasts";
 
@@ -33,7 +33,7 @@ export function Shell() {
     <div className="app-frame">
       <TitleBar onOpenSearch={() => setSearchOpen(true)} />
       <div className={immersive ? "app-body immersive" : "app-body"}>
-        {!immersive && <Sidebar />}
+        {!immersive && <TopNav />}
         <main className={immersive ? "main immersive-main" : "main"} id="main-scroll">
           <Outlet />
         </main>

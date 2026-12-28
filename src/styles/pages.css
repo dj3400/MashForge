@@ -152,7 +152,7 @@
 }
 
 .color-swatch.active {
-  box-shadow: 0 0 0 2px #1c1c1e, 0 0 0 4px #fff;
+  box-shadow: 0 0 0 2px #1b1714, 0 0 0 4px #fff;
 }
 
 .emoji-picker {
@@ -189,7 +189,7 @@
   display: block;
   overflow: hidden;
   border-radius: 8px;
-  background: linear-gradient(145deg, #2a2a30, #1b1b1f);
+  background: linear-gradient(145deg, #2a231d, #1b1714);
   flex: none;
 }
 
@@ -247,7 +247,7 @@
   min-height: 100vh;
   height: 100vh;
   overflow-y: auto;
-  background: #0b0c0e;
+  background: #0d0b09;
   color: var(--text);
   padding: 22px clamp(20px, 4vw, 56px) 40px;
   display: flex;
@@ -338,20 +338,23 @@
   gap: 7px;
   width: fit-content;
   padding: 6px 12px;
-  border-radius: 999px;
+  border-radius: var(--radius-m);
   background: rgba(234, 88, 12, 0.14);
   border: 1px solid rgba(234, 88, 12, 0.28);
   color: #fdba74;
-  font-size: 12.5px;
-  font-weight: 650;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
 }
 
 .onboarding-hero h1 {
   font-family: var(--font-display);
-  font-weight: 900;
+  font-weight: 700;
   font-size: clamp(38px, 4.8vw, 64px);
   line-height: 1.02;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.02em;
   color: #fff;
   max-width: 13ch;
 }
@@ -429,14 +432,26 @@
 }
 
 .onboarding-card {
-  background: rgba(22, 23, 26, 0.92);
+  position: relative;
+  overflow: hidden;
+  background: rgba(27, 23, 20, 0.94);
   border: 1px solid var(--line);
-  border-radius: 22px;
+  border-radius: var(--radius-xl);
   padding: 24px;
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
   backdrop-filter: blur(24px);
   display: grid;
   gap: 16px;
+}
+
+.onboarding-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, var(--brand), rgba(234, 88, 12, 0));
 }
 
 .onboarding-card-head {
@@ -446,9 +461,9 @@
 
 .onboarding-card-title {
   font-family: var(--font-display);
-  font-weight: 900;
+  font-weight: 700;
   font-size: 24px;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.01em;
   color: #fff;
 }
 
@@ -631,7 +646,7 @@
   top: calc(100% + 8px);
   right: 0;
   width: min(380px, calc(100vw - 24px));
-  background: #1d1d20;
+  background: #1d1916;
   border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: var(--shadow-lg);
@@ -1391,7 +1406,7 @@
   border-radius: 20px;
   background:
     radial-gradient(ellipse at 0% 0%, rgba(234, 88, 12, 0.28), transparent 55%),
-    linear-gradient(135deg, #1a1410 0%, #15161a 48%, #121316 100%);
+    linear-gradient(135deg, #1b1714 0%, #171411 48%, #12100e 100%);
   border: 1px solid rgba(234, 88, 12, 0.22);
   overflow: hidden;
 }
