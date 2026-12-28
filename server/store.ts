@@ -535,6 +535,26 @@ export class Store {
     return this.db.profiles.find((p) => p.handle.toLowerCase() === normalized);
   }
 
+  findProfileByIdentifier(input: string): { profile?: Profile; ambiguousName?: boolean } {
+    const raw = input.trim();
+    if (!raw) return {};
+    const handle = raw.replace(/^@+/, "").toLowerCase();
+    const byHandle = this.db.profiles.find((p) => p.handle.toLowerCase() === handle);
+    if (byHandle) return { profile: byHandle };
+    const code = raw.replace(/^#/, "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+    if (code) {
+      const byCode = this.db.profiles.find(
+        (p) => (p.friendCode || "").replace(/[^a-z0-9]/gi, "").toUpperCase() === code,
+      );
+      if (byCode) return { profile: byCode };
+    }
+    const name = raw.replace(/^@+/, "").trim().toLowerCase();
+    const byName = this.db.profiles.filter((p) => p.name.trim().toLowerCase() === name);
+    if (byName.length === 1) return { profile: byName[0] };
+    if (byName.length > 1) return { ambiguousName: true };
+    return {};
+  }
+
   humanProfiles(): Profile[] {
     return this.db.profiles.filter((p) => !p.isBot);
   }

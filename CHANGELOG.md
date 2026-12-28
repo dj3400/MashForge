@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.4.7 — friend requests by handle, friend code, or name (2026-12-28)
+
+### Fixed
+
+- Friend requests now resolve a player by handle, friend code, or unique display name instead of only by handle. Friend codes are matched case-insensitively and ignore spaces, hyphens, and a leading `#`; handles still accept a leading `@`.
+- Ambiguous display names return a clear error asking for a handle or friend code instead of guessing.
+- The Friends page now accepts a handle, friend code, or name, shows the resolved player's name in the sent-request toast, and explains that the player must exist on the same MashForge server.
+- `POST /api/friends/request` now accepts `handle`, `query`, `friendCode`, or `identifier` and returns the resolved `target` friend alongside the request.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, and `npm run test:server` (82/82) pass, including new tests for friend-code lookup and display-name lookup.
+- Verified against a copy of the real database: `MASHFORGE-BJDH` and `Player 279` both resolve to the existing `Player 279` profile; an unknown name returns `PROFILE_NOT_FOUND`.
+- Packaged 1.4.7 smoke: `release/1.4.7/win-unpacked/MashForge.exe` launched with isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.7"`, catalog total 1 (`mashforge-test-lab`), 0 public lobbies; adding friends by friend code, display name, and `@handle` all succeeded with no error toasts; real MashForge data hash unchanged (`D12B3327CF0F3E51B521F1400DDB04D8D1C2600C58BDD207E2FC450A795C2BE1`).
+- Installer 1.4.7 smoke: silent install exited 0, installed version `1.4.7`, registered `mashforge://`, launched with preload `appVersion: "1.4.7"` and health `1.4.7`, catalog total 1, 0 public lobbies; silent uninstall exited 0, removed the executable and protocol key, and left the reference app and real MashForge data unchanged.
+- Packaging: `MashForge-Setup-1.4.7.exe` (159,689,100 bytes, SHA-256 `08D32156830C114667E6000B256A5FCC23F30D2947FD5E3A98F8C142A80D6C52`) and `MashForge-Portable-1.4.7.exe` (146,999,735 bytes, SHA-256 `A0C6C0C961B06DDCA10B0EE292069D08012E8D2BD7D86EFECF2BFB1143513AEE`), unsigned. The frozen `v1.4.6-rc` and earlier assets were not rebuilt or modified.
+
 ## 1.4.6 — own backend, no third-party catalog, one built-in test mashup (2026-12-28)
 
 ### Changed

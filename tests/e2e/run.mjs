@@ -789,7 +789,7 @@ async function main() {
         name: "G2 add friend by handle 'maya' → toast or friend appears",
         page,
         fn: async () => {
-          const input = page.getByPlaceholder("Add friend by handle (e.g. maya)");
+          const input = page.getByPlaceholder("Handle, friend code, or name (e.g. maya or MASHFORGE-XXXX)");
           await input.fill("maya");
           await page.getByRole("button", { name: "Add friend", exact: true }).click();
           await sleep(1000);

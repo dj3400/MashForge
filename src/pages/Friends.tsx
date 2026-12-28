@@ -67,19 +67,20 @@ export function Friends() {
 
   const addFriend = async (e: React.FormEvent) => {
     e.preventDefault();
-    const handle = addHandle.trim().replace(/^@/, "");
-    if (!handle) return;
+    const identifier = addHandle.trim();
+    if (!identifier) return;
     setAdding(true);
     try {
-      const res = await apiClient.friendRequest(handle);
+      const res = await apiClient.friendRequest(identifier);
       setAddHandle("");
       await refreshFriends();
+      const targetName = res.target?.profile.name || identifier;
       if (res.friend) toast({ kind: "success", title: `You and ${res.friend.profile.name} are now friends` });
-      else toast({ kind: "success", title: "Friend request sent", text: `Waiting for @${handle} to accept.` });
+      else toast({ kind: "success", title: "Friend request sent", text: `Waiting for ${targetName} to accept.` });
     } catch (err) {
       const message = err instanceof Error ? err.message : "";
       if (/already friends/i.test(message)) {
-        toast({ kind: "info", title: "Already friends", text: `You and @${handle} are already friends.` });
+        toast({ kind: "info", title: "Already friends", text: message || `You and ${identifier} are already friends.` });
       } else {
         toast({ kind: "error", title: "Could not send request", text: message || undefined });
       }
@@ -155,7 +156,7 @@ export function Friends() {
               <span className="live-dot" /> {friends.filter((f) => f.online).length} online
             </span>
           </h1>
-          <p className="page-sub">Add friends by handle, see who's online, invite them to your lobby, and message them directly.</p>
+          <p className="page-sub">Add friends by handle, friend code, or name, see who's online, invite them to your lobby, and message them directly.</p>
         </div>
         <form className="friends-add-form" onSubmit={addFriend}>
           <div className="input-wrap">
@@ -164,8 +165,8 @@ export function Friends() {
               className="input"
               value={addHandle}
               onChange={(e) => setAddHandle(e.target.value)}
-              placeholder="Add friend by handle (e.g. maya)"
-              aria-label="Add friend by handle"
+              placeholder="Handle, friend code, or name (e.g. maya or MASHFORGE-XXXX)"
+              aria-label="Add friend by handle, friend code, or name"
             />
           </div>
           <button className="btn btn-primary" type="submit" disabled={adding || !addHandle.trim()}>

@@ -974,10 +974,11 @@ test("friends, requests, bot auto-accept, DMs, notifications", async () => {
 
   const reqB = await api("POST", "/api/friends/request", {
     profileId: profileA.id,
-    body: { handle: profileB.handle },
+    body: { handle: profileB.friendCode!.toLowerCase() },
   });
   assert.equal(reqB.status, 201);
   assert.equal(reqB.data.request.status, "pending");
+  assert.equal(reqB.data.target.profile.id, profileB.id);
   const bFriends = await api("GET", "/api/friends", { profileId: profileB.id });
   const incoming = bFriends.data.requests.find((r: FriendRequest) => r.from.id === profileA.id);
   assert.ok(incoming, "profile B should see the incoming request");
@@ -988,6 +989,18 @@ test("friends, requests, bot auto-accept, DMs, notifications", async () => {
   assert.equal(bAccept.data.friend.profile.id, profileA.id);
   const aFriends = await api("GET", "/api/friends", { profileId: profileA.id });
   assert.ok(aFriends.data.friends.some((f: Friend) => f.profile.id === profileB.id));
+
+  const third = await api("POST", "/api/profiles", {
+    body: { name: "Name Lookup Player", handle: "name_lookup_handle" },
+  });
+  assert.equal(third.status, 201);
+  const reqByName = await api("POST", "/api/friends/request", {
+    profileId: profileA.id,
+    body: { handle: "Name Lookup Player" },
+  });
+  assert.equal(reqByName.status, 201);
+  assert.equal(reqByName.data.request.toId, third.data.profile.id);
+  assert.equal(reqByName.data.target.profile.id, third.data.profile.id);
 
   const dupReq = await api("POST", "/api/friends/request", {
     profileId: profileA.id,

@@ -686,7 +686,7 @@ export const apiClient = {
     api<{ ok: boolean }>(`/api/lobbies/${encodeURIComponent(id)}/invite`, { method: "POST", body: { friendId } }),
 
   friends: () => api<{ friends: Friend[]; requests: FriendRequest[]; suggestions: Profile[] }>("/api/friends"),
-  friendRequest: (handle: string) => api<{ request: FriendRequest | null; friend?: Friend }>("/api/friends/request", { method: "POST", body: { handle } }),
+  friendRequest: (identifier: string) => api<{ request: FriendRequest | null; friend?: Friend; target?: Friend }>("/api/friends/request", { method: "POST", body: { handle: identifier } }),
   acceptFriend: (id: string) => api<{ friend: Friend }>(`/api/friends/requests/${encodeURIComponent(id)}/accept`, { method: "POST" }),
   declineFriend: (id: string) => api<{ ok: boolean }>(`/api/friends/requests/${encodeURIComponent(id)}/decline`, { method: "POST" }),
   removeFriend: (id: string) => api<{ ok: boolean }>(`/api/friends/${encodeURIComponent(id)}`, { method: "DELETE" }),

@@ -2752,17 +2752,20 @@ export function createApiRouter(ctx: ApiContext): Router {
     wrap((req, res) => {
       const profile = req.profile!;
       const body = bodyOf(req);
-      const rawHandle = requireString(body.handle, "handle", { min: 1, max: 32 });
-      const handle = normalizeHandle(rawHandle);
-      const target = store.findProfileByHandle(handle);
-      if (!target) fail(404, "PROFILE_NOT_FOUND", "No player with that handle");
+      const rawIdentifier = requireString(body.handle ?? body.query ?? body.friendCode ?? body.identifier, "handle", { min: 1, max: 64 });
+      const lookup = store.findProfileByIdentifier(rawIdentifier);
+      if (lookup.ambiguousName) {
+        fail(409, "AMBIGUOUS_PLAYER", "Multiple players share that name. Use their handle or friend code.");
+      }
+      const target = lookup.profile;
+      if (!target) fail(404, "PROFILE_NOT_FOUND", "No player found with that handle, friend code, or name on this server.");
       if (target.id === profile.id) fail(400, "CANNOT_FRIEND_SELF", "You cannot add yourself");
       if (store.areFriends(profile.id, target.id)) fail(409, "ALREADY_FRIENDS", "You are already friends");
 
       const existing = store.pendingRequestBetween(profile.id, target.id);
       if (existing) {
         if (existing.fromId === profile.id) {
-          res.json({ request: store.hydrateRequest(existing) });
+          res.json({ request: store.hydrateRequest(existing), target: hydrateFriend(target) });
           return;
         }
         acceptRequestInternal(existing, profile);
@@ -2770,6 +2773,7 @@ export function createApiRouter(ctx: ApiContext): Router {
         res.json({
           request: store.hydrateRequest(existing),
           friend: friendProfile ? hydrateFriend(friendProfile) : undefined,
+          target: hydrateFriend(target),
         });
         return;
       }
@@ -2782,7 +2786,7 @@ export function createApiRouter(ctx: ApiContext): Router {
           if (!bot) return;
           acceptRequestInternal(request, bot);
         }, 1200);
-        res.status(201).json({ request: store.hydrateRequest(request) });
+        res.status(201).json({ request: store.hydrateRequest(request), target: hydrateFriend(target) });
         return;
       }
 
@@ -2795,7 +2799,7 @@ export function createApiRouter(ctx: ApiContext): Router {
       hub.sendToProfile(target.id, { type: "notification", notification });
       emitFriendUpdate(target.id);
       emitFriendUpdate(profile.id);
-      res.status(201).json({ request: store.hydrateRequest(request) });
+      res.status(201).json({ request: store.hydrateRequest(request), target: hydrateFriend(target) });
     }),
   );
 
