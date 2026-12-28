@@ -24,11 +24,11 @@ export function MashForgeMark({ size = 28, className = "" }: { size?: number; cl
       <path
         d="M32 3.5 57 17.75v28.5L32 60.5 7 46.25v-28.5L32 3.5Z"
         fill={`url(#${gradientId})`}
-        stroke="rgba(255,255,255,0.18)"
-        strokeWidth="1.5"
+        stroke="#1d2430"
+        strokeWidth="2.5"
       />
       <path d="M18 45V21h6.2l7.8 13.4L39.8 21H46v24h-5.6V30.2L34.2 40h-4.4l-6.2-9.8V45H18Z" fill="#fff" />
-      <path d="M47.5 11.5 49.4 15.6 53.5 17.5 49.4 19.4 47.5 23.5 45.6 19.4 41.5 17.5 45.6 15.6 47.5 11.5Z" fill="#FFE0C2" />
+      <path d="M47.5 11.5 49.4 15.6 53.5 17.5 49.4 19.4 47.5 23.5 45.6 19.4 41.5 17.5 45.6 15.6 47.5 11.5Z" fill="#fffaf0" />
     </svg>
   );
 }
@@ -50,7 +50,7 @@ export function MashForgeWordmark({ className = "", height = 24 }: { className?:
           display: "inline-block",
         }}
       >
-        <span style={{ color: "#fff" }}>MASH</span>
+        <span style={{ color: "var(--wordmark-ink, var(--text-strong))" }}>MASH</span>
         <span style={{ color: "var(--brand-hover)" }}>FORGE</span>
       </span>
     </span>

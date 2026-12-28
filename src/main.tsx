@@ -8,6 +8,7 @@ import "./styles/pages-more.css";
 import "./styles/v11.css";
 import "./styles/v12.css";
 import "./styles/v13.css";
+import "./styles/identity.css";
 import App from "./App";
 
 createRoot(document.getElementById("root")!).render(

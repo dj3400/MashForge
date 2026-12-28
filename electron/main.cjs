@@ -18,8 +18,9 @@ const SERVER_CLOSE_TIMEOUT_MS = 4000;
 const APP_ROOT = app.isPackaged ? app.getAppPath() : path.resolve(__dirname, "..");
 
 app.setName(APP_DATA_NAME);
+const userDataOverride = (process.env.MASHFORGE_USER_DATA_DIR || "").trim();
 try {
-  app.setPath("userData", path.join(app.getPath("appData"), APP_DATA_NAME));
+  app.setPath("userData", userDataOverride ? path.resolve(userDataOverride) : path.join(app.getPath("appData"), APP_DATA_NAME));
 } catch (err) {
   console.error("[mashforge] Could not set userData path:", err);
 }
@@ -442,7 +443,7 @@ function createMainWindow(targetUrl) {
     height: 900,
     minWidth: 1120,
     minHeight: 720,
-    backgroundColor: "#12100e",
+    backgroundColor: "#f2ead8",
     frame: false,
     show: false,
     title: APP_NAME,

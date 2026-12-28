@@ -1124,7 +1124,7 @@ export function Settings() {
                         flex: 1,
                         padding: "9px 12px",
                         borderRadius: 10,
-                        background: "rgba(255,255,255,0.045)",
+                        background: "var(--panel-soft)",
                         border: "1px solid var(--line-soft)",
                         fontSize: 12,
                         overflow: "hidden",
@@ -1653,10 +1653,10 @@ export function Settings() {
               </div>
               <div className="settings-theme-preview">
                 <div className="settings-theme-card">
-                  <span className="settings-theme-swatch" style={{ background: "#12100e" }} />
+                  <span className="settings-theme-swatch" style={{ background: "#f2ead8" }} />
                   <div>
-                    <strong>Forge Dark</strong>
-                    <span className="muted small">MashForge dark theme</span>
+                    <strong>Blueprint Paper</strong>
+                    <span className="muted small">MashForge workshop theme</span>
                   </div>
                   <span className="pill pill-green">
                     <Check size={12} /> Active
@@ -1673,7 +1673,7 @@ export function Settings() {
                   <MashForgeMark size={54} />
                   <div>
                     <div className="about-title">MashForge</div>
-                    <div className="muted">Mashups and Mods · v1.4.2</div>
+                    <div className="muted">Mashups and Mods · v1.4.3</div>
                   </div>
                 </div>
                 <p className="about-copy">

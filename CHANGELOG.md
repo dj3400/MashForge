@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.4.3 — blueprint workshop identity (2026-12-28)
+
+### Changed
+
+- Replaced the dark warm-forge palette with a light blueprint-paper workshop identity: page `#f2ead8`, panel `#fffaf0`, ink `#1d2430`, forge-orange `#d9480f`, squared radii, ink borders, hard offset shadows, and a blueprint grid.
+- Added `src/styles/identity.css` and updated `src/styles/tokens.css`; restyled the titlebar, TopNav, Tools menu, buttons, inputs, pills, tabs, panels, modals, toasts, notifications, command palette, onboarding, featured carousel, mashup/lobby/game/create cards, settings, about, play flow, lobby, friends, agents, multi-agent, and agent-bridge surfaces.
+- Updated the brand mark to an ink-outlined hexagon and made the MASH/FORGE wordmark theme-aware; updated the Settings theme card to “Blueprint Paper.”
+- Added `MASHFORGE_USER_DATA_DIR` support in `electron/main.cjs` for isolated packaged smoke tests; normal userData remains `%APPDATA%\MashForge`.
+- App version bumped to **1.4.3** in `package.json`, `package-lock.json`, `server/fallbackSeed.ts`, Settings About, and Electron preload fallback.
+- Packaging: `MashForge-Setup-1.4.3.exe` (158,237,936 bytes, SHA-256 `71B212D73F81F190E8B2B2908133422431E5F87F91AFF752827BE5D20F1641CA`) and `MashForge-Portable-1.4.3.exe` (145,581,192 bytes, SHA-256 `ABF4DB042E8C2C91585920FD793AAC3115814A2D46ABBADCD4FA7D926B373385`), unsigned. The frozen `v1.4.2-rc` and `v1.4.1-rc` assets were not rebuilt or modified.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, `npm run test:server` (82/82), `npm run test:arena` (18/18), `npm run test:audits` (23/23), and `npm run test:e2e` (66/66) pass.
+- Packaged 1.4.3 smoke: `release/1.4.3/win-unpacked/MashForge.exe` launched with isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.3"`, onboarding → Discover, horizontal TopNav, no sidebar, page background `rgb(242, 234, 216)`, titlebar `rgb(29, 36, 48)`; real MashForge data hash unchanged.
+- Installer 1.4.3 smoke: silent install to a temp folder exited 0, installed version `1.4.3`, registered `mashforge://`, launched with isolated user data, preload `appVersion: "1.4.3"` and health `1.4.3`; silent uninstall exited 0, removed the executable and protocol key, left Melty and real MashForge data unchanged.
+
 ## 1.4.2 — workshop identity (2026-12-28)
 
 ### Changed
