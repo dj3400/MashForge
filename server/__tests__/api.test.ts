@@ -1002,6 +1002,15 @@ test("friends, requests, bot auto-accept, DMs, notifications", async () => {
   assert.equal(reqByName.data.request.toId, third.data.profile.id);
   assert.equal(reqByName.data.target.profile.id, third.data.profile.id);
 
+  const searchByName = await api("GET", "/api/players/search?q=Name%20Lookup", { profileId: profileA.id });
+  assert.equal(searchByName.status, 200);
+  assert.ok(searchByName.data.players.some((p: any) => p.id === third.data.profile.id));
+  const searchByCode = await api("GET", `/api/players/search?q=${encodeURIComponent(profileB.friendCode!)}`, { profileId: profileA.id });
+  assert.equal(searchByCode.status, 200);
+  const foundB = searchByCode.data.players.find((p: any) => p.id === profileB.id);
+  assert.ok(foundB);
+  assert.equal(foundB.relation, "friend");
+
   const dupReq = await api("POST", "/api/friends/request", {
     profileId: profileA.id,
     body: { handle: profileB.handle },

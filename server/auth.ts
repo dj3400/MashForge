@@ -303,4 +303,12 @@ export class AuthManager {
     const created = this.createSession(profileId, meta);
     return { profile, token: created.token, session: created.session };
   }
+
+  localSignIn(profileId: string, meta: SessionMeta = {}): { profile: Profile; token: string; session: AuthSessionRecord } {
+    const profile = this.store.findProfile(profileId);
+    if (!profile || profile.isBot) fail(404, "NO_PROFILE", "No profile");
+    if (!this.store.getAuth(profileId)) this.store.setAuth(profileId, defaultAuth());
+    const created = this.createSession(profileId, meta);
+    return { profile, token: created.token, session: created.session };
+  }
 }

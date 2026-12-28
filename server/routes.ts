@@ -437,6 +437,28 @@ export function createApiRouter(ctx: ApiContext): Router {
     }),
   );
 
+  router.post(
+    "/auth/local-signin",
+    wrap((req, res) => {
+      if (!isLocalRequest(req)) {
+        fail(403, "LOCAL_ONLY", "Local sign-in is only available from this computer");
+      }
+      if (process.env.MASHFORGE_ALLOW_LOCAL_CLAIM === "0") {
+        fail(403, "LOCAL_CLAIM_DISABLED", "Local sign-in is disabled");
+      }
+      const body = bodyOf(req);
+      const profileId = requireString(body.profileId, "profileId", { min: 1, max: 120 });
+      const result = auth.localSignIn(profileId, sessionMeta(req));
+      res.json({
+        profile: result.profile,
+        sessionToken: result.token,
+        expiresAt: result.session.expiresAt,
+        session: auth.sessionInfo(result.session, result.session.id),
+        hasPassword: auth.hasPassword(profileId),
+      });
+    }),
+  );
+
   // ---- profiles ----
 
   router.get("/profiles", (_req, res) => {
@@ -2744,6 +2766,51 @@ export function createApiRouter(ctx: ApiContext): Router {
       .sort((a, b) => Number(Boolean(a.isBot)) - Number(Boolean(b.isBot)) || a.name.localeCompare(b.name))
       .slice(0, 12);
     res.json({ friends, requests, suggestions });
+  });
+
+  router.get("/players/search", requireProfile, (req, res) => {
+    const profile = req.profile!;
+    const q = (queryString(req.query.q) ?? "").trim();
+    if (!q) {
+      res.json({ players: [] });
+      return;
+    }
+    const needle = q.toLowerCase();
+    const codeNeedle = q.replace(/^#/, "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+    const friendIds = new Set(friendListFor(profile.id).map((friend) => friend.profile.id));
+    const pendingWith = new Set<string>();
+    for (const request of store.db.requests) {
+      if (request.status !== "pending") continue;
+      if (request.fromId === profile.id) pendingWith.add(request.toId);
+      if (request.toId === profile.id) pendingWith.add(request.fromId);
+    }
+    const players = store.db.profiles
+      .filter((candidate) => candidate.id !== profile.id)
+      .filter((candidate) => {
+        const name = candidate.name.toLowerCase();
+        const handle = candidate.handle.toLowerCase();
+        const code = (candidate.friendCode || "").toLowerCase();
+        const normalizedCode = (candidate.friendCode || "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+        return (
+          name.includes(needle) ||
+          handle.includes(needle) ||
+          code.includes(needle) ||
+          (codeNeedle.length >= 2 && normalizedCode.includes(codeNeedle))
+        );
+      })
+      .sort((a, b) => {
+        const exact = (candidate: Profile) =>
+          candidate.handle.toLowerCase() === needle ||
+          candidate.name.toLowerCase() === needle ||
+          (candidate.friendCode || "").toLowerCase() === needle;
+        return Number(exact(b)) - Number(exact(a)) || a.name.localeCompare(b.name);
+      })
+      .slice(0, 20)
+      .map((candidate) => ({
+        ...candidate,
+        relation: friendIds.has(candidate.id) ? "friend" : pendingWith.has(candidate.id) ? "pending" : "none",
+      }));
+    res.json({ players });
   });
 
   router.post(

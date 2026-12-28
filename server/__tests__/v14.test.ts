@@ -343,6 +343,24 @@ test("local-only endpoints reject forwarded, cross-site, and foreign-origin requ
   assert.equal(localOrigin.status, 409);
   assert.equal(localOrigin.data.error.code, "AUTH_ALREADY_INITIALIZED");
 
+  const signIn = (headers: Record<string, string>) =>
+    api("POST", "/api/auth/local-signin", { body: { profileId: profile.id }, headers });
+  const signInForwarded = await signIn({ "cf-connecting-ip": "203.0.113.10" });
+  assert.equal(signInForwarded.status, 403);
+  assert.equal(signInForwarded.data.error.code, "LOCAL_ONLY");
+  const signInXff = await signIn({ "x-forwarded-for": "203.0.113.10" });
+  assert.equal(signInXff.status, 403);
+  assert.equal(signInXff.data.error.code, "LOCAL_ONLY");
+  const signInCrossSite = await signIn({ "sec-fetch-site": "cross-site" });
+  assert.equal(signInCrossSite.status, 403);
+  assert.equal(signInCrossSite.data.error.code, "LOCAL_ONLY");
+  const signInForeignOrigin = await signIn({ origin: "https://evil.example" });
+  assert.equal(signInForeignOrigin.status, 403);
+  const signInLocal = await signIn({ origin: "http://127.0.0.1:5180", "sec-fetch-site": "same-origin" });
+  assert.equal(signInLocal.status, 200);
+  assert.ok(signInLocal.data.sessionToken);
+  assert.equal(signInLocal.data.hasPassword, true);
+
   const noPassword = (headers: Record<string, string>) =>
     api("POST", "/api/profiles", { body: { name: "Tunnel No Pass", handle: "tunnel_nopass" }, headers });
   const tunnel = await noPassword({ "cf-connecting-ip": "203.0.113.10" });

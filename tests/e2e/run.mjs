@@ -1221,6 +1221,7 @@ console.log("e2e agent done");
           const projectUrl = `${BASE}/projects/${projectId}`;
           await page.goto(projectUrl, { waitUntil: "domcontentloaded" });
           await page.getByRole("button", { name: /Collaborate/i }).click();
+          await page.getByText("Loading collaboration session…").waitFor({ state: "hidden", timeout: 10000 }).catch(() => {});
           const start = page.getByRole("button", { name: /Start collaboration/i });
           if (await start.count()) {
             await start.click();

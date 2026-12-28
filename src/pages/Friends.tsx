@@ -17,6 +17,7 @@ import { useApp } from "../state/AppContext";
 import { Avatar } from "../components/Brand";
 import { EmptyState } from "../components/EmptyState";
 import { classNames, timeAgo } from "../lib/format";
+import type { PlayerSearchResult } from "../../shared/types";
 
 export function Friends() {
   const navigate = useNavigate();
@@ -37,6 +38,8 @@ export function Friends() {
   } = useApp();
   const [search, setSearch] = useState("");
   const [addHandle, setAddHandle] = useState("");
+  const [searchResults, setSearchResults] = useState<PlayerSearchResult[]>([]);
+  const [searching, setSearching] = useState(false);
   const [adding, setAdding] = useState(false);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -46,6 +49,31 @@ export function Friends() {
   useEffect(() => {
     void refreshFriends();
   }, [refreshFriends]);
+
+  useEffect(() => {
+    const q = addHandle.trim();
+    if (!q) {
+      setSearchResults([]);
+      setSearching(false);
+      return;
+    }
+    let cancelled = false;
+    setSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const res = await apiClient.searchPlayers(q);
+        if (!cancelled) setSearchResults(res.players || []);
+      } catch {
+        if (!cancelled) setSearchResults([]);
+      } finally {
+        if (!cancelled) setSearching(false);
+      }
+    }, 250);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [addHandle]);
 
   useEffect(() => {
     if (activeDmFriendId) void loadDm(activeDmFriendId);
@@ -65,14 +93,12 @@ export function Friends() {
   const offlineFriends = filtered.filter((f) => !f.online);
   const messages = activeDmFriendId ? dmThreads[activeDmFriendId] || [] : [];
 
-  const addFriend = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const identifier = addHandle.trim();
-    if (!identifier) return;
+  const requestFriend = async (identifier: string) => {
     setAdding(true);
     try {
       const res = await apiClient.friendRequest(identifier);
       setAddHandle("");
+      setSearchResults([]);
       await refreshFriends();
       const targetName = res.target?.profile.name || identifier;
       if (res.friend) toast({ kind: "success", title: `You and ${res.friend.profile.name} are now friends` });
@@ -87,6 +113,13 @@ export function Friends() {
     } finally {
       setAdding(false);
     }
+  };
+
+  const addFriend = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const identifier = addHandle.trim();
+    if (!identifier) return;
+    await requestFriend(identifier);
   };
 
   const respond = async (id: string, accept: boolean) => {
@@ -254,6 +287,45 @@ export function Friends() {
                 />
               ))}
             </>
+          )}
+          {addHandle.trim() && (
+            <>
+              <div className="friends-group-title" style={{ marginTop: 16 }}>
+                Search results {searching ? "…" : ""}
+              </div>
+              {!searching && searchResults.length === 0 && (
+                <div className="muted small" style={{ padding: "4px 8px 10px" }}>
+                  No players found on this server. Make sure you're both connected to the same MashForge server.
+                </div>
+              )}
+              {searchResults.map((p) => (
+                <div className="friend-suggestion-row" key={p.id}>
+                  <Avatar profile={p} size="sm" />
+                  <div className="grow">
+                    <div className="friend-suggestion-name">{p.name}</div>
+                    <div className="muted small">@{p.handle}{p.friendCode ? ` · ${p.friendCode}` : ""}</div>
+                  </div>
+                  {p.relation === "friend" ? (
+                    <span className="pill pill-green">Friends</span>
+                  ) : p.relation === "pending" ? (
+                    <span className="pill pill-gold">Pending</span>
+                  ) : (
+                    <button
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => void requestFriend(p.handle)}
+                      disabled={adding}
+                    >
+                      <UserPlus size={13} /> Add
+                    </button>
+                  )}
+                </div>
+              ))}
+            </>
+          )}
+          {!addHandle.trim() && suggestions.length === 0 && friends.length === 0 && (
+            <div className="muted small" style={{ padding: "12px 8px 4px" }}>
+              No other players on this server yet. Make sure you're both connected to the same MashForge server.
+            </div>
           )}
           {suggestions.length > 0 && (
             <>

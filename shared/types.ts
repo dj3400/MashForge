@@ -98,6 +98,10 @@ export interface Profile {
   friendCode?: string;
 }
 
+export interface PlayerSearchResult extends Profile {
+  relation: "friend" | "pending" | "none";
+}
+
 export interface AuthSessionInfo {
   id: string;
   profileId: string;

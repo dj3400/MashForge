@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.4.8 — find players and local auto sign-in (2026-12-28)
+
+### Added
+
+- `GET /api/players/search?q=...` searches profiles on the current server by display name, handle, or friend code and returns each player's relation (`friend`, `pending`, or `none`).
+- The Friends page now shows live search results as you type, with Add buttons for players who are not already friends or pending, and a clear message when no players match on the current server.
+- `POST /api/auth/local-signin` signs in a local profile on this PC without requiring its network password. It is local-only and rejects forwarded, cross-site, and foreign-origin requests.
+
+### Fixed
+
+- Clicking a profile on this PC or reloading with a saved profile now signs in automatically even when the profile has a network password. Remote/network access still requires the password.
+- The Friends page now explains when no other players are visible on the current server, so a server mismatch is obvious instead of looking like a broken friend code.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, and `npm run test:server` (82/82) pass, including new tests for player search and local sign-in guards.
+- `npm run test:e2e` passes 66/66. The K5 collaboration harness now waits for the collaboration panel to finish loading before checking for the Start collaboration button, removing a pre-existing race.
+- Packaged 1.4.8 smoke: `release/1.4.8/win-unpacked/MashForge.exe` launched with isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.8"`, catalog total 1 (`mashforge-test-lab`), 0 public lobbies; player search, friend-code lookup, display-name lookup, and local profile switching verified; real MashForge data hash unchanged.
+- Installer 1.4.8 smoke: silent install exited 0, installed version `1.4.8`, registered `mashforge://`, launched with preload `appVersion: "1.4.8"` and health `1.4.8`, catalog total 1, 0 public lobbies; silent uninstall exited 0, removed the executable and protocol key, and left the reference app and real MashForge data unchanged.
+- Packaging: `MashForge-Setup-1.4.8.exe` (159,689,405 bytes, SHA-256 `961E5CEB580478516E20125363F8DBFD8328805891D0F256297B02356B38C4A4`) and `MashForge-Portable-1.4.8.exe` (147,002,227 bytes, SHA-256 `0C80AC614406CB06CD30EB85D9BC4E907B512C22B9E80B77BEF43899948E1100`), unsigned. The frozen `v1.4.7-rc` and earlier assets were not rebuilt or modified.
+
 ## 1.4.7 — friend requests by handle, friend code, or name (2026-12-28)
 
 ### Fixed

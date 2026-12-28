@@ -61,6 +61,7 @@ import type {
   Notification,
   Orchestration,
   OrchestrationDetail,
+  PlayerSearchResult,
   Profile,
   Settings,
   UploadCommitInput,
@@ -219,6 +220,8 @@ export const apiClient = {
   revokeOtherSessions: () => api<{ ok: boolean; revoked: number }>("/api/auth/sessions/revoke-others", { method: "POST" }),
   localClaim: (profileId: string) =>
     api<AuthSessionResponse>("/api/auth/local-claim", { method: "POST", body: { profileId }, auth: false }),
+  localSignIn: (profileId: string) =>
+    api<AuthSessionResponse>("/api/auth/local-signin", { method: "POST", body: { profileId }, auth: false }),
   me: () => api<{ profile: Profile; settings: Settings; notifications: Notification[] }>("/api/me"),
   updateMe: (input: Partial<Pick<Profile, "name" | "handle" | "avatarColor" | "avatarEmoji" | "bio">>) =>
     api<{ profile: Profile }>("/api/me", { method: "PATCH", body: input }),
@@ -686,6 +689,7 @@ export const apiClient = {
     api<{ ok: boolean }>(`/api/lobbies/${encodeURIComponent(id)}/invite`, { method: "POST", body: { friendId } }),
 
   friends: () => api<{ friends: Friend[]; requests: FriendRequest[]; suggestions: Profile[] }>("/api/friends"),
+  searchPlayers: (q: string) => api<{ players: PlayerSearchResult[] }>(`/api/players/search?q=${encodeURIComponent(q)}`),
   friendRequest: (identifier: string) => api<{ request: FriendRequest | null; friend?: Friend; target?: Friend }>("/api/friends/request", { method: "POST", body: { handle: identifier } }),
   acceptFriend: (id: string) => api<{ friend: Friend }>(`/api/friends/requests/${encodeURIComponent(id)}/accept`, { method: "POST" }),
   declineFriend: (id: string) => api<{ ok: boolean }>(`/api/friends/requests/${encodeURIComponent(id)}/decline`, { method: "POST" }),

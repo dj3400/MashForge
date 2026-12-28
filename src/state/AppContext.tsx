@@ -249,7 +249,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       if (pid) {
         if (!getSessionToken()) {
           try {
-            const claimed = await apiClient.localClaim(pid);
+            const claimed = await apiClient.localSignIn(pid);
             setSessionToken(claimed.sessionToken);
           } catch {
             setProfileId(null);
@@ -295,15 +295,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const switchProfile = useCallback(
     async (id: string) => {
       socket.disconnect();
-      try {
-        const claimed = await apiClient.localClaim(id);
-        setSessionToken(claimed.sessionToken);
-      } catch (err) {
-        if (err instanceof ApiError && err.code === "AUTH_ALREADY_INITIALIZED") {
-          throw new Error("This profile is password-protected. Sign in with its handle and password.");
-        }
-        throw err;
-      }
+      const claimed = await apiClient.localSignIn(id);
+      setSessionToken(claimed.sessionToken);
       setProfileId(id);
       setActiveLobbyState(null);
       setDmThreads({});
