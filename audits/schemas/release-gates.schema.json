@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mashforge.local/schemas/release-gates.schema.json",
+  "title": "MashForge Release Gates",
+  "type": "object",
+  "required": ["schemaVersion", "auditVersion", "allowedReleaseStates", "audits", "releases"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "auditVersion": { "type": "string" },
+    "allowedReleaseStates": {
+      "type": "array",
+      "items": { "enum": ["PASS", "CONDITIONAL", "BLOCKED", "FAILED"] },
+      "minItems": 4,
+      "maxItems": 4
+    },
+    "audits": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["title", "mandatoryFrom"],
+        "properties": {
+          "title": { "type": "string" },
+          "mandatoryFrom": { "type": "string" },
+          "requiresRealSecondDevice": { "type": "boolean" }
+        }
+      }
+    },
+    "releases": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["mandatoryAudits", "familyBeta"],
+        "properties": {
+          "mandatoryAudits": { "type": "array", "items": { "type": "string" } },
+          "familyBeta": { "type": "boolean" },
+          "familyBetaRequires": { "type": "array", "items": { "type": "string" } },
+          "realSecondDeviceAudits": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

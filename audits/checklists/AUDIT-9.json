@@ -1,0 +1,280 @@
+{
+  "schemaVersion": 1,
+  "auditId": "AUDIT-9",
+  "auditVersion": "1.0.0",
+  "title": "Release Certification",
+  "objective": "Every release must publish an audit report containing the required fields and a valid release decision.",
+  "mandatoryFrom": "1.4.0",
+  "requiresRealSecondDevice": false,
+  "evidenceRequirements": [
+    "Generated certification report with audit identifier/version, environment, coverage, passed/failed/blocked/not-tested checks, known limitations, outstanding risks, artifact hashes, and final decision.",
+    "Only PASS, CONDITIONAL, BLOCKED, or FAILED decisions.",
+    "Blocked or untested results never converted into passes."
+  ],
+  "releaseRule": "Every release must publish an audit report containing the required fields and a valid release decision.",
+  "checks": [
+    {
+      "id": "9.1",
+      "title": "Audit identifier and version",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file"
+      ],
+      "procedure": "Generate the release certification with a stable certification identifier, release version, and audit version.",
+      "passCriteria": "Identifier and version fields are present.",
+      "evidenceHints": [
+        "certification.json"
+      ]
+    },
+    {
+      "id": "9.2",
+      "title": "Test environment",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "environment"
+      ],
+      "procedure": "Record host, OS, architecture, Node/app versions, and timestamp in the certification.",
+      "passCriteria": "Environment fields are present.",
+      "evidenceHints": [
+        "certification.json"
+      ]
+    },
+    {
+      "id": "9.3",
+      "title": "Test coverage",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file"
+      ],
+      "procedure": "Record mandatory audits and check counts in the certification.",
+      "passCriteria": "Coverage fields are present and match audit results.",
+      "evidenceHints": [
+        "certification.json"
+      ]
+    },
+    {
+      "id": "9.4",
+      "title": "Passed checks",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file"
+      ],
+      "procedure": "List passed checks in the certification.",
+      "passCriteria": "Passed checks section is present.",
+      "evidenceHints": [
+        "certification.json"
+      ]
+    },
+    {
+      "id": "9.5",
+      "title": "Failed checks",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file"
+      ],
+      "procedure": "List failed checks in the certification.",
+      "passCriteria": "Failed checks section is present.",
+      "evidenceHints": [
+        "certification.json"
+      ]
+    },
+    {
+      "id": "9.6",
+      "title": "Blocked checks",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file"
+      ],
+      "procedure": "List blocked checks in the certification.",
+      "passCriteria": "Blocked checks section is present.",
+      "evidenceHints": [
+        "certification.json"
+      ]
+    },
+    {
+      "id": "9.7",
+      "title": "Not-tested checks",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file"
+      ],
+      "procedure": "List not-tested checks in the certification.",
+      "passCriteria": "Not-tested checks section is present.",
+      "evidenceHints": [
+        "certification.json"
+      ]
+    },
+    {
+      "id": "9.8",
+      "title": "Known limitations",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file"
+      ],
+      "procedure": "List known limitations in the certification.",
+      "passCriteria": "Known limitations section is present.",
+      "evidenceHints": [
+        "certification.json"
+      ]
+    },
+    {
+      "id": "9.9",
+      "title": "Outstanding risks",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file"
+      ],
+      "procedure": "List outstanding risks in the certification.",
+      "passCriteria": "Outstanding risks section is present.",
+      "evidenceHints": [
+        "certification.json"
+      ]
+    },
+    {
+      "id": "9.10",
+      "title": "Artifact hashes",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": true,
+      "requiresEvidence": [
+        "hash",
+        "file"
+      ],
+      "procedure": "Record SHA-256 hashes for the target release artifacts.",
+      "passCriteria": "All expected release artifacts exist and hashes are recorded.",
+      "evidenceHints": [
+        "certification.json",
+        "release artifacts"
+      ]
+    },
+    {
+      "id": "9.11",
+      "title": "Final release decision",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file"
+      ],
+      "procedure": "Record the final release decision and reasons.",
+      "passCriteria": "Decision is present and one of PASS, CONDITIONAL, BLOCKED, or FAILED.",
+      "evidenceHints": [
+        "certification.json"
+      ]
+    },
+    {
+      "id": "9.12",
+      "title": "Allowed release states only",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file"
+      ],
+      "procedure": "Verify the decision uses only the allowed release states.",
+      "passCriteria": "Decision is PASS, CONDITIONAL, BLOCKED, or FAILED.",
+      "evidenceHints": [
+        "certification.json"
+      ]
+    },
+    {
+      "id": "9.13",
+      "title": "Never convert blocked or untested results into passes",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify the decision is consistent with check results and never treats blocked/not-tested checks as passes.",
+      "passCriteria": "Decision is BLOCKED or FAILED when any mandatory check is blocked, not-tested, or failed; PASS/CONDITIONAL only when all mandatory checks passed.",
+      "evidenceHints": [
+        "certification.json"
+      ]
+    }
+  ]
+}

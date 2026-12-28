@@ -1,0 +1,389 @@
+{
+  "schemaVersion": 1,
+  "auditId": "AUDIT-8",
+  "auditVersion": "1.0.0",
+  "title": "Security, Recovery and Release Integrity",
+  "objective": "Audit security, recovery, and release integrity.",
+  "mandatoryFrom": "1.4.0",
+  "requiresRealSecondDevice": false,
+  "evidenceRequirements": [
+    "Archive/import safety, path traversal, executable handling, workspace isolation, permission, and credential-protection test evidence.",
+    "Network authentication status and any outstanding risk.",
+    "Backup/restore, migration, installer upgrade, uninstall/reinstall, and original Melty preservation evidence.",
+    "Release artifact hashes and code-signing status."
+  ],
+  "releaseRule": "No imported code should execute automatically.",
+  "checks": [
+    {
+      "id": "8.1",
+      "title": "Imported archive safety",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run upload and Agent Bridge archive inspection tests.",
+      "passCriteria": "Archive inspection detects unsafe or suspicious content before commit.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "upload inspection detects Minecraft resource packs, previews entries, detects duplicates, and commits a real project",
+        "Agent Bridge import preview detects changes, renames, deletions, conflicts, executables, and suspicious files; selective accept and rollback work"
+      ]
+    },
+    {
+      "id": "8.2",
+      "title": "Path traversal protection",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run import tests with traversal paths and verify rejection.",
+      "passCriteria": "Traversal paths are rejected and never written outside the project.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Agent Bridge import preview detects changes, renames, deletions, conflicts, executables, and suspicious files; selective accept and rollback work"
+      ]
+    },
+    {
+      "id": "8.3",
+      "title": "Executable-file handling",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run executable-file warning and handling tests.",
+      "passCriteria": "Executables are flagged and handled safely.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "upload supports single textures, folders, add-to-project, executable warnings, and safe fallback for unsupported files",
+        "Agent Bridge import preview detects changes, renames, deletions, conflicts, executables, and suspicious files; selective accept and rollback work"
+      ]
+    },
+    {
+      "id": "8.4",
+      "title": "Agent workspace isolation",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run agent workspace isolation tests.",
+      "passCriteria": "Agent workspaces are isolated and changes require review.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "multi-agent orchestration isolates tasks, reviews diffs, merges, detects conflicts, rolls back, and cancels",
+        "external agents require approval, permissions, and executable integrity; runs snapshot, stream, review, and roll back"
+      ]
+    },
+    {
+      "id": "8.5",
+      "title": "Permission enforcement",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run permission enforcement tests for agents and collaboration.",
+      "passCriteria": "Permissions are enforced for agents and collaborators.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "external agents require approval, permissions, and executable integrity; runs snapshot, stream, review, and roll back",
+        "collaboration sessions enforce roles, require review before apply, snapshot changes, and isolate non-members"
+      ]
+    },
+    {
+      "id": "8.6",
+      "title": "Credential protection",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run provider/credential handling tests and verify secrets are masked.",
+      "passCriteria": "Credentials are not exposed in responses or logs.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "AI provider config, real agent tool loop, file edits, validation, and rollback",
+        "Provider upgrades: LM Studio, model discovery, error classification, retries, context limits, workspace access, explicit fallback, and Copy to Agent guidance"
+      ]
+    },
+    {
+      "id": "8.7",
+      "title": "Network authentication",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "review",
+        "log"
+      ],
+      "procedure": "Verify network authentication exists for LAN/online hosting and record its status.",
+      "passCriteria": "Network endpoints require real authentication and unauthorized access is rejected.",
+      "evidenceHints": [
+        "Auth design",
+        "Test log"
+      ],
+      "notes": "MashForge 1.4.0 implements scrypt passwords, bearer sessions, WebSocket token authentication, login lockout, session revocation, and loopback-only legacy profile claim; the profile header is not authentication."
+    },
+    {
+      "id": "8.8",
+      "title": "Backup integrity",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run install/backup tests and verify backup contents and hashes.",
+      "passCriteria": "Backups capture original files and remain intact.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "create, edit, validate, build, install, disable/enable, launch, publish, and uninstall a real Minecraft resource pack",
+        "Witcher 3 adapter installs mod<slug> folders, manages mods.settings, and preserves other mods on uninstall"
+      ]
+    },
+    {
+      "id": "8.9",
+      "title": "Restore correctness",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run uninstall/restore tests and verify original files are restored.",
+      "passCriteria": "Restore returns original files to their pre-install state.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "create, edit, validate, build, install, disable/enable, launch, publish, and uninstall a real Minecraft resource pack",
+        "Witcher 3 adapter installs mod<slug> folders, manages mods.settings, and preserves other mods on uninstall"
+      ]
+    },
+    {
+      "id": "8.10",
+      "title": "Data migration",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "log",
+        "file"
+      ],
+      "procedure": "Verify data migration from the previous release preserves profiles, projects, and settings.",
+      "passCriteria": "Migration preserves data and is recorded with before/after evidence.",
+      "evidenceHints": [
+        "Migration log",
+        "Data hashes"
+      ]
+    },
+    {
+      "id": "8.11",
+      "title": "Installer upgrade",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": true,
+      "requiresEvidence": [
+        "log",
+        "hash",
+        "screenshot"
+      ],
+      "procedure": "Run the installer upgrade path from the previous release to the target release and record results.",
+      "passCriteria": "Upgrade succeeds, preserves data, and reports the target version.",
+      "evidenceHints": [
+        "Installer test results JSON",
+        "Installer log"
+      ]
+    },
+    {
+      "id": "8.12",
+      "title": "Uninstall and reinstall",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": true,
+      "requiresEvidence": [
+        "log",
+        "hash",
+        "screenshot"
+      ],
+      "procedure": "Run uninstall, reinstall, and clean-install/uninstall paths and record results.",
+      "passCriteria": "Uninstall and reinstall succeed without leftover or missing data.",
+      "evidenceHints": [
+        "Installer test results JSON",
+        "Installer log"
+      ]
+    },
+    {
+      "id": "8.13",
+      "title": "Original Melty preservation",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": true,
+      "requiresEvidence": [
+        "hash",
+        "environment",
+        "log"
+      ],
+      "procedure": "Verify the original Melty installation and %APPDATA%\\Melty remain unchanged before and after MashForge install/uninstall.",
+      "passCriteria": "Melty executable hash and file count are unchanged.",
+      "evidenceHints": [
+        "Melty before/after hashes",
+        "File counts"
+      ]
+    },
+    {
+      "id": "8.14",
+      "title": "Release artifact hashes",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": true,
+      "requiresEvidence": [
+        "hash",
+        "file"
+      ],
+      "procedure": "Compute SHA-256 for the target release installer, portable executable, and unpacked app.",
+      "passCriteria": "All expected release artifacts exist and hashes are recorded.",
+      "evidenceHints": [
+        "Artifact hash table"
+      ]
+    },
+    {
+      "id": "8.15",
+      "title": "Code-signing status",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": true,
+      "requiresEvidence": [
+        "command",
+        "file"
+      ],
+      "procedure": "Check Authenticode signing status for release artifacts and record it.",
+      "passCriteria": "Signing status is recorded; unsigned artifacts are documented as a known limitation.",
+      "evidenceHints": [
+        "Authenticode status"
+      ]
+    },
+    {
+      "id": "8.16",
+      "title": "No imported code executes automatically",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run import/upload tests and verify imported code is never executed automatically.",
+      "passCriteria": "Imported code requires explicit review/approval and is not auto-executed.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Agent Bridge import preview detects changes, renames, deletions, conflicts, executables, and suspicious files; selective accept and rollback work",
+        "upload supports single textures, folders, add-to-project, executable warnings, and safe fallback for unsupported files"
+      ]
+    }
+  ]
+}

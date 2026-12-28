@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mashforge.local/schemas/release-certification.schema.json",
+  "title": "MashForge Release Certification",
+  "type": "object",
+  "required": ["schemaVersion", "certificationId", "releaseVersion", "appVersion", "auditVersion", "generatedAt", "environment", "mandatoryAudits", "audits", "coverage", "passedChecks", "failedChecks", "blockedChecks", "notTestedChecks", "knownLimitations", "outstandingRisks", "artifactHashes", "codeSigning", "decision", "decisionReasons", "familyBetaReady", "familyBetaReasons"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "certificationId": { "type": "string" },
+    "releaseVersion": { "type": "string" },
+    "appVersion": { "type": "string" },
+    "auditVersion": { "type": "string" },
+    "generatedAt": { "type": "string", "format": "date-time" },
+    "generatedBy": { "type": "string" },
+    "environment": { "type": "object" },
+    "mandatoryAudits": { "type": "array", "items": { "type": "string" } },
+    "audits": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["auditId", "title", "status", "checks"],
+        "properties": {
+          "auditId": { "type": "string" },
+          "title": { "type": "string" },
+          "status": { "enum": ["passed", "failed", "blocked", "not-tested"] },
+          "resultPath": { "type": ["string", "null"] },
+          "sha256": { "type": ["string", "null"] },
+          "checks": {
+            "type": "object",
+            "properties": {
+              "passed": { "type": "integer", "minimum": 0 },
+              "failed": { "type": "integer", "minimum": 0 },
+              "blocked": { "type": "integer", "minimum": 0 },
+              "notTested": { "type": "integer", "minimum": 0 }
+            }
+          }
+        }
+      }
+    },
+    "coverage": {
+      "type": "object",
+      "required": ["audits", "checks", "passed", "failed", "blocked", "notTested"],
+      "properties": {
+        "audits": { "type": "integer", "minimum": 0 },
+        "checks": { "type": "integer", "minimum": 0 },
+        "passed": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 },
+        "blocked": { "type": "integer", "minimum": 0 },
+        "notTested": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "passedChecks": { "type": "array", "items": { "type": "object" } },
+    "failedChecks": { "type": "array", "items": { "type": "object" } },
+    "blockedChecks": { "type": "array", "items": { "type": "object" } },
+    "notTestedChecks": { "type": "array", "items": { "type": "object" } },
+    "knownLimitations": { "type": "array", "items": { "type": "string" } },
+    "outstandingRisks": { "type": "array", "items": { "type": "string" } },
+    "artifactHashes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "path", "exists"],
+        "properties": {
+          "name": { "type": "string" },
+          "path": { "type": "string" },
+          "exists": { "type": "boolean" },
+          "sizeBytes": { "type": ["integer", "null"] },
+          "sha256": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "codeSigning": {
+      "type": "object",
+      "required": ["status", "details"],
+      "properties": {
+        "status": { "type": "string" },
+        "details": { "type": "string" }
+      }
+    },
+    "decision": { "enum": ["PASS", "CONDITIONAL", "BLOCKED", "FAILED"] },
+    "decisionReasons": { "type": "array", "items": { "type": "string" } },
+    "familyBetaReady": { "type": "boolean" },
+    "familyBetaReasons": { "type": "array", "items": { "type": "string" } },
+    "acceptedLimitations": { "type": ["object", "null"] },
+    "auditReportPath": { "type": ["string", "null"] },
+    "auditReportSha256": { "type": ["string", "null"] }
+  }
+}

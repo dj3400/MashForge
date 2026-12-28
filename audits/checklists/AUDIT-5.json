@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 1,
+  "auditId": "AUDIT-5",
+  "auditVersion": "1.0.0",
+  "title": "MeltyNet Multiplayer Capacity",
+  "objective": "Establish measurable multiplayer reliability.",
+  "mandatoryFrom": "1.5.0",
+  "requiresRealSecondDevice": true,
+  "requiresLoadTesting": true,
+  "evidenceRequirements": [
+    "Real multi-machine test topology and machine specifications.",
+    "Controlled load-generator configuration and real game-client counts reported separately.",
+    "Per-target connection counts, sustained durations, latency, jitter, packet loss, bandwidth, CPU, memory, desync, late-join, reconnect, recovery, and session-duration metrics.",
+    "Documented sustained-load test for any 256-player claim."
+  ],
+  "releaseRule": "A 256-player claim requires documented sustained-load testing, not a configuration setting or a successful connection test.",
+  "checks": [
+    {
+      "id": "5.1",
+      "title": "2-player capacity",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "metrics",
+        "log"
+      ],
+      "procedure": "Run a real 2-player session and record sustained duration and reliability metrics.",
+      "passCriteria": "2 real players sustain a session for the documented duration without critical failure.",
+      "evidenceHints": [
+        "Load-test results JSON",
+        "Metrics"
+      ]
+    },
+    {
+      "id": "5.2",
+      "title": "8-player capacity",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "metrics",
+        "log"
+      ],
+      "procedure": "Run a real 8-player session and record sustained duration and reliability metrics.",
+      "passCriteria": "8 real players sustain a session for the documented duration without critical failure.",
+      "evidenceHints": [
+        "Load-test results JSON",
+        "Metrics"
+      ]
+    },
+    {
+      "id": "5.3",
+      "title": "32-player capacity",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "metrics",
+        "log"
+      ],
+      "procedure": "Run a 32-player load test with real machines and controlled load generators; record metrics.",
+      "passCriteria": "32 concurrent players sustain the documented duration within latency/desync thresholds.",
+      "evidenceHints": [
+        "Load-test results JSON",
+        "Metrics"
+      ]
+    },
+    {
+      "id": "5.4",
+      "title": "64-player capacity",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "metrics",
+        "log"
+      ],
+      "procedure": "Run a 64-player load test with real machines and controlled load generators; record metrics.",
+      "passCriteria": "64 concurrent players sustain the documented duration within latency/desync thresholds.",
+      "evidenceHints": [
+        "Load-test results JSON",
+        "Metrics"
+      ]
+    },
+    {
+      "id": "5.5",
+      "title": "128-player capacity",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "metrics",
+        "log"
+      ],
+      "procedure": "Run a 128-player load test with real machines and controlled load generators; record metrics.",
+      "passCriteria": "128 concurrent players sustain the documented duration within latency/desync thresholds.",
+      "evidenceHints": [
+        "Load-test results JSON",
+        "Metrics"
+      ]
+    },
+    {
+      "id": "5.6",
+      "title": "256-player capacity",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "metrics",
+        "log",
+        "review"
+      ],
+      "procedure": "Run a documented sustained 256-player load test with real machines and controlled load generators; record all metrics and review results.",
+      "passCriteria": "256 concurrent players sustain the documented duration within latency/desync thresholds; the claim is backed by the sustained-load report.",
+      "evidenceHints": [
+        "Load-test results JSON",
+        "Sustained-load report"
+      ]
+    },
+    {
+      "id": "5.7",
+      "title": "Successful connections and sustained concurrent sessions",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "metrics",
+        "log"
+      ],
+      "procedure": "Measure successful connection rate and sustained concurrent sessions for each target.",
+      "passCriteria": "Connection success and sustained session counts meet the documented target.",
+      "evidenceHints": [
+        "Load-test results JSON"
+      ]
+    },
+    {
+      "id": "5.8",
+      "title": "Latency, jitter, packet loss and bandwidth per player",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "metrics"
+      ],
+      "procedure": "Collect per-player latency, jitter, packet loss, and bandwidth metrics during each load test.",
+      "passCriteria": "Metrics are recorded for each target and remain within documented thresholds.",
+      "evidenceHints": [
+        "Load-test results JSON"
+      ]
+    },
+    {
+      "id": "5.9",
+      "title": "Server CPU and memory",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "metrics"
+      ],
+      "procedure": "Record server CPU and memory during each load test.",
+      "passCriteria": "Server resource usage is recorded and remains within documented limits.",
+      "evidenceHints": [
+        "Load-test results JSON"
+      ]
+    },
+    {
+      "id": "5.10",
+      "title": "Synchronization correctness and desynchronization frequency",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "metrics",
+        "log"
+      ],
+      "procedure": "Measure synchronization correctness and desynchronization frequency during each load test.",
+      "passCriteria": "Desynchronization frequency is recorded and within documented thresholds.",
+      "evidenceHints": [
+        "Load-test results JSON"
+      ]
+    },
+    {
+      "id": "5.11",
+      "title": "Late joining, disconnect/reconnect, server recovery and session duration",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "metrics",
+        "log"
+      ],
+      "procedure": "Exercise late join, disconnect/reconnect, server recovery, and sustained session duration during load tests.",
+      "passCriteria": "All scenarios are exercised and recorded without critical failure.",
+      "evidenceHints": [
+        "Load-test results JSON"
+      ]
+    },
+    {
+      "id": "5.12",
+      "title": "Real multi-machine testing and controlled load generators",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "environment",
+        "log"
+      ],
+      "procedure": "Document the real multi-machine topology and controlled load-generator setup used for capacity tests.",
+      "passCriteria": "Tests use real multiple machines and controlled load generators, with topology recorded.",
+      "evidenceHints": [
+        "Topology document",
+        "Load-generator config"
+      ]
+    },
+    {
+      "id": "5.13",
+      "title": "Simulated clients reported separately from real game clients",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "review",
+        "metrics"
+      ],
+      "procedure": "Report simulated load-generator clients separately from real game clients in the audit result.",
+      "passCriteria": "Simulated and real game client counts are separately reported and never conflated.",
+      "evidenceHints": [
+        "Load-test results JSON",
+        "Audit report"
+      ]
+    },
+    {
+      "id": "5.14",
+      "title": "256-player claim backed by documented sustained-load testing",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": true,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "review",
+        "metrics"
+      ],
+      "procedure": "Verify any 256-player claim cites a documented sustained-load test, not a configuration setting or connection-only test.",
+      "passCriteria": "The 256-player claim is supported by documented sustained-load evidence.",
+      "evidenceHints": [
+        "Sustained-load report",
+        "Audit report"
+      ]
+    }
+  ]
+}

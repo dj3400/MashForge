@@ -1,0 +1,678 @@
+"use strict";
+
+const { app, BrowserWindow, Menu, dialog, ipcMain, session, shell } = require("electron");
+const fs = require("node:fs");
+const path = require("node:path");
+const { pathToFileURL } = require("node:url");
+
+const APP_NAME = "MashForge";
+const APP_DATA_NAME = "MashForge";
+const APP_ID = "com.mashforge.app";
+const PROTOCOL = "mashforge";
+const DEFAULT_DEV_URL = "http://127.0.0.1:5180";
+const DEV_LOAD_RETRIES = 20;
+const DEV_LOAD_RETRY_DELAY_MS = 500;
+const DEEPLINK_FLUSH_DELAY_MS = 350;
+const SERVER_CLOSE_TIMEOUT_MS = 4000;
+
+const APP_ROOT = app.isPackaged ? app.getAppPath() : path.resolve(__dirname, "..");
+
+app.setName(APP_DATA_NAME);
+try {
+  app.setPath("userData", path.join(app.getPath("appData"), APP_DATA_NAME));
+} catch (err) {
+  console.error("[mashforge] Could not set userData path:", err);
+}
+if (process.platform === "win32") app.setAppUserModelId(APP_ID);
+
+const isDev =
+  process.env.MASHFORGE_DEV === "1" ||
+  process.env.MELTY_DEV === "1" ||
+  (!app.isPackaged && Boolean(process.env.MASHFORGE_DEV_URL || process.env.VITE_DEV_URL));
+const devUrl = process.env.MASHFORGE_DEV_URL || process.env.VITE_DEV_URL || DEFAULT_DEV_URL;
+const remoteServerUrl = (process.env.MASHFORGE_SERVER_URL || process.env.MELTY_SERVER_URL || "").trim().replace(/\/+$/, "");
+
+let mainWindow = null;
+let serverHandle = null;
+let activeServerUrl = null;
+let isQuitting = false;
+let rendererReady = false;
+let rendererLoadedAt = 0;
+let devLoadRetries = 0;
+let loadErrorDialogOpen = false;
+
+const trustedOrigins = new Set();
+const pendingDeepLinks = [];
+let deepLinkFlushTimer = null;
+
+function log(...args) {
+  console.log("[mashforge]", ...args);
+}
+
+function logError(...args) {
+  console.error("[mashforge]", ...args);
+}
+
+function originOf(urlString) {
+  try {
+    const origin = new URL(urlString).origin;
+    return origin && origin !== "null" ? origin : null;
+  } catch {
+    return null;
+  }
+}
+
+function addTrustedOrigin(urlString) {
+  const origin = originOf(urlString);
+  if (origin) trustedOrigins.add(origin);
+}
+
+function isTrustedOrigin(urlString) {
+  const origin = originOf(urlString);
+  return Boolean(origin && trustedOrigins.has(origin));
+}
+
+function isHttpUrl(urlString) {
+  try {
+    const parsed = new URL(urlString);
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function parseDeepLink(rawUrl) {
+  if (typeof rawUrl !== "string") return null;
+  const trimmed = rawUrl.trim().replace(/^["']|["']$/g, "");
+  if (!/^mashforge:\/\//i.test(trimmed)) return null;
+
+  let parsed;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+
+  const host = parsed.hostname.toLowerCase();
+  const segments = parsed.pathname.split("/").filter(Boolean);
+  let code = null;
+
+  if (host === "j" || host === "join") {
+    code = segments[0] || null;
+  } else if (host === "" || host === "open") {
+    const first = (segments[0] || "").toLowerCase();
+    if (first === "j" || first === "join") code = segments[1] || null;
+  }
+
+  if (!code) return null;
+  return `/j/${encodeURIComponent(code)}${parsed.search || ""}`;
+}
+
+function extractDeepLinkFromArgv(argv) {
+  if (!Array.isArray(argv)) return null;
+  for (const arg of argv) {
+    if (typeof arg !== "string") continue;
+    const candidate = arg.trim().replace(/^["']|["']$/g, "");
+    if (!/^mashforge:\/\//i.test(candidate)) continue;
+    const route = parseDeepLink(candidate);
+    if (route) return route;
+  }
+  return null;
+}
+
+function flushDeepLinks() {
+  deepLinkFlushTimer = null;
+  if (!rendererReady) return;
+  const win = mainWindow;
+  if (!win || win.isDestroyed()) return;
+  while (pendingDeepLinks.length > 0) {
+    const route = pendingDeepLinks.shift();
+    win.webContents.send("deeplink", route);
+  }
+}
+
+function queueDeepLink(route) {
+  if (!route) return;
+  pendingDeepLinks.push(route);
+  if (!rendererReady) return;
+  const elapsed = Date.now() - rendererLoadedAt;
+  if (elapsed >= DEEPLINK_FLUSH_DELAY_MS) {
+    if (!deepLinkFlushTimer) flushDeepLinks();
+    return;
+  }
+  if (!deepLinkFlushTimer) {
+    deepLinkFlushTimer = setTimeout(flushDeepLinks, DEEPLINK_FLUSH_DELAY_MS - elapsed);
+  }
+}
+
+function handleDeepLinkUrl(rawUrl) {
+  const route = parseDeepLink(rawUrl);
+  if (!route) {
+    log("Ignoring unrecognized deep link:", rawUrl);
+    return false;
+  }
+  log("Deep link:", rawUrl, "->", route);
+  queueDeepLink(route);
+  focusMainWindow();
+  return true;
+}
+
+function focusMainWindow() {
+  const win = mainWindow;
+  if (!win || win.isDestroyed()) return;
+  if (win.isMinimized()) win.restore();
+  if (!win.isVisible()) win.show();
+  win.focus();
+}
+
+function resolveIconPath() {
+  const candidates = [
+    path.join(APP_ROOT, "public", "media", "brand", "icon.png"),
+    path.join(__dirname, "icon.png"),
+    path.join(APP_ROOT, "electron", "icon.png"),
+    path.join(APP_ROOT, "dist", "media", "brand", "icon.png"),
+  ];
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) return candidate;
+    } catch {
+      // ignore unreadable candidates
+    }
+  }
+  return undefined;
+}
+
+function registerProtocolClient() {
+  if (!app.isPackaged && process.env.MASHFORGE_REGISTER_PROTOCOL !== "1") {
+    log("Skipping mashforge:// protocol registration in dev (set MASHFORGE_REGISTER_PROTOCOL=1 to enable)");
+    return;
+  }
+  if (process.env.PORTABLE_EXECUTABLE_FILE || process.env.PORTABLE_EXECUTABLE_DIR) {
+    log("Skipping mashforge:// protocol registration in portable mode (install the NSIS build to register the protocol)");
+    return;
+  }
+  try {
+    if (process.defaultApp || !app.isPackaged) {
+      const entry = path.resolve(process.argv[1] || path.join(__dirname, "main.cjs"));
+      app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [entry]);
+    } else {
+      app.setAsDefaultProtocolClient(PROTOCOL);
+    }
+  } catch (err) {
+    logError("Failed to register mashforge:// protocol:", err);
+  }
+}
+
+const ALLOWED_PERMISSIONS = new Set(["media", "microphone", "audioCapture", "speaker-selection"]);
+
+function permissionAllowedFor(permission, details) {
+  if (!ALLOWED_PERMISSIONS.has(permission)) return false;
+  if (permission === "media") {
+    const mediaTypes = details && Array.isArray(details.mediaTypes) ? details.mediaTypes : null;
+    if (mediaTypes && mediaTypes.length > 0 && !mediaTypes.includes("audio")) return false;
+  }
+  if (details && details.mediaType === "video") return false;
+  return true;
+}
+
+function configureSessionPermissions() {
+  const ses = session.defaultSession;
+
+  ses.setPermissionRequestHandler((webContents, permission, callback, details) => {
+    const requestingUrl =
+      (details && (details.requestingUrl || details.securityOrigin)) ||
+      (webContents && !webContents.isDestroyed() && webContents.getURL()) ||
+      "";
+    const allowed = isTrustedOrigin(requestingUrl) && permissionAllowedFor(permission, details);
+    if (!allowed) log("Denied permission request:", permission, "from", requestingUrl || "(unknown)");
+    callback(allowed);
+  });
+
+  ses.setPermissionCheckHandler((webContents, permission, requestingOrigin, details) => {
+    const origin =
+      requestingOrigin ||
+      (details && (details.securityOrigin || details.requestingUrl)) ||
+      (webContents && !webContents.isDestroyed() && webContents.getURL()) ||
+      "";
+    return isTrustedOrigin(origin) && permissionAllowedFor(permission, details);
+  });
+}
+
+function openExternalSafe(rawUrl) {
+  if (typeof rawUrl !== "string") return false;
+  const trimmed = rawUrl.trim();
+  if (!isHttpUrl(trimmed)) {
+    log("Blocked openExternal for non-http(s) URL:", trimmed);
+    return false;
+  }
+  shell.openExternal(trimmed).catch((err) => logError("openExternal failed:", err));
+  return true;
+}
+
+function senderWindow(event) {
+  const win = BrowserWindow.fromWebContents(event.sender);
+  if (!win || win.isDestroyed()) return null;
+  if (mainWindow && win !== mainWindow) return null;
+  return win;
+}
+
+function registerIpc() {
+  ipcMain.on("window:minimize", (event) => {
+    const win = senderWindow(event);
+    if (win) win.minimize();
+  });
+
+  ipcMain.on("window:maximize", (event) => {
+    const win = senderWindow(event);
+    if (!win) return;
+    if (win.isMaximized()) win.unmaximize();
+    else win.maximize();
+  });
+
+  ipcMain.on("window:close", (event) => {
+    const win = senderWindow(event);
+    if (win) win.close();
+  });
+
+  ipcMain.handle("window:isMaximized", (event) => {
+    const win = senderWindow(event);
+    return win ? win.isMaximized() : false;
+  });
+
+  ipcMain.on("shell:openExternal", (event, rawUrl) => {
+    if (!senderWindow(event)) return;
+    openExternalSafe(rawUrl);
+  });
+}
+
+function notifyMaximized(win) {
+  if (!win || win.isDestroyed()) return;
+  win.webContents.send("window:maximized-changed", win.isMaximized());
+}
+
+function showLoadErrorDialog(url, errorCode, errorDescription) {
+  if (loadErrorDialogOpen) return;
+  loadErrorDialogOpen = true;
+
+  const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
+  if (win && !win.isVisible()) win.show();
+
+  const options = {
+    type: "error",
+    title: APP_NAME,
+    message: "MashForge failed to load",
+    detail: `${errorDescription || "Unknown error"} (${errorCode})\n${url}`,
+    buttons: ["Retry", "Quit"],
+    defaultId: 0,
+    cancelId: 1,
+    noLink: true,
+  };
+
+  let choice = 1;
+  try {
+    choice = win ? dialog.showMessageBoxSync(win, options) : dialog.showMessageBoxSync(options);
+  } finally {
+    loadErrorDialogOpen = false;
+  }
+
+  if (choice === 0) {
+    devLoadRetries = 0;
+    if (win) {
+      rendererReady = false;
+      win.loadURL(url).catch((err) => logError("Retry load failed:", err));
+    }
+  } else {
+    app.quit();
+  }
+}
+
+function attachWebContentsHandlers(win, targetUrl) {
+  const wc = win.webContents;
+
+  wc.setWindowOpenHandler(({ url }) => {
+    if (/^mashforge:\/\//i.test(url)) {
+      handleDeepLinkUrl(url);
+    } else if (isHttpUrl(url)) {
+      openExternalSafe(url);
+    } else {
+      log("Blocked window.open for URL:", url);
+    }
+    return { action: "deny" };
+  });
+
+  const blockUntrustedNavigation = (event, legacyUrl) => {
+    const url = (event && typeof event.url === "string" && event.url) || legacyUrl || "";
+    if (isTrustedOrigin(url)) return;
+    event.preventDefault();
+    if (/^mashforge:\/\//i.test(url)) {
+      handleDeepLinkUrl(url);
+    } else if (isHttpUrl(url)) {
+      openExternalSafe(url);
+    } else {
+      log("Blocked navigation to untrusted URL:", url);
+    }
+  };
+
+  wc.on("will-navigate", blockUntrustedNavigation);
+  wc.on("will-redirect", blockUntrustedNavigation);
+
+  wc.on("will-attach-webview", (event) => {
+    event.preventDefault();
+  });
+
+  wc.on("did-start-navigation", (event, legacyUrl, legacyIsInPlace, legacyIsMainFrame) => {
+    const isMainFrame =
+      event && typeof event.isMainFrame === "boolean" ? event.isMainFrame : Boolean(legacyIsMainFrame);
+    const isSameDocument =
+      event && typeof event.isSameDocument === "boolean" ? event.isSameDocument : Boolean(legacyIsInPlace);
+    if (isMainFrame && !isSameDocument) {
+      rendererReady = false;
+      rendererLoadedAt = 0;
+    }
+  });
+
+  wc.on("did-finish-load", () => {
+    rendererReady = true;
+    rendererLoadedAt = Date.now();
+    devLoadRetries = 0;
+    if (pendingDeepLinks.length > 0 && !deepLinkFlushTimer) {
+      deepLinkFlushTimer = setTimeout(flushDeepLinks, DEEPLINK_FLUSH_DELAY_MS);
+    }
+  });
+
+  wc.on("did-fail-load", (event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+    if (!isMainFrame) return;
+    if (errorCode === -3) return; // ERR_ABORTED (e.g. a superseded navigation)
+
+    if (isDev && devLoadRetries < DEV_LOAD_RETRIES) {
+      devLoadRetries += 1;
+      log(`Dev server not ready at ${devUrl} (${errorDescription}); retry ${devLoadRetries}/${DEV_LOAD_RETRIES}`);
+      setTimeout(() => {
+        if (mainWindow && !mainWindow.isDestroyed()) {
+          mainWindow.loadURL(devUrl).catch(() => {});
+        }
+      }, DEV_LOAD_RETRY_DELAY_MS);
+      return;
+    }
+
+    showLoadErrorDialog(validatedURL || targetUrl, errorCode, errorDescription);
+  });
+
+  wc.on("render-process-gone", (event, details) => {
+    logError("Renderer process gone:", details);
+    if (!details || details.reason === "clean-exit") return;
+    if (isQuitting || !mainWindow || mainWindow.isDestroyed()) return;
+
+    const choice = dialog.showMessageBoxSync(mainWindow, {
+      type: "error",
+      title: APP_NAME,
+      message: "The MashForge window stopped unexpectedly.",
+      detail: `Reason: ${details.reason} (exit code ${details.exitCode})`,
+      buttons: ["Reload", "Quit"],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    });
+
+    if (choice === 0) {
+      rendererReady = false;
+      mainWindow.reload();
+    } else {
+      app.quit();
+    }
+  });
+
+  wc.on("unresponsive", () => {
+    logError("Renderer became unresponsive");
+  });
+}
+
+function createMainWindow(targetUrl) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    focusMainWindow();
+    return mainWindow;
+  }
+
+  rendererReady = false;
+  devLoadRetries = 0;
+
+  const icon = resolveIconPath();
+  const win = new BrowserWindow({
+    width: 1440,
+    height: 900,
+    minWidth: 1120,
+    minHeight: 720,
+    backgroundColor: "#141414",
+    frame: false,
+    show: false,
+    title: APP_NAME,
+    ...(icon ? { icon } : {}),
+    autoHideMenuBar: true,
+    webPreferences: {
+      preload: path.join(__dirname, "preload.cjs"),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      spellcheck: false,
+      webSecurity: true,
+    },
+  });
+
+  mainWindow = win;
+
+  win.once("ready-to-show", () => {
+    if (win.isDestroyed()) return;
+    win.show();
+    if (isDev && process.env.MASHFORGE_DEVTOOLS === "1") {
+      win.webContents.openDevTools({ mode: "detach" });
+    }
+  });
+
+  win.on("maximize", () => notifyMaximized(win));
+  win.on("unmaximize", () => notifyMaximized(win));
+
+  win.on("closed", () => {
+    if (mainWindow !== win) return;
+    mainWindow = null;
+    rendererReady = false;
+    if (deepLinkFlushTimer) {
+      clearTimeout(deepLinkFlushTimer);
+      deepLinkFlushTimer = null;
+    }
+  });
+
+  attachWebContentsHandlers(win, targetUrl);
+
+  log("Loading", targetUrl);
+  win.loadURL(targetUrl).catch((err) => {
+    logError("Initial loadURL rejected:", err && err.message ? err.message : err);
+  });
+
+  return win;
+}
+
+async function startBundledServer() {
+  const serverEntry = path.join(APP_ROOT, "dist-server", "server.mjs");
+  const staticDir = path.join(APP_ROOT, "dist");
+  const indexHtml = path.join(staticDir, "index.html");
+
+  if (!fs.existsSync(serverEntry)) {
+    return {
+      error: `The bundled backend was not found at:\n${serverEntry}\n\nBuild MashForge first with "npm run build" (or "npm run build:server") and try again.`,
+    };
+  }
+
+  if (!fs.existsSync(indexHtml)) {
+    return {
+      error: `The renderer build was not found at:\n${indexHtml}\n\nBuild MashForge first with "npm run build" (or "npm run build:web") and try again.`,
+    };
+  }
+
+  let mod;
+  try {
+    mod = await import(pathToFileURL(serverEntry).href);
+  } catch (err) {
+    return {
+      error: `Failed to load the bundled backend:\n${serverEntry}\n\n${err && err.stack ? err.stack : String(err)}`,
+    };
+  }
+
+  const startServer = mod && (mod.startServer || (mod.default && mod.default.startServer));
+  if (typeof startServer !== "function") {
+    return {
+      error: `The bundled backend does not export startServer():\n${serverEntry}`,
+    };
+  }
+
+  const dataDir = path.join(app.getPath("userData"), "data");
+  try {
+    fs.mkdirSync(dataDir, { recursive: true });
+  } catch (err) {
+    logError("Could not create data directory:", dataDir, err);
+  }
+
+  try {
+    const host = process.env.MASHFORGE_HOST || process.env.MELTY_HOST || "127.0.0.1";
+    const handle = await startServer({ port: 0, host, dataDir, staticDir });
+    const port = handle && typeof handle.port === "number" ? handle.port : 0;
+    const boundHost = (handle && handle.host) || "127.0.0.1";
+    const url = (handle && handle.url) || `http://${boundHost}:${port}`;
+    return { handle, url, dataDir, staticDir };
+  } catch (err) {
+    return {
+      error: `The bundled backend failed to start:\n\n${err && err.stack ? err.stack : String(err)}`,
+    };
+  }
+}
+
+async function onReady() {
+  registerIpc();
+  configureSessionPermissions();
+  Menu.setApplicationMenu(null);
+
+  let targetUrl;
+
+  if (remoteServerUrl) {
+    try {
+      const parsed = new URL(remoteServerUrl);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error("URL must start with http:// or https://");
+    } catch (err) {
+      const message = `MASHFORGE_SERVER_URL is not a valid http(s) URL:\n${remoteServerUrl}\n\n${err && err.message ? err.message : String(err)}`;
+      logError(message);
+      dialog.showErrorBox("MashForge could not start", message);
+      app.quit();
+      return;
+    }
+    targetUrl = remoteServerUrl;
+    activeServerUrl = remoteServerUrl;
+    addTrustedOrigin(targetUrl);
+    log(`Remote server mode: loading ${targetUrl}`);
+  } else if (isDev) {
+    targetUrl = devUrl;
+    addTrustedOrigin(devUrl);
+    try {
+      const parsed = new URL(devUrl);
+      if (parsed.protocol === "http:") {
+        const port = parsed.port || "80";
+        trustedOrigins.add(`http://localhost:${port}`);
+        trustedOrigins.add(`http://127.0.0.1:${port}`);
+      }
+    } catch {
+      // devUrl validation is handled by loadURL / did-fail-load
+    }
+    log(`Dev mode: loading ${targetUrl}`);
+  } else {
+    const result = await startBundledServer();
+    if (result.error) {
+      logError(result.error);
+      dialog.showErrorBox("MashForge could not start", result.error);
+      app.quit();
+      return;
+    }
+    serverHandle = result.handle;
+    activeServerUrl = result.url;
+    targetUrl = result.url;
+    addTrustedOrigin(targetUrl);
+    log(`Backend listening at ${targetUrl}`);
+    log(`Data directory: ${result.dataDir}`);
+    log(`Static directory: ${result.staticDir}`);
+  }
+
+  const initialDeepLink = extractDeepLinkFromArgv(process.argv);
+  if (initialDeepLink) {
+    log("Initial deep link:", initialDeepLink);
+    queueDeepLink(initialDeepLink);
+  }
+
+  createMainWindow(targetUrl);
+}
+
+const gotSingleInstanceLock = app.requestSingleInstanceLock();
+
+if (!gotSingleInstanceLock) {
+  app.quit();
+} else {
+  registerProtocolClient();
+
+  app.on("second-instance", (_event, argv) => {
+    focusMainWindow();
+    const route = extractDeepLinkFromArgv(argv);
+    if (route) {
+      log("Deep link from second instance:", route);
+      queueDeepLink(route);
+    }
+  });
+
+  app.on("open-url", (event, url) => {
+    event.preventDefault();
+    handleDeepLinkUrl(url);
+  });
+
+  app.whenReady().then(onReady).catch((err) => {
+    logError("Fatal startup error:", err);
+    dialog.showErrorBox("MashForge could not start", err && err.stack ? err.stack : String(err));
+    app.quit();
+  });
+
+  app.on("activate", () => {
+    if (BrowserWindow.getAllWindows().length > 0) {
+      focusMainWindow();
+      return;
+    }
+    const targetUrl = isDev ? devUrl : activeServerUrl;
+    if (targetUrl) createMainWindow(targetUrl);
+  });
+
+  app.on("window-all-closed", () => {
+    if (process.platform !== "darwin") app.quit();
+  });
+
+  app.on("before-quit", (event) => {
+    if (isQuitting || !serverHandle) return;
+    event.preventDefault();
+    isQuitting = true;
+
+    const handle = serverHandle;
+    serverHandle = null;
+    log("Shutting down backend...");
+
+    const closePromise = Promise.resolve()
+      .then(() => (typeof handle.close === "function" ? handle.close() : undefined))
+      .then(
+        () => "closed",
+        (err) => {
+          logError("Error while closing backend:", err);
+          return "error";
+        }
+      );
+
+    const timeoutPromise = new Promise((resolve) => {
+      setTimeout(() => resolve("timeout"), SERVER_CLOSE_TIMEOUT_MS);
+    });
+
+    Promise.race([closePromise, timeoutPromise]).then((outcome) => {
+      log(outcome === "timeout" ? "Backend shutdown timed out; quitting anyway" : "Backend closed");
+      app.quit();
+    });
+  });
+}

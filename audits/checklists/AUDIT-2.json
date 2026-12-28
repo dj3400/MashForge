@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "auditId": "AUDIT-2",
+  "auditVersion": "1.0.0",
+  "title": "Mod Creation and Game Verification",
+  "objective": "Prove MashForge can produce working mods, not merely manage files.",
+  "mandatoryFrom": "1.4.0",
+  "requiresRealSecondDevice": false,
+  "verificationFlags": {
+    "buildVerified": [
+      "2.4",
+      "2.5"
+    ],
+    "installationVerified": [
+      "2.6",
+      "2.7",
+      "2.10"
+    ],
+    "launchVerified": [
+      "2.8"
+    ],
+    "inGameVerified": [
+      "2.9"
+    ]
+  },
+  "evidenceRequirements": [
+    "Automated test logs with test names and pass/fail results.",
+    "Build artifact hashes and reproducibility evidence.",
+    "Installation, backup, restoration, and uninstall file hashes.",
+    "Real game launch and in-game observation evidence; never infer one verification flag from another."
+  ],
+  "releaseRule": "Never infer buildVerified, installationVerified, launchVerified, or inGameVerified from another flag.",
+  "checks": [
+    {
+      "id": "2.1",
+      "title": "Project scaffolding",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run the server test suite covering template creation and real project scaffolding.",
+      "passCriteria": "Template and real-project scaffolding tests pass.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Mod templates create, validate, build, and install real projects",
+        "create, edit, validate, build, install, disable/enable, launch, publish, and uninstall a real Minecraft resource pack"
+      ]
+    },
+    {
+      "id": "2.2",
+      "title": "Source integrity",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run the metadata/lifecycle test suite and verify project source files and metadata are tracked.",
+      "passCriteria": "Metadata, lifecycle history, and source-integrity assertions pass.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Project metadata, lifecycle history, release artifacts, and reproducible builds work"
+      ]
+    },
+    {
+      "id": "2.3",
+      "title": "Dependency resolution",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run adapter and metadata tests covering dependency/conflict resolution.",
+      "passCriteria": "Dependency and conflict-resolution assertions pass.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Bethesda adapter installs loose files and plugins, manages plugins.txt, detects conflicts, and resolves them",
+        "Project metadata, lifecycle history, release artifacts, and reproducible builds work"
+      ]
+    },
+    {
+      "id": "2.4",
+      "title": "Build reproducibility",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run the reproducible-build test and compare artifact hashes across repeated builds.",
+      "passCriteria": "Repeated builds produce identical artifact hashes.",
+      "evidenceHints": [
+        "server-tests.log",
+        "Build artifact hashes"
+      ],
+      "testNames": [
+        "Project metadata, lifecycle history, release artifacts, and reproducible builds work"
+      ]
+    },
+    {
+      "id": "2.5",
+      "title": "Artifact integrity and SHA-256",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run artifact and catalog hash-verification tests.",
+      "passCriteria": "Artifact SHA-256 values are computed and verified consistently.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Project metadata, lifecycle history, release artifacts, and reproducible builds work",
+        "Catalog publishing includes release metadata, version history, hash verification, and download headers"
+      ]
+    },
+    {
+      "id": "2.6",
+      "title": "Installation correctness",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run template and real-project install tests and verify installed files.",
+      "passCriteria": "Installation places the expected files and records backup metadata.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Mod templates create, validate, build, and install real projects",
+        "create, edit, validate, build, install, disable/enable, launch, publish, and uninstall a real Minecraft resource pack"
+      ]
+    },
+    {
+      "id": "2.7",
+      "title": "Original game-file preservation",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run adapter tests that verify unrelated game files and other mods are preserved.",
+      "passCriteria": "Unrelated game files and other mods remain unchanged.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "create, edit, validate, build, install, disable/enable, launch, publish, and uninstall a real Minecraft resource pack",
+        "Witcher 3 adapter installs mod<slug> folders, manages mods.settings, and preserves other mods on uninstall",
+        "Baldur's Gate 3 adapter installs .pak files, updates modsettings.lsx, and preserves unrelated modules"
+      ]
+    },
+    {
+      "id": "2.8",
+      "title": "Actual game launch",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": true,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "environment",
+        "log",
+        "screenshot"
+      ],
+      "procedure": "Launch the actual target game with the built mod installed and record game version, launch method, timestamps, and outcome.",
+      "passCriteria": "The real game launches successfully with the mod installed; launchVerified=true only after this observation.",
+      "evidenceHints": [
+        "Game launch log",
+        "Screenshot",
+        "Game version"
+      ]
+    },
+    {
+      "id": "2.9",
+      "title": "In-game behavior",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": true,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "screenshot",
+        "note",
+        "log"
+      ],
+      "procedure": "Observe the mod's behavior in the real game and record manual verification notes and evidence.",
+      "passCriteria": "Expected in-game behavior is observed and recorded; inGameVerified=true only after observation.",
+      "evidenceHints": [
+        "In-game screenshot",
+        "Verification notes",
+        "Game log"
+      ]
+    },
+    {
+      "id": "2.10",
+      "title": "Uninstall and restoration",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run uninstall/restore tests across native and adapter projects.",
+      "passCriteria": "Uninstall removes mod files and restores original files as documented.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "create, edit, validate, build, install, disable/enable, launch, publish, and uninstall a real Minecraft resource pack",
+        "Garry's Mod, BepInEx, GTA V, and Terraria adapters install, disable, enable, and uninstall real files"
+      ]
+    }
+  ]
+}

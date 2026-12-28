@@ -1,0 +1,329 @@
+{
+  "schemaVersion": 1,
+  "auditId": "AUDIT-7",
+  "auditVersion": "1.0.0",
+  "title": "Knowledge Core Regression and Reliability",
+  "objective": "Prove that adding knowledge does not make MashForge less reliable.",
+  "mandatoryFrom": "1.6.0",
+  "requiresKnowledgeCore": true,
+  "implementationStatus": "not-implemented",
+  "evidenceRequirements": [
+    "Unit, adapter-specific, compatibility, build, template, and dependency-conflict test results for accepted contributions.",
+    "Regression comparison against the previous stable Knowledge Core version.",
+    "Versioned snapshots, reproducible retrieval, manifests, regression reports, rollback evidence, and experimental/verified labeling."
+  ],
+  "releaseRule": "Unverified contributions may be searchable as experimental material only and must never be presented as proven solutions.",
+  "checks": [
+    {
+      "id": "7.1",
+      "title": "Unit tests for accepted contribution",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run unit tests for each accepted contribution.",
+      "passCriteria": "Unit tests pass for accepted contributions.",
+      "evidenceHints": [
+        "Test report"
+      ]
+    },
+    {
+      "id": "7.2",
+      "title": "Adapter-specific tests",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run adapter-specific tests for contributions that target an adapter.",
+      "passCriteria": "Adapter-specific tests pass.",
+      "evidenceHints": [
+        "Test report"
+      ]
+    },
+    {
+      "id": "7.3",
+      "title": "Compatibility checks",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run compatibility checks against supported game versions and loaders.",
+      "passCriteria": "Compatibility checks pass or limitations are recorded.",
+      "evidenceHints": [
+        "Compatibility report"
+      ]
+    },
+    {
+      "id": "7.4",
+      "title": "Applicable build tests",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run applicable build tests for contributions that produce artifacts.",
+      "passCriteria": "Build tests pass.",
+      "evidenceHints": [
+        "Build report"
+      ]
+    },
+    {
+      "id": "7.5",
+      "title": "Existing project templates check",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Verify existing project templates still work after knowledge changes.",
+      "passCriteria": "Template checks pass.",
+      "evidenceHints": [
+        "Template test report"
+      ]
+    },
+    {
+      "id": "7.6",
+      "title": "Dependency conflicts check",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Check for dependency conflicts introduced by accepted contributions.",
+      "passCriteria": "No unresolved dependency conflicts remain.",
+      "evidenceHints": [
+        "Dependency report"
+      ]
+    },
+    {
+      "id": "7.7",
+      "title": "Compare regression results against previous stable Knowledge Core version",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report",
+        "review"
+      ],
+      "procedure": "Compare regression results against the previous stable Knowledge Core version.",
+      "passCriteria": "No regression against the previous stable version.",
+      "evidenceHints": [
+        "Regression comparison"
+      ]
+    },
+    {
+      "id": "7.8",
+      "title": "Versioned knowledge snapshots",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify knowledge snapshots are versioned and retrievable.",
+      "passCriteria": "Versioned snapshots exist and can be restored.",
+      "evidenceHints": [
+        "Snapshot manifest"
+      ]
+    },
+    {
+      "id": "7.9",
+      "title": "Reproducible retrieval results",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "log",
+        "review"
+      ],
+      "procedure": "Verify retrieval results are reproducible for the same snapshot and query.",
+      "passCriteria": "Repeated retrieval produces consistent results.",
+      "evidenceHints": [
+        "Retrieval logs"
+      ]
+    },
+    {
+      "id": "7.10",
+      "title": "Contribution manifests",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file"
+      ],
+      "procedure": "Verify contribution manifests are generated and complete.",
+      "passCriteria": "Manifests list contributions and metadata accurately.",
+      "evidenceHints": [
+        "Manifest files"
+      ]
+    },
+    {
+      "id": "7.11",
+      "title": "Regression reports",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "test-report"
+      ],
+      "procedure": "Verify regression reports are generated for knowledge updates.",
+      "passCriteria": "Regression reports exist and are reviewed.",
+      "evidenceHints": [
+        "Regression report"
+      ]
+    },
+    {
+      "id": "7.12",
+      "title": "Rollback capability",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "log",
+        "review"
+      ],
+      "procedure": "Verify knowledge updates can be rolled back to a previous snapshot.",
+      "passCriteria": "Rollback restores the previous knowledge state.",
+      "evidenceHints": [
+        "Rollback log"
+      ]
+    },
+    {
+      "id": "7.13",
+      "title": "Unverified contributions searchable as experimental material only, never presented as proven solutions",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "review",
+        "screenshot"
+      ],
+      "procedure": "Verify unverified contributions are labeled experimental and never presented as proven solutions.",
+      "passCriteria": "Experimental labeling is enforced in search and presentation.",
+      "evidenceHints": [
+        "UI screenshot",
+        "Search output"
+      ]
+    },
+    {
+      "id": "7.14",
+      "title": "AI agents distinguish verified knowledge from suggestions and experimental examples",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "review",
+        "log"
+      ],
+      "procedure": "Verify AI agents distinguish verified knowledge from suggestions and experimental examples.",
+      "passCriteria": "Agent outputs preserve the verified/suggestion/experimental distinction.",
+      "evidenceHints": [
+        "Agent output",
+        "Prompt/contract review"
+      ]
+    },
+    {
+      "id": "7.15",
+      "title": "Application changes go through normal code review, testing and release approval",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "review",
+        "test-report"
+      ],
+      "procedure": "Verify application changes still go through normal code review, testing, and release approval.",
+      "passCriteria": "Application changes follow the standard review/test/release process.",
+      "evidenceHints": [
+        "Review record",
+        "Test report"
+      ]
+    }
+  ]
+}

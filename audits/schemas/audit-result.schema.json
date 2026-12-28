@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mashforge.local/schemas/audit-result.schema.json",
+  "title": "MashForge Audit Result",
+  "type": "object",
+  "required": ["schemaVersion", "auditId", "auditVersion", "title", "releaseVersion", "appVersion", "status", "executedAt", "environment", "checks", "knownLimitations", "outstandingRisks"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "auditId": { "type": "string", "pattern": "^AUDIT-[1-9]$" },
+    "auditVersion": { "type": "string" },
+    "title": { "type": "string" },
+    "releaseVersion": { "type": "string" },
+    "appVersion": { "type": "string" },
+    "status": { "enum": ["passed", "failed", "blocked", "not-tested"] },
+    "testType": { "type": "string" },
+    "executedAt": { "type": "string", "format": "date-time" },
+    "startedAt": { "type": "string", "format": "date-time" },
+    "finishedAt": { "type": "string", "format": "date-time" },
+    "executedBy": { "type": "string" },
+    "environment": { "type": "object" },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "mandatory", "automation", "status", "summary", "evidence", "updatedAt"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "mandatory": { "type": "boolean" },
+          "automation": { "enum": ["automated", "manual", "mixed"] },
+          "status": { "enum": ["passed", "failed", "blocked", "not-tested"] },
+          "summary": { "type": "string" },
+          "details": { "type": "array", "items": { "type": "string" } },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["type", "description"],
+              "properties": {
+                "id": { "type": "string" },
+                "type": { "type": "string" },
+                "description": { "type": "string" },
+                "path": { "type": ["string", "null"] },
+                "sha256": { "type": ["string", "null"] },
+                "capturedAt": { "type": ["string", "null"] }
+              }
+            }
+          },
+          "reproductionSteps": { "type": "array", "items": { "type": "string" } },
+          "severity": { "enum": ["critical", "high", "medium", "low", null] },
+          "realDevice": { "type": "boolean" },
+          "simulated": { "type": "boolean" },
+          "metrics": { "type": "object" },
+          "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "evidence": { "type": "array", "items": { "type": "object" } },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["checkId", "severity", "summary", "reproductionSteps"],
+        "properties": {
+          "checkId": { "type": "string" },
+          "severity": { "enum": ["critical", "high", "medium", "low"] },
+          "summary": { "type": "string" },
+          "reproductionSteps": { "type": "array", "items": { "type": "string" } },
+          "resolved": { "type": "boolean" }
+        }
+      }
+    },
+    "knownLimitations": { "type": "array", "items": { "type": "string" } },
+    "outstandingRisks": { "type": "array", "items": { "type": "string" } },
+    "artifacts": { "type": "array", "items": { "type": "object" } },
+    "verificationFlags": {
+      "type": "object",
+      "properties": {
+        "buildVerified": { "type": "boolean" },
+        "installationVerified": { "type": "boolean" },
+        "launchVerified": { "type": "boolean" },
+        "inGameVerified": { "type": "boolean" }
+      }
+    },
+    "testClassification": {
+      "type": "object",
+      "properties": {
+        "realAgent": { "type": "array", "items": { "type": "object" } },
+        "simulated": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "notes": { "type": "string" },
+    "metadata": { "type": "object" }
+  }
+}

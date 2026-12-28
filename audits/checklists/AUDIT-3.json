@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 1,
+  "auditId": "AUDIT-3",
+  "auditVersion": "1.0.0",
+  "title": "Universal Agent Interoperability",
+  "objective": "Ensure MashForge remains independent of individual AI providers.",
+  "mandatoryFrom": "1.4.0",
+  "requiresRealSecondDevice": false,
+  "testClassification": {
+    "realAgent": "Real agent CLI/model runs recorded with agent name, version, command, duration, and result.",
+    "simulated": "Automated server tests using simulated agents or local test fixtures.",
+    "rule": "Real-agent tests must be reported separately from simulated tests and never substituted for one another."
+  },
+  "evidenceRequirements": [
+    "Package manifests and zip exports for complete, instructions-only, and selected packages.",
+    "Import previews showing new/modified/deleted/renamed files, conflicts, executable warnings, and suspicious paths.",
+    "Real-agent run results from at least three genuinely different agent implementations, with versions and outcomes.",
+    "Local model connectivity evidence and provider failure/quota/fallback evidence.",
+    "Separate real-agent and simulated-test sections in the audit result."
+  ],
+  "releaseRule": "Real-agent tests must be reported separately from simulated tests; simulated tests do not satisfy real-agent compatibility.",
+  "checks": [
+    {
+      "id": "3.1",
+      "title": "Copy to Agent package completeness",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run Agent Bridge package creation, zip export, and regeneration tests.",
+      "passCriteria": "All package modes are complete and reproducible.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Agent Bridge creates complete, instructions-only, and selected packages, exports zips, and regenerates"
+      ]
+    },
+    {
+      "id": "3.2",
+      "title": "Compatibility with different agent implementations",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": true,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "environment",
+        "log",
+        "file"
+      ],
+      "procedure": "Run the Copy to Agent workflow with at least three genuinely different real agent implementations (prefer at least one local/no-paid-subscription model), recording agent name, version, command, duration, and result.",
+      "passCriteria": "At least three distinct real agent implementations complete the workflow successfully; results are recorded separately from simulated tests.",
+      "evidenceHints": [
+        "Real-agent results JSON",
+        "Agent versions",
+        "Run logs"
+      ]
+    },
+    {
+      "id": "3.3",
+      "title": "Import of files, reports and archives",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run Agent Bridge import preview tests for files, reports, and archives.",
+      "passCriteria": "Import preview handles files, reports, and archives correctly.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Agent Bridge import preview detects changes, renames, deletions, conflicts, executables, and suspicious files; selective accept and rollback work"
+      ]
+    },
+    {
+      "id": "3.4",
+      "title": "UTF-8 and UTF-16 decoding",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run import tests containing UTF-8 and UTF-16 encoded files.",
+      "passCriteria": "Both encodings decode correctly without corrupting content.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Agent Bridge import preview detects changes, renames, deletions, conflicts, executables, and suspicious files; selective accept and rollback work"
+      ]
+    },
+    {
+      "id": "3.5",
+      "title": "New, modified, deleted and renamed file detection",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run import preview tests covering new, modified, deleted, and renamed files.",
+      "passCriteria": "All four change classes are detected accurately.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Agent Bridge import preview detects changes, renames, deletions, conflicts, executables, and suspicious files; selective accept and rollback work"
+      ]
+    },
+    {
+      "id": "3.6",
+      "title": "Conflict detection",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run import preview tests with conflicting changes.",
+      "passCriteria": "Conflicts are detected and reported before acceptance.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Agent Bridge import preview detects changes, renames, deletions, conflicts, executables, and suspicious files; selective accept and rollback work"
+      ]
+    },
+    {
+      "id": "3.7",
+      "title": "Selective acceptance and rejection",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run selective accept/reject tests and verify only chosen changes are applied.",
+      "passCriteria": "Accepted changes apply and rejected changes do not.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Agent Bridge import preview detects changes, renames, deletions, conflicts, executables, and suspicious files; selective accept and rollback work"
+      ]
+    },
+    {
+      "id": "3.8",
+      "title": "Snapshot and rollback",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run snapshot and rollback tests after import acceptance.",
+      "passCriteria": "Rollback restores the pre-import project state exactly.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Agent Bridge import preview detects changes, renames, deletions, conflicts, executables, and suspicious files; selective accept and rollback work"
+      ]
+    },
+    {
+      "id": "3.9",
+      "title": "Local model connectivity",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "command",
+        "environment"
+      ],
+      "procedure": "Probe the configured local model endpoint (Ollama at 127.0.0.1:11434 or LM Studio at 127.0.0.1:1234) and record reachability.",
+      "passCriteria": "A local model endpoint responds successfully and is recorded as evidence.",
+      "evidenceHints": [
+        "Endpoint probe log"
+      ]
+    },
+    {
+      "id": "3.10",
+      "title": "Provider failure and quota handling",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run provider error-classification, retry, context-limit, and fallback tests.",
+      "passCriteria": "Provider failures and quota errors are classified and handled as documented.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Provider upgrades: LM Studio, model discovery, error classification, retries, context limits, workspace access, explicit fallback, and Copy to Agent guidance"
+      ]
+    },
+    {
+      "id": "3.11",
+      "title": "No silent paid-provider fallback",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run provider fallback tests and verify fallback occurs only when explicitly configured.",
+      "passCriteria": "No silent fallback to a paid provider occurs.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "Provider upgrades: LM Studio, model discovery, error classification, retries, context limits, workspace access, explicit fallback, and Copy to Agent guidance"
+      ]
+    },
+    {
+      "id": "3.12",
+      "title": "Real-agent tests reported separately from simulated tests",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": true,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify the audit result separates real-agent runs from simulated tests and that simulated tests are not labeled as real-agent evidence.",
+      "passCriteria": "Real-agent and simulated test sections are both present and clearly separated; real-agent results exist for this release.",
+      "evidenceHints": [
+        "Real-agent results JSON",
+        "Audit result testClassification"
+      ]
+    }
+  ]
+}

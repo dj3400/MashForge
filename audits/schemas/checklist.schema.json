@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://mashforge.local/schemas/audit-checklist.schema.json",
+  "title": "MashForge Audit Checklist",
+  "type": "object",
+  "required": ["schemaVersion", "auditId", "auditVersion", "title", "objective", "mandatoryFrom", "checks", "evidenceRequirements", "releaseRule"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "auditId": { "type": "string", "pattern": "^AUDIT-[1-9]$" },
+    "auditVersion": { "type": "string" },
+    "title": { "type": "string" },
+    "objective": { "type": "string" },
+    "mandatoryFrom": { "type": "string" },
+    "requiresRealSecondDevice": { "type": "boolean" },
+    "requiresLoadTesting": { "type": "boolean" },
+    "requiresKnowledgeCore": { "type": "boolean" },
+    "implementationStatus": { "type": "string" },
+    "verificationFlags": {
+      "type": "object",
+      "additionalProperties": { "type": "array", "items": { "type": "string" } }
+    },
+    "testClassification": { "type": "object" },
+    "evidenceRequirements": { "type": "array", "items": { "type": "string" } },
+    "releaseRule": { "type": "string" },
+    "checks": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "mandatory", "automation", "requiresEvidence", "procedure", "passCriteria"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "mandatory": { "type": "boolean" },
+          "automation": { "enum": ["automated", "manual", "mixed"] },
+          "requiresRealSecondDevice": { "type": "boolean" },
+          "requiresRealGame": { "type": "boolean" },
+          "requiresRealAgent": { "type": "boolean" },
+          "requiresLoadTesting": { "type": "boolean" },
+          "requiresKnowledgeCore": { "type": "boolean" },
+          "requiresReleaseArtifacts": { "type": "boolean" },
+          "requiresEvidence": { "type": "array", "items": { "type": "string" } },
+          "procedure": { "type": "string" },
+          "passCriteria": { "type": "string" },
+          "evidenceHints": { "type": "array", "items": { "type": "string" } },
+          "testNames": { "type": "array", "items": { "type": "string" } },
+          "notes": { "type": "string" }
+        }
+      }
+    }
+  }
+}

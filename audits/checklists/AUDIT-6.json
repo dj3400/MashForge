@@ -1,0 +1,380 @@
+{
+  "schemaVersion": 1,
+  "auditId": "AUDIT-6",
+  "auditVersion": "1.0.0",
+  "title": "Knowledge Core Governance",
+  "objective": "Ensure MashForge grows more capable through accumulated modding experience without compromising reliability, security or licensing.",
+  "mandatoryFrom": "1.5.0",
+  "requiresKnowledgeCore": true,
+  "implementationStatus": "not-implemented",
+  "evidenceRequirements": [
+    "Contribution records with provenance, license, game compatibility, source, dependencies, validation, review, and compatibility history.",
+    "Stable identifiers and versions for every contribution.",
+    "Duplicate/conflict detection, license rejection, security scanning, review-state separation, immutable history, removal/deprecation/rollback, and no-silent-replacement evidence."
+  ],
+  "releaseRule": "Knowledge Core contributions must be provenance-tracked, license-checked, reviewed, validated, and versioned before reuse.",
+  "checks": [
+    {
+      "id": "6.1",
+      "title": "Provenance: originating project, contributor, contribution date",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify every contribution records originating project, contributor, and contribution date.",
+      "passCriteria": "Provenance fields are present and verifiable for every contribution.",
+      "evidenceHints": [
+        "Contribution manifest"
+      ]
+    },
+    {
+      "id": "6.2",
+      "title": "License: explicit license and permitted reuse",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify every contribution records an explicit license and permitted reuse.",
+      "passCriteria": "License and reuse permissions are recorded and enforced.",
+      "evidenceHints": [
+        "Contribution manifest",
+        "License record"
+      ]
+    },
+    {
+      "id": "6.3",
+      "title": "Game compatibility: target game, versions, mod loader",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify every contribution records target game, versions, and mod loader.",
+      "passCriteria": "Game compatibility metadata is present and accurate.",
+      "evidenceHints": [
+        "Contribution manifest"
+      ]
+    },
+    {
+      "id": "6.4",
+      "title": "Source: original source project and relevant files",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify every contribution records the original source project and relevant files.",
+      "passCriteria": "Source attribution and files are recorded.",
+      "evidenceHints": [
+        "Contribution manifest",
+        "Source files"
+      ]
+    },
+    {
+      "id": "6.5",
+      "title": "Dependencies: required libraries, tools, versions",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify every contribution records required libraries, tools, and versions.",
+      "passCriteria": "Dependency metadata is present and complete.",
+      "evidenceHints": [
+        "Contribution manifest"
+      ]
+    },
+    {
+      "id": "6.6",
+      "title": "Validation: automated test results and build results",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report",
+        "file"
+      ],
+      "procedure": "Verify every contribution records automated test and build results.",
+      "passCriteria": "Validation results are recorded and reproducible.",
+      "evidenceHints": [
+        "Validation report"
+      ]
+    },
+    {
+      "id": "6.7",
+      "title": "Review: human/automated review status, reviewer, findings",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "review",
+        "file"
+      ],
+      "procedure": "Verify every contribution records review status, reviewer, and findings.",
+      "passCriteria": "Review records are present and findings are resolved or documented.",
+      "evidenceHints": [
+        "Review record"
+      ]
+    },
+    {
+      "id": "6.8",
+      "title": "Compatibility history: known compatibility results and regression history",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify every contribution records known compatibility results and regression history.",
+      "passCriteria": "Compatibility and regression history are recorded.",
+      "evidenceHints": [
+        "Compatibility history"
+      ]
+    },
+    {
+      "id": "6.9",
+      "title": "Stable identifier and version for every contribution",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify every contribution has a stable identifier and version.",
+      "passCriteria": "Identifiers and versions are stable and unique.",
+      "evidenceHints": [
+        "Contribution manifest"
+      ]
+    },
+    {
+      "id": "6.10",
+      "title": "Preserve source attribution",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify source attribution is preserved through storage, retrieval, and reuse.",
+      "passCriteria": "Attribution is never stripped or obscured.",
+      "evidenceHints": [
+        "Retrieval output",
+        "Contribution manifest"
+      ]
+    },
+    {
+      "id": "6.11",
+      "title": "Detect duplicate and conflicting contributions",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "log",
+        "review"
+      ],
+      "procedure": "Verify duplicate and conflicting contributions are detected and reported.",
+      "passCriteria": "Duplicates and conflicts are detected before approval.",
+      "evidenceHints": [
+        "Detection log"
+      ]
+    },
+    {
+      "id": "6.12",
+      "title": "Reject unknown or incompatible licensing from unrestricted reuse",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "log",
+        "review"
+      ],
+      "procedure": "Verify contributions with unknown or incompatible licensing are rejected from unrestricted reuse.",
+      "passCriteria": "Unknown/incompatible licenses cannot enter unrestricted reuse.",
+      "evidenceHints": [
+        "Rejection log"
+      ]
+    },
+    {
+      "id": "6.13",
+      "title": "Scan imported code and artifacts for security risks",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "log",
+        "review"
+      ],
+      "procedure": "Verify imported code and artifacts are scanned for security risks.",
+      "passCriteria": "Security scans run and findings are handled before approval.",
+      "evidenceHints": [
+        "Security scan report"
+      ]
+    },
+    {
+      "id": "6.14",
+      "title": "Separate unreviewed, reviewed, validated and approved contributions",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify contribution states are separated and enforced.",
+      "passCriteria": "Unreviewed, reviewed, validated, and approved states are distinct and enforced.",
+      "evidenceHints": [
+        "State model",
+        "Contribution records"
+      ]
+    },
+    {
+      "id": "6.15",
+      "title": "Immutable contribution history",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "file",
+        "review"
+      ],
+      "procedure": "Verify contribution history is immutable and auditable.",
+      "passCriteria": "History cannot be silently rewritten.",
+      "evidenceHints": [
+        "History log"
+      ]
+    },
+    {
+      "id": "6.16",
+      "title": "Support removal, deprecation and rollback",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "log",
+        "review"
+      ],
+      "procedure": "Verify contributions can be removed, deprecated, and rolled back.",
+      "passCriteria": "Removal, deprecation, and rollback work and are recorded.",
+      "evidenceHints": [
+        "Lifecycle log"
+      ]
+    },
+    {
+      "id": "6.17",
+      "title": "Never silently replace previously approved knowledge",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": true,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "log",
+        "review"
+      ],
+      "procedure": "Verify approved knowledge is never silently replaced; changes require explicit versioning and approval.",
+      "passCriteria": "No silent replacement occurs; changes are explicit and versioned.",
+      "evidenceHints": [
+        "Version history",
+        "Approval log"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "auditId": "AUDIT-4",
+  "auditVersion": "1.0.0",
+  "title": "Two-Device Collaboration and Hosting",
+  "objective": "Verify two independent installations can collaborate reliably.",
+  "mandatoryFrom": "1.5.0",
+  "requiresRealSecondDevice": true,
+  "evidenceRequirements": [
+    "Two independent machine details and network paths.",
+    "Connection, invitation, role, permission, proposal, apply, snapshot, and rollback logs.",
+    "Concurrent-edit and conflict evidence from both devices.",
+    "Disconnect/reconnect, host-restart, persistent-hosting, and network-failure recovery evidence."
+  ],
+  "releaseRule": "Do not mark collaboration or hosting verified based only on localhost tests.",
+  "checks": [
+    {
+      "id": "4.1",
+      "title": "Device-to-device connection",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": true,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "environment",
+        "log",
+        "screenshot"
+      ],
+      "procedure": "Connect two independent MashForge installations over the intended network path and record both machines and connection details.",
+      "passCriteria": "Both devices connect and exchange session data successfully.",
+      "evidenceHints": [
+        "Both machine details",
+        "Connection log",
+        "Screenshots"
+      ]
+    },
+    {
+      "id": "4.2",
+      "title": "Authentication and authorization",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run collaboration role/authorization tests; note that localhost tests do not replace real-device verification.",
+      "passCriteria": "Roles and authorization rules are enforced in automated tests.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "collaboration sessions enforce roles, require review before apply, snapshot changes, and isolate non-members"
+      ],
+      "notes": "Localhost-only evidence; Audit 4 remains blocked until real-device checks pass."
+    },
+    {
+      "id": "4.3",
+      "title": "Invitation and acceptance",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run invitation/acceptance tests for collaboration sessions.",
+      "passCriteria": "Invitations can be issued and accepted with correct membership state.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "collaboration sessions enforce roles, require review before apply, snapshot changes, and isolate non-members"
+      ]
+    },
+    {
+      "id": "4.4",
+      "title": "Project access permissions",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run project access permission tests for members and non-members.",
+      "passCriteria": "Members receive permitted access and non-members are isolated.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "collaboration sessions enforce roles, require review before apply, snapshot changes, and isolate non-members"
+      ]
+    },
+    {
+      "id": "4.5",
+      "title": "Concurrent edits",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": true,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "log",
+        "file",
+        "screenshot"
+      ],
+      "procedure": "Have two devices edit the same project concurrently and record proposals, conflicts, and resulting state.",
+      "passCriteria": "Concurrent edits are handled without silent data loss and conflicts are surfaced.",
+      "evidenceHints": [
+        "Both device logs",
+        "Diff/proposal records"
+      ]
+    },
+    {
+      "id": "4.6",
+      "title": "Conflict handling",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": true,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "log",
+        "file",
+        "screenshot"
+      ],
+      "procedure": "Create a real conflict between two devices and verify it is detected, reviewed, and resolved or rejected explicitly.",
+      "passCriteria": "Conflicts are detected and resolved through explicit review, not silent overwrite.",
+      "evidenceHints": [
+        "Conflict record",
+        "Resolution log"
+      ]
+    },
+    {
+      "id": "4.7",
+      "title": "Snapshot and rollback",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run collaboration snapshot and rollback tests.",
+      "passCriteria": "Snapshots capture pre-apply state and rollback restores it.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "collaboration sessions enforce roles, require review before apply, snapshot changes, and isolate non-members"
+      ]
+    },
+    {
+      "id": "4.8",
+      "title": "Reconnection after disconnect",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": true,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "log",
+        "metrics",
+        "screenshot"
+      ],
+      "procedure": "Disconnect one device during a session, reconnect it, and verify session state and membership recover.",
+      "passCriteria": "Reconnection restores the session without data loss or duplicate membership.",
+      "evidenceHints": [
+        "Disconnect/reconnect log",
+        "Session state"
+      ]
+    },
+    {
+      "id": "4.9",
+      "title": "Host restart and session recovery",
+      "mandatory": true,
+      "automation": "automated",
+      "requiresRealSecondDevice": false,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "test-report"
+      ],
+      "procedure": "Run the lobby snapshot/restart recovery test; note that localhost tests do not replace real-device verification.",
+      "passCriteria": "Host and members are restored after server restart in automated tests.",
+      "evidenceHints": [
+        "server-tests.log"
+      ],
+      "testNames": [
+        "lobby snapshot restores human host and members after server restart"
+      ],
+      "notes": "Localhost-only evidence; real-device hosting recovery still required."
+    },
+    {
+      "id": "4.10",
+      "title": "Persistent hosting",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": true,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "environment",
+        "log",
+        "metrics"
+      ],
+      "procedure": "Run a persistent hosted session across devices for the documented duration and record uptime, reconnects, and state.",
+      "passCriteria": "Hosting remains available for the documented duration and recovers from expected interruptions.",
+      "evidenceHints": [
+        "Hosting log",
+        "Uptime metrics",
+        "Both device details"
+      ]
+    },
+    {
+      "id": "4.11",
+      "title": "Network failure recovery",
+      "mandatory": true,
+      "automation": "manual",
+      "requiresRealSecondDevice": true,
+      "requiresRealGame": false,
+      "requiresRealAgent": false,
+      "requiresLoadTesting": false,
+      "requiresKnowledgeCore": false,
+      "requiresReleaseArtifacts": false,
+      "requiresEvidence": [
+        "log",
+        "metrics",
+        "screenshot"
+      ],
+      "procedure": "Introduce a network failure between devices and verify detection, recovery, and state consistency.",
+      "passCriteria": "Network failure is detected and recovered from without silent corruption.",
+      "evidenceHints": [
+        "Network failure log",
+        "Recovery metrics"
+      ]
+    }
+  ]
+}

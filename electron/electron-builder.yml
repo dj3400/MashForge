@@ -1,0 +1,47 @@
+appId: com.mashforge.app
+productName: MashForge
+copyright: Copyright © 2026 MashForge
+
+directories:
+  output: release
+
+files:
+  - dist/**
+  - dist-server/**
+  - data/seed/**
+  - electron/**
+  - package.json
+
+extraMetadata:
+  main: electron/main.cjs
+
+asar: true
+
+protocols:
+  - name: MashForge
+    schemes:
+      - mashforge
+
+win:
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+  artifactName: MashForge-Setup-${version}.${ext}
+  icon: electron/icon.ico
+
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  perMachine: false
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: MashForge
+  uninstallDisplayName: MashForge
+  include: electron/installer.nsh
+
+portable:
+  artifactName: MashForge-Portable-${version}.${ext}

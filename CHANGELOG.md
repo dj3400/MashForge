@@ -1,0 +1,279 @@
+# Changelog
+
+## 1.4.1 — universal Agent Harness provider expansion (2026-12-27)
+
+### Added
+
+- **Priority-ordered provider set** (`server/agents/registry.ts`, `shared/types.ts`): Capy (priority 1, official REST API), DeepAI Code (priority 2, installed CLI), FreeCode (priority 3, FreeCode Desktop automation), and Freebuff (priority 4, interactive CLI), ahead of the existing OpenCode, Claude Code, Codex, Aider, Continue, Cline, Roo Code, and custom agents. Each provider exposes an honest integration label (`api`, `cli`, `desktop`, `cli-interactive`), provider status, capabilities, notes, and limitations.
+- **Capy official API integration** (`server/agents/manager.ts`): `CAPY_API_KEY` bearer authentication, `/models` discovery, cloud Copy to Agent package upload via `POST /files`, thread creation, message attachment via `POST /threads/{id}/message`, SSE streaming via `GET /threads/{id}/stream?until=run`, returned archive download and Agent Bridge import, device mode (`CAPY_DEVICE_ID` + `CAPY_PROJECT_ID` with linked workspace), model selection, and cancellation via `POST /threads/{id}/interrupt`. The client parses Capy `_tag` errors and rate-limit retry hints, redacts the API key from errors and run records, handles LF/CRLF/CR SSE frames, comments, `retry`, `Last-Event-ID` reconnects, `done`/`error` frames, paginates messages and attachments, prefers `mashforge-return.zip`, stops automatic import on conflicts for manual review, skips executable/suspicious files, and completes unchanged archives without changes. Credential rotation/removal resets the connection test and acceptance record. The API key is masked and never written to task packages, instructions, exports, or logs.
+- **DeepAI Code CLI integration** (`server/agents/manager.ts`, `server/agents/registry.ts`): detection of the installed DeepAI Code CLI, executable hash approval, `deepai chat -p ... --output-format stream-json`, `--model`, shell-permission mode mapping (`accept-edits` → `auto`), stream-json step parsing (`start`, `tool_start`, `tool_end`, `message_delta`, `result`), Electron asar-backed batch shim resolution, snapshots, diff review, rollback, cancellation, and failure recovery.
+- **FreeCode Desktop automation** (`server/agents/freecode.ts`, `server/agents/manager.ts`): launches an isolated FreeCode instance with a temporary `FREECODE_HOME` and copied sign-in state, injects the MashForge project into the recent-project index, creates a chat through the bundled `window.localFreecode` preload API, sends the task with full approval mode, polls the turn snapshot, records tool steps, and cleans up the process tree. Snapshots, diff review, rollback, cancellation, and recovery are supported; Copy to Agent remains available as a fallback.
+- **Freebuff interactive CLI** (`server/agents/freebuff.ts`, `server/agents/manager.ts`): detection, executable hash approval, `freebuff doctor` connection test, interactive prompt driving with piped stdin, completion detection when the coding-task prompt returns, process-tree cleanup, snapshots, diff review, rollback, cancellation, and recovery. Copy to Agent remains available as a fallback.
+- **Provider status and acceptance recording** (`POST /api/agents/:id/acceptance`, `POST /api/projects/:id/agents/:agentId/copy-task`): exact status vocabulary (`NOT IMPLEMENTED`, `BLOCKED`, `CONNECTED`, `PARTIALLY SUPPORTED`, `FUNCTIONAL`, `ACCEPTED`, `REGRESSION`). `ACCEPTED` requires approval, a successful connection test, and non-mock evidence.
+- **Agent Manager UI** (`src/pages/Agents.tsx`): priority provider cards, integration and status pills, Capy API key status, DeepAI auth note, model selector from discovered models, connection test results, Copy to Agent action, acceptance modal, and provider-specific form guidance.
+- **Tests** (`server/__tests__/v141.test.ts`): provider registry/detection priority, asar batch shim resolution, 12 Capy regression tests (blocked without key, mock API run/import/rollback/cancellation/acceptance validation, authentication/rate-limit/malformed/network failures, SSE CRLF/comments/retry/Last-Event-ID reconnect, stream errors, pagination and attachment preference, malformed/missing/download-failure imports, unchanged archives, conflict detection, device mode with and without `CAPY_PROJECT_ID`, credential rotation/removal, and redaction), DeepAI CLI args/stream-json parsing, FreeCode/Freebuff Copy to Agent package creation/export, Freebuff interactive CLI driver with fake executable, and FreeCode Desktop preload/CDP driver with a fake CDP server.
+- **Real Capy acceptance evidence** (`audits/results/1.4.1/evidence/capy/`): three real device-mode tasks through MashForge — bug fix (`package/scripts/score.js`, 29.2s first run, rollback restored the original file, 19.5s rerun accepted), multi-file feature (`en_us.json` + `features.json`, 39.0s), and test/debugging (`format.js` + `format.test.mjs`, 37.5s). All verified and accepted; invalid-model failure recovery left the project unchanged; cancellation interrupted the Capy thread and rollback restored the project. Real acceptance used the free `particle/particle-1` model because the organization has no Capy credits or plan; cloud mode remains implemented and mock-tested. Recorded as `ACCEPTED`.
+- **Real DeepAI Code acceptance evidence** (`audits/results/1.4.1/evidence/deepai-code/`): three real tasks through MashForge — bug fix (`package/scripts/score.js`, 48.5s rerun after rollback verification), multi-file feature (`en_us.json` + `features.json`, 54.5s), and test/debugging (`format.js` + `format.test.mjs`, 54.0s). All verified and accepted; invalid-model failure recovery left the project unchanged; cancellation succeeded. Recorded as `ACCEPTED`.
+- **Real FreeCode acceptance evidence** (`audits/results/1.4.1/evidence/freecode/`): three real tasks through MashForge — bug fix (`package/scripts/score.js`, 53.4s rerun after rollback verification), multi-file feature (`en_us.json` + `features.json`, 180.7s; FreeCode also added `package/pack.png`), and test/debugging (`format.js` + `format.test.mjs`, 60.5s). All verified and accepted; rollback restored the original file; cancellation left the project unchanged; a recovery task completed. Recorded as `ACCEPTED`.
+- **Real Freebuff acceptance evidence** (`audits/results/1.4.1/evidence/freebuff/`): three real tasks through MashForge — bug fix (`package/scripts/score.js`, 20.3s rerun after rollback verification), multi-file feature (`en_us.json` + `features.json`, 32.6s), and test/debugging (`format.js` + `format.test.mjs`, 27.6s). All verified and accepted; rollback restored the original file; cancellation left the project unchanged; a recovery task completed. Recorded as `ACCEPTED`.
+- **Common benchmark evidence** (`audits/results/1.4.1/evidence/common-benchmark.json`): DeepAI Code completed the common benchmark in 44.4s, FreeCode in 135.3s, Freebuff in 29.4s, and Capy in 26.7s, each with verified files. Capy used device mode with the free `particle/particle-1` model.
+- **Provider status record** (`audits/results/1.4.1/provider-status.json`, `docs/PROVIDERS.md`): Capy `ACCEPTED`; DeepAI Code `ACCEPTED`; FreeCode `ACCEPTED`; Freebuff `ACCEPTED`. 1.4.1 is **approved as a release candidate for the provider expansion**; the separate 1.4.0 Family Beta audit remains `BLOCKED` on second-device checks.
+
+### Changed
+
+- `shared/types.ts` adds `AgentKind` values `capy`, `deepai-code`, `freecode`, `freebuff`; `AgentIntegration` (including `desktop`); `AgentProviderStatus`; and `integration`, `providerStatus`, `acceptance`, and `lastTest.models/defaultModel` fields.
+- `server/agents/manager.ts` supports API, CLI, FreeCode Desktop, Freebuff interactive CLI, and Copy to Agent providers; `server/index.ts` passes Agent Bridge to the external agent manager; `server/routes.ts` adds acceptance and Copy to Agent task routes; `src/lib/api.ts` adds client methods.
+- `server/agents/registry.ts` resolves Electron asar-backed batch shims so prompts containing quotes are passed safely to DeepAI Code.
+- `server/agents/manager.ts` uses synchronous `taskkill` on Windows so cancelled process trees release work directories deterministically.
+- App version bumped to **1.4.1** in `package.json`, `package-lock.json`, `server/fallbackSeed.ts`, Settings About, and Electron preload fallback.
+- `README.md`, `docs/PROVIDERS.md`, `docs/CONTRACT.md`, `docs/AUTHENTICATION.md`, `docs/AGENT-BRIDGE.md`, `docs/MELTY-FEATURE-AUDIT.md`, and `docs/RELEASE-CANDIDATE.md` updated for 1.4.1.
+
+### Fixed
+
+- DeepAI Code prompts containing double quotes no longer fail with the batch-argument restriction; the launcher resolves to the Electron executable plus asar script.
+- Cancelling a Windows agent run now waits for `taskkill` to finish, preventing locked work directories during cleanup.
+- FreeCode and Freebuff connection tests now perform real provider checks (`freecode` Desktop sign-in status and `freebuff doctor`) instead of detection-only checks.
+- Freebuff interactive completion detection counts the coding-task prompt incrementally so long runs are not missed when the captured output buffer is truncated.
+- FreeCode Desktop runs use an isolated temporary `FREECODE_HOME` and clean up new OpenCode engine processes after each run.
+
+### Verification
+
+- `npm run typecheck` — pass
+- `npm run test:server` — 82/82 pass (including 18 1.4.1 provider tests; 12 are Capy regression tests)
+- `npm run test:arena` — 18/18 pass
+- `npm run test:audits` — 23/23 pass
+- `npm run build` — pass
+- `npm run test:e2e` — 66/66 steps pass; 0 page errors; 3 expected console errors (409 from adding an existing friend, 404 from the intentionally bad invite handle, 404 from the L2 rollback fetch check)
+- Real Capy acceptance — 3/3 device-mode tasks verified and accepted; rollback, failure recovery, and cancellation verified; `ACCEPTED`
+- Real DeepAI Code acceptance — 3/3 tasks verified and accepted; rollback, failure recovery, and cancellation verified; `ACCEPTED`
+- Real FreeCode acceptance — 3/3 tasks verified and accepted; rollback, cancellation, and recovery verified; `ACCEPTED`
+- Real Freebuff acceptance — 3/3 tasks verified and accepted; rollback, cancellation, and recovery verified; `ACCEPTED`
+- Common benchmark — DeepAI Code 44.4s, FreeCode 135.3s, Freebuff 29.4s, Capy 26.7s, each verified
+- 1.4.1 artifacts — `MashForge-Setup-1.4.1.exe` (158,359,806 bytes, SHA-256 `126689D95A1F8BF774705EDF442435FECE6E09AA1AF7463B6454776505309FC0`), `MashForge-Portable-1.4.1.exe` (145,579,517 bytes, SHA-256 `C73ADE0A088E63DBC639341F443788F9C97F718DDE1179AEC1F799411152D421`), `win-unpacked/MashForge.exe` (250,922,496 bytes, SHA-256 `61AEB25D7AE372C5EF34431A2E84A8C6CC1A8764F7CC1B932C813060829D50A2`); unsigned
+- Packaged app smoke — unpacked and portable 1.4.1 launched with title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.1"`, health `1.4.1`; portable created no install directory and left `mashforge://` unchanged; real MashForge data restored to original hash; Melty hash and `%APPDATA%\Melty` file count unchanged; protocol key absent at end. Evidence: `audits/results/1.4.1/evidence/packaged/results.json`.
+- Installer smoke — `MashForge-Setup-1.4.1.exe` silent install exited 0, installed version `1.4.1`, registered `mashforge://`, launched with preload `appVersion: "1.4.1"` and health `1.4.1`; silent uninstall exited 0, removed the executable and protocol key, preserved `%APPDATA%\MashForge\data`; real data restored to original hash; Melty hash and file count unchanged. Evidence: `audits/results/1.4.1/evidence/installer/results.json`.
+- 1.4.0 regression — existing authentication, verification, Copy to Agent, ZIP import/export, workspace permissions, cancellation, multi-agent orchestration, snapshots/rollback, project data, and installer/portable tests remain in the suite and pass.
+
+## 1.4.0 — network authentication, verification evidence, and release audits (2026-12-26)
+
+### Added
+
+- **Audit framework** (`audits/`, `scripts/audit.mjs`, `scripts/audits/`): repeatable procedures for AUDIT-1 through AUDIT-9 with machine-readable checklists (`audits/checklists/AUDIT-1.json` … `AUDIT-9.json`), release gate table (`audits/release-gates.json`), JSON Schemas (`audits/schemas/`), generated procedure docs (`audits/procedures/`), and a CLI (`list`, `init`, `run`, `validate`, `certify`, `baseline`, `docs`).
+- **Release-gate enforcement**: 1.4.0 requires Audits 1, 2, 3, 8, 9; 1.5.0 requires 2, 4, 5, 6, 8, 9; 1.6.0 requires 6, 7, 8, 9; 1.7.0 requires 4, 5, 6, 7, 8, 9; 1.8.0 requires all audits including Family Beta certification. Allowed release states are `PASS`, `CONDITIONAL`, `BLOCKED`, and `FAILED`; blocked/not-tested results are never converted into passes.
+- **Audit 2 verification flags**: `buildVerified`, `installationVerified`, `launchVerified`, and `inGameVerified` are tracked independently and validated against their checks; one flag is never inferred from another.
+- **Audit 3 test classification**: real-agent runs and simulated tests are reported separately; simulated tests never satisfy real-agent compatibility.
+- **Audit 5 capacity rules**: real multi-machine/load-test evidence is required; the 256-player claim requires documented sustained-load testing, not a configuration setting or connection-only test.
+- **Audit 6/7 Knowledge Core procedures**: governance and regression/reliability checklists are defined for the future Knowledge Core; the current baseline marks them blocked because the system is not implemented in 1.3.0.
+- **Audit 8 security/recovery/release integrity**: archive safety, path traversal, executable handling, workspace isolation, permissions, credential protection, network authentication status, backup/restore, migration, installer upgrade/uninstall/Melty preservation, artifact hashes, code-signing status, and no-auto-execution checks.
+- **Audit 9 release certification**: generated report with audit identifier/version, environment, coverage, passed/failed/blocked/not-tested checks, known limitations, outstanding risks, artifact hashes, code-signing status, and final decision.
+- **1.4.0 certification** (`audits/results/1.4.0/`): regenerated with `npm run audit:baseline -- --release 1.4.0`; decision **BLOCKED**, `familyBetaReady: false`, 5 audits / 63 checks (54 passed, 0 failed, 9 blocked, 0 not tested). Audits 2, 3, 8, and 9 pass with real evidence; Audit 1 remains blocked only on the checks that require a separate physical Windows PC and two-device collaboration evidence.
+- **Network authentication** (`server/auth.ts`, `server/routes.ts`, `server/ws.ts`, `server/store.ts`, client session handling): scrypt password hashing, opaque bearer session tokens stored hashed, 30-day sessions, login lockout, session listing/revocation, password changes, loopback-only legacy profile claim, `Authorization: Bearer` on API routes, and `Sec-WebSocket-Protocol: mashforge, <token>` on WebSocket connections. Local-only endpoints reject forwarded/tunneled requests, cross-site browser requests, and non-loopback origins; CORS is restricted to same-origin, local dev, and configured public origins. The client-supplied `x-profile-id` header is no longer accepted as identity.
+- **Verification observation and evidence** (`server/verification.ts`, `server/routes.ts`, `src/components/VerificationPanel.tsx`): `observeLaunch` observes the launched game process/window on Windows; if observation was requested and no process is seen, launch is `blocked`; manual `passed` verification requires evidence.
+- **Witcher 3 adapter fix** (`server/adapters/witcher3.ts`): resolves the actual OneDrive Documents `mods.settings` with explicit override support and writes `Enabled=true`/`Enabled=false` matching the game format.
+- **Tests**: `scripts/audits/__tests__/audit.test.mjs` (23 tests) covers checklist/gate validity, status precedence, evidence requirements, Audit 2 flag independence, Audit 3 classification, failure/critical-failure handling, CONDITIONAL acceptance, Family Beta gating, Audit 9 generation, certification validation, and markdown rendering.
+
+### Changed
+
+- `package.json` adds `audit:list`, `audit:init`, `audit:run`, `audit:validate`, `audit:certify`, `audit:baseline`, `audit:docs`, and `test:audits`.
+- `README.md`, `docs/CONTRACT.md`, and `docs/RELEASE-CANDIDATE.md` link to the audit framework and the 1.4.0 draft gate.
+- App version bumped to **1.4.0** in `package.json`, `package-lock.json`, `server/fallbackSeed.ts`, Settings About, and Electron preload fallback.
+- `docs/AUTHENTICATION.md` added; `docs/VERIFICATION.md`, `README.md`, `docs/RELEASE-CANDIDATE.md`, `electron/README.md`, and `audits/README.md` updated for 1.4.0.
+
+### Fixed
+
+- Witcher 3 `mods.settings` now resolves the OneDrive Documents location (`Documents\The Witcher 3\mods.settings`) instead of the game directory, honors `MASHFORGE_WITCHER3_SETTINGS`, and writes `Enabled=true`/`Enabled=false`.
+- Multi-agent orchestration now updates the orchestration status before the best-effort audit copy, so completed tasks reliably move the orchestration to `review` instead of racing with the audit copy.
+- Verification launch no longer reports `passed` when launch observation was requested but no game process was observed.
+- Manual verification passes without evidence are rejected.
+- **Security and recovery hardening**: local-only endpoints reject forwarded/tunneled/cross-site/foreign-origin requests; CORS is allowlisted; WebSocket auth uses the `mashforge` subprotocol and rejects query-string tokens; ZIP imports enforce size/ratio limits; relative paths reject traversal, drive letters, UNC paths, null bytes, and reserved names; `safeJoin` rejects symlink/junction escapes; npm batch-agent shims resolve to direct executables and unsafe batch arguments are rejected; corrupt databases are backed up and reported; failed flushes retry; interrupted installs are marked failed on restart; uninstall recovers from missing backups; duplicate installs do not stack records; `start-online.mjs` verifies the `cloudflared` SHA-256; new AI profiles default `allowCommands` to `false`. See `docs/RELEASE-CANDIDATE.md` for details and scope.
+
+### Verification
+
+- `npm run typecheck` — pass
+- `npm run test:server` — 64/64 (including 18 new 1.4 auth/authorization/verification/settings/hardening tests)
+- `npm run test:arena` — 18/18
+- `npm run test:audits` — 23/23
+- `npm run build` — pass
+- `npm run test:e2e` — 66/66 steps; 0 page errors; 3 expected console errors
+- `npm run audit:list` — 9 audits, 1.4.0–1.8.0 gate table valid
+- `npm run audit:docs` — generated `audits/procedures/AUDIT-1.md` … `AUDIT-9.md`
+- `npm run audit:baseline -- --release 1.4.0` — regenerated results, Audit 9, `certification.json`, `certification.md`; decision **BLOCKED** (exit 2), 54 passed / 0 failed / 9 blocked / 0 not tested, `familyBetaReady: false`
+- Real-agent Copy to Agent: Codex CLI 0.180.0 (29.0s), OpenCode 1.19.6 (13.2s, attempt 2), Aider 0.86.2 (12.7s) against local Ollama `qwen3.5:4b`; each completed the package workflow and MashForge accepted 2 files per agent. Evidence: `audits/results/1.4.0/evidence/real-agents/`.
+- Real game: The Witcher 3 5.0.0.1145604 launch observed, in-game notification captured at 45s and 50s, manual behavior verification recorded with evidence, clean uninstall. Evidence: `audits/results/1.4.0/evidence/game-evidence.json` and `evidence/game/`.
+- Network authentication probe: unauthenticated and `x-profile-id`-only requests rejected, password login and bearer access work, WebSocket token validation works, logout/password changes revoke sessions, LAN access requires authentication. Evidence: `audits/results/1.4.0/evidence/auth-evidence.json`.
+- Data migration: 1.3.0 data (7 profiles, 1 project, 9 project files, settings, AI settings) preserved on 1.4.0; auth records initialized. Evidence: `audits/results/1.4.0/evidence/migration-evidence.json`.
+- Installer: 1.3.0 install → 1.4.0 upgrade → launch → uninstall → reinstall → launch → uninstall → clean install → launch → clean uninstall all passed; data preserved; executables and `mashforge://` protocol key removed on uninstall; original Melty hash and `%APPDATA%\Melty` file count unchanged; real MashForge data restored to original hash. Evidence: `audits/results/1.4.0/evidence/installer/`.
+- Portable: `MashForge-Portable-1.4.0.exe` launched with title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.0"`, health `1.4.0`; no install directory or `mashforge://` protocol key was created; real data restored to original hash. The portable build still uses the shared `%APPDATA%\MashForge` data directory. Evidence: `audits/results/1.4.0/evidence/portable/`.
+- Release artifacts: `MashForge-Setup-1.4.0.exe` (158,345,351 bytes, SHA-256 `5A9D1AAD6E46403CDC1D41376301583A9C62B490AC2D4CD57576F193FC62AC93`), `MashForge-Portable-1.4.0.exe` (145,567,159 bytes, SHA-256 `C756B35086567A9B2D9039BDA7944FD92FA069BF40FB6C9E8B18FA8722E58BA1`), `win-unpacked/MashForge.exe` (250,922,496 bytes, SHA-256 `E1DC746ACDAF7404D52AB3B9B4AEFDF0F3F3484A85C41C3CB0FB5463E9F93A97`); all unsigned.
+
+## 1.3.0 — agent-independent modding workspace (2026-12-26)
+
+### Added
+
+- **Copy to Agent / Agent Bridge** (`server/agentBridge.ts`, `/agent-bridge`, project **Copy to Agent** tab, `src/components/CopyToAgentPanel.tsx`): portable task packages (`START-HERE.md`, `TASK.md`, `AGENTS.md`, `PROJECT-CONTEXT.md`, `RETURN-CHECKLIST.md`, `mashforge-task.json`, context snapshots, and project files) in `complete`, `instructions-only`, or `selected` modes; zip export; regenerate; result import from zip/files/report; change detection (`added`, `modified`, `deleted`, `renamed`, `unchanged`, `missing`, `conflict`); executable/suspicious-file flags; selective accept/reject; snapshot before accept; rollback; unsafe-path rejection; report/result parsing. No MashForge plugin, MCP server, account, API key, or special agent command is required.
+- **Specialized roles** (`server/agents/roles.ts`): Researcher, Designer, Developer, Tester, and Reviewer definitions with focus, deliverables, instructions, default task title/prompt, and acceptance criteria. Roles are provider-independent and available for Copy to Agent tasks, built-in AI runs, and multi-agent orchestration tasks.
+- **Real creation templates** (`ModTemplate` on every adapter): explicit templates with creation level (`native`, `scaffold`, `source-project`, `import-only`), scaffolded files, build requirements, install method, validation, limitations, and required tools. Added Minecraft data pack, Stardew Content Patcher pack, Bethesda plugin-data scaffold, Witcher script scaffold, Cyberpunk CET Lua and redscript scaffolds, BG3 source project, BepInEx config pack, and GMod Lua addon templates alongside existing resource pack/SMAPI/folder/plugin scaffolds.
+- **Project lifecycle metadata** (`PATCH /api/projects/:id`): name, description, version, changelog, tags, game version, loader, license, source URL, compatibility, build config, and dependencies; lifecycle history events (`created`, `updated`, `template`, `build`, `validation`, `install`, `uninstall`, `enable`, `disable`, `launch`, `publish`, `import`, `export`, `rollback`, `verification`, `agent`, `agent-bridge`, `catalog`); release artifacts with name, path, size, SHA-256, kind, and reproducibility; artifact download route with hash header; deterministic reproducible file-based builds.
+- **Verification workflow** (`server/verification.ts`, `/projects/:id` **Verify** tab, `src/components/VerificationPanel.tsx`): stages `structure`, `dependencies`, `build`, `integrity`, `install`, `preserve`, `launch`, `behavior`, `uninstall`; statuses `passed`, `warning`, `failed`, `blocked`, `skipped`, `not-tested`; overall `verified`, `partial`, `blocked`, `failed`, `not-tested`; explicit `buildVerified`, `installationVerified`, `launchVerified`, `inGameVerified` flags; manual verification records with notes/evidence; report history; lifecycle events; WebSocket `verification:update`.
+- **Provider upgrades** (`server/ai.ts`, Settings → AI & modding): LM Studio provider kind; model discovery (`GET /api/ai/models`, `GET /api/ai/providers/:id/models`); `contextLimit`, `timeoutMs`, `maxRetries`, and `workspaceAccess` (`project`, `read-only`, `none`); explicit fallback provider (`fallbackProviderId`, `allowFallback`) that never silently switches to a paid provider; classified provider errors (`auth`, `quota`, `rate-limit`, `unavailable`, `model`, `context`, `timeout`, `network`, `invalid-response`, `unknown`) with suggestions; provider test results include error details and Copy to Agent availability; `defaultRole` setting.
+- **Catalog metadata and verification** (`server/modCatalog.ts`): publish `sourceUrl`, `license`, `releaseNotes`, compatibility/version metadata; verified badge; `POST /api/mod-catalog/:slug/verify` archive SHA-256 verification; version metadata display.
+- **UI integration**: `/agent-bridge` page (`src/pages/AgentBridge.tsx`), Copy to Agent buttons in Project/Create/Agents/Settings/Multi-Agent/Game Workspace, template selection cards/details in Create and Game Workspace, template badges in project lists, Verify tabs/pills in Project/Game Workspace/Mod Manager, metadata modal, lifecycle/snapshot history, release artifact downloads, AI role selector, provider error/fallback/suggestion display, LM Studio/model discovery/context/timeout/retry/workspace-access/fallback/default-role controls, catalog publish metadata fields and hash verification, and `src/styles/v13.css`.
+- **Documentation**: `docs/AGENT-BRIDGE.md`, `docs/VERIFICATION.md`, `docs/TEMPLATES.md`; updated README, contract, audit, release-candidate notes, server README, and Electron README.
+- **Regression tests**: `server/__tests__/v13.test.ts` (8 tests) covers Agent Bridge packages/import/selective accept/rollback, verification stages and manual records, provider upgrades and fallback, templates, metadata/artifacts/reproducible builds, orchestration roles + Copy to Agent integration, and catalog metadata/hash verification. E2E section L (L1–L10) covers Agent Bridge, verification, templates, metadata, provider settings, catalog verification, and multi-agent Copy to Agent.
+
+### Changed
+
+- `shared/types.ts` adds templates, project metadata/lifecycle/artifact types, provider error/model/fallback/settings fields, roles, Agent Bridge types, and verification types.
+- `server/store.ts` persists Agent Bridge tasks/imports, verification reports, project metadata/history/artifacts, and provider/settings additions while merging older databases.
+- `server/mods.ts` supports templates, metadata updates, lifecycle events, release artifacts, reproducible builds, and artifact downloads.
+- `server/agents/orchestrator.ts` supports roles and `copy-to-agent` task mode; accepted bridge imports complete orchestration tasks and move them to review.
+- `server/adapters/*` declare templates and creation levels; BG3 now creates an honest source project (not a `.pak`) and reports support level `partial`; Cyberpunk reports `partial` with CET Lua/redscript scaffolds.
+- `server/routes.ts` adds 1.3 routes; `server/ws.ts` broadcasts `agent-bridge:update` and `verification:update`.
+- Version bumped to `1.3.0` in `package.json`, `package-lock.json`, `server/fallbackSeed.ts`, Settings About, and Electron preload fallback.
+- Windows packaging produces `MashForge-Setup-1.3.0.exe`, `MashForge-Portable-1.3.0.exe`, and `win-unpacked/MashForge.exe`; 1.2.0 artifacts remain in `release/`.
+
+### Fixed
+
+- `enforceContextLimit` now trims total conversation characters to the configured context budget instead of only trimming the newest message.
+- Agent Bridge import unwrapping recognizes report/result files at the archive root without requiring a nested folder.
+- `manifestFromFile` preserves `modType`, `templateId`, `license`, `sourceUrl`, `tags`, `changelog`, and `compatibility`.
+- Verification uninstall looks up the install record by ID so uninstall/restore checks use the correct record.
+- Cyberpunk CET Lua validation uses a safe slug; BG3 install without a `.pak` returns an explicit `BG3_PAK_REQUIRED` error.
+- v12 BG3 expectations updated for the new honest source-project creation and `partial` support level.
+
+### Verification
+
+- `npx tsc --noEmit` — pass
+- `npm run test:server` — 46/46 (38 existing + 8 new 1.3 tests)
+- `npm run test:arena` — 18/18
+- `npm run build` — pass
+- `npm run test:e2e` — 66/66 steps; 0 page errors; 3 expected console errors (409 from adding an existing friend, 404 from the intentionally bad invite handle, 404 from the L2 rollback fetch check); new screenshots include `agent-bridge.png`, `agent-bridge-import.png`, `project-verify.png`, `project-details.png`, `create-templates.png`, `multi-agent-copy.png`, `multi-agent-bridge.png`, `multi-agent-merged.png`, `settings-ai-13.png`, `agents-copy.png`, `mod-catalog-verified.png`, `game-workspace-templates.png`, `mod-manager-13.png`
+- Real-world Copy to Agent validation: Codex CLI 0.180.0 (52s), OpenCode 1.19.6 (46s), and Aider 0.86.2 (14s) each received a real exported package, edited `package/assets/minecraft/lang/en_us.json`, created a proof file, `AGENT-REPORT.md`, and `mashforge-result.json`, and returned files that MashForge imported, previewed, and accepted into the project (2 files each). Codex wrote its report/result as UTF-16LE via PowerShell; UTF-16 BOM decoding was added to Agent Bridge and covered by a test. See `docs/RELEASE-CANDIDATE.md` for details.
+- Windows packaging and installer verification: `MashForge-Setup-1.3.0.exe`, `MashForge-Portable-1.3.0.exe`, and `win-unpacked/MashForge.exe` built; packaged/portable smoke checks passed (title, preload `appVersion: "1.3.0"`, health `1.3.0`, 12 adapters/15 templates, `/agent-bridge` and other 1.3 routes); 1.2.0 → 1.3.0 upgrade, clean install, launch, uninstall, reinstall, data/profile preservation, and `mashforge://` registration/cleanup passed; original Melty untouched. See `docs/RELEASE-CANDIDATE.md`.
+
+## 1.2.0 — universal modding ecosystem (2026-12-25)
+
+### Added
+
+- **Game adapters** (`server/adapters/`): `bethesda-data` (Skyrim SE, Fallout 4), `witcher3-mods`, `cyberpunk2077`, `bg3-pak`, `bepinex-plugins`, `gmod-addon`, `gta5-scripts`, `terraria-tmodloader`, `unsupported-content-restricted` (Counter-Strike 2), plus the existing Minecraft, Stardew Valley, and generic overlay adapters. Each adapter declares an honest support level (`full`, `partial`, `import-export`, `unsupported`), capabilities, requirements, and support notes.
+- **Mod Manager** (`/mods`, `server/modManager.ts`): project status across games, dependency checks and dependency graph, duplicate/conflict detection, load order, conflict resolution (keep winner or disable loser), enable/disable, and uninstall. Bethesda manages `plugins.txt`; Witcher 3 manages `mods.settings`; adapters without load order reject reordering with an explanation.
+- **Multi-Agent orchestration** (`/multi-agent`, `server/agents/orchestrator.ts`): isolated task work copies, per-task external agents, auto-split (inspect/plan, implement, validate/build) or custom tasks, task diff review, merge with `fail-on-conflict` or `last-wins`, primary-project snapshot before merge, rollback merge, retry, and cancel. Orchestration is external-agent-only; the built-in agent remains available for single-agent runs.
+- **Self-hosted Mod Catalog** (`/mod-catalog`, `server/modCatalog.ts`): publish project archives with metadata/visibility, search/filter/sort, SHA-256-verified downloads, favorites, download history, install into another profile, version history, unpublish, and delete. Download counts increment only on real downloads; executables are warned about and never executed.
+- **Collaboration** (`server/collab.ts`, project **Collaborate** tab): sessions with owner/editor/reviewer/viewer roles, invites by handle, file proposals, approval before apply, snapshot before apply, sync, and role enforcement. Collaborators can read the project; lobby membership does not grant project access.
+- **Game Workspace** (`/games/:slug`): per-game compatibility, support level, install path, projects, mod status, load order, and quick actions.
+- **Unified library/UI improvements**: favorites, support-level filters, workspace views, network diagnostics in Settings, new sidebar entries, and `src/styles/v12.css`.
+- **Upload detection** for the new adapter formats (Bethesda plugins, Witcher folders, BG3 `.pak`, BepInEx, GMod addons, GTA scripts, Terraria `.tmod`, unsupported CS2 content).
+- **Seed catalog**: added Fallout 4, The Witcher 3, Cyberpunk 2077, Baldur's Gate 3, Valheim, and Lethal Company with generated cover art.
+- **Regression tests**: `server/__tests__/v12.test.ts` (11 tests) covers the capability matrix, all new adapters, upload detection, orchestration, catalog, collaboration, and library/network state. E2E section K covers Mod Manager, Mod Catalog, Multi-Agent, Game Workspace, and Collaboration.
+
+### Changed
+
+- `shared/types.ts` adds adapter support levels, mod status/dependency/conflict/load-order types, orchestration types, catalog listing types, collaboration types, and library workspace/favorite fields.
+- `server/store.ts` persists catalog listings, collaboration sessions, orchestrations, and library favorites/workspace state while merging older databases.
+- `server/mods.ts` and `server/uploads.ts` support the new adapters and formats; `server/routes.ts` adds the 1.2 REST routes; `server/ws.ts` broadcasts catalog/collaboration/orchestration updates.
+- `server/adapters/util.ts` prunes empty directories created by overlay installs on uninstall.
+- Version bumped to `1.2.0` in `package.json`, `package-lock.json`, About page, server health, and Electron preload fallback.
+- Windows installer now removes the `mashforge://` protocol registry key on uninstall.
+
+### Fixed
+
+- Witcher 3 uninstall preserves unrelated `mods.settings` sections and always installs `mod<slug>` folders.
+- BG3 `modsettings.lsx` updates preserve unrelated modules; LSX attributes with `type` between id/value are parsed correctly.
+- Overlay uninstall uses installed SHA-256 checks and disabled-mod cleanup so it does not clobber or resurrect other mods.
+- Directory backups use a `.mashforge-directory-backup` marker; disabled Terraria/Cyberpunk/Bethesda/GTA files stay isolated.
+- `manifestFromFile` preserves `loader`, `gameVersion`, and `loadOrder`; exports exclude `.mashforge`.
+- Unsupported CS2 imports are blocked; collaborator project reads fall back to collaboration membership; `ensureSession` checks existing sessions before owner-only project lookup.
+- Mod Catalog publish/install works for both Minecraft project archives and BG3 import-export projects.
+
+### Verification
+
+- `npx tsc --noEmit` — pass
+- `npm run test:server` — 38/38 (27 existing + 11 new 1.2 tests)
+- `npm run test:arena` — 18/18
+- `npm run build` — pass
+- `npm run test:e2e` — 56/56; 0 page errors; 2 expected console errors (409 from adding an existing friend, 404 from the intentionally bad invite handle); screenshots include `mod-manager.png`, `mod-catalog.png`, `multi-agent.png`, `game-workspace.png`, `collaboration.png`
+- Real-world validation (10/10 steps): real Steam scan detected 17 games including Skyrim SE and The Witcher 3; real Skyrim SE adapter installed, disabled, enabled, and uninstalled in the actual game folder with `plugins.txt` restored; real Witcher 3 adapter installed, toggled, and uninstalled in the actual `Mods` folder; real Ollama `qwen3.5:4b` provider test and built-in agent run edited a Minecraft project; deliberately broken project JSON failed validation and rollback restored the snapshot; real Codex CLI 0.180.0 ran through Agent Manager and reject rolled back its file; two Codex-backed external agents completed independent orchestration tasks and merged; catalog publish, search, SHA-256-verified download, and install into another profile succeeded.
+- Packaged app (`release/win-unpacked/MashForge.exe` and `release/MashForge-Portable-1.2.0.exe`): title `MashForge | Mashups and Mods`; preload `isElectron: true`, `appVersion: "1.2.0"`; `/api/health` version `1.2.0`; 12 adapters; 17 real Steam games detected; `/mods`, `/mod-catalog`, `/multi-agent`, `/games/minecraft-java`, and `/settings` routes rendered.
+- Installer: 1.1.0 silent install → 1.2.0 upgrade exit 0, exe file version `1.2.0`, app data hash unchanged; installed 1.2.0 launch preserved profiles; uninstall removed app files and `mashforge://` registry while preserving `%APPDATA%\MashForge\data`; reinstall and second uninstall preserved data.
+- See `docs/RELEASE-CANDIDATE.md` for the full 1.2.0 artifact and caveat record.
+
+## 1.1.0 — Steam/Epic library, uploads, and bring-your-own agents (2026-12-25)
+
+### Added
+
+- **Unified Game Library** (`/games`): Steam, Epic, GOG, Riot, Xbox, manual installs, and catalog games in one view with launcher panels, search/filters, compatibility, and project actions.
+- **Read-only Steam discovery** (`server/launchers/steam.ts`): registry/default paths, `libraryfolders.vdf`, multiple libraries and drives, detailed `appmanifest_*.acf` metadata, missing-install detection, manual extra libraries, and no writes to Steam files.
+- **Read-only Epic discovery** (`server/launchers/epic.ts`): local `.item` manifests, missing/incomplete install detection, launcher executable detection, and manual manifest folders.
+- **Upload & Import** (`/upload`, `server/uploads.ts`): drag/drop and file/folder pickers, local staging, progress, ZIP/archive inspection preview, Minecraft resource pack / SMAPI / MashForge project detection, single-file classification, duplicate detection by SHA-256 and name, executable/script warnings, safe fallback for unsupported files, import as a new project, and add-to-project with a rollback snapshot. Uploaded files are never executed automatically.
+- **Bring your own coding agent** (`/agents`, `server/agents/`): Agent Manager for the built-in agent plus OpenCode, Claude Code, Codex, Aider, Continue, Cline, Roo Code, and custom CLI agents; installed-CLI detection, capability reporting, default and per-project assignment, explicit approval with file/shell permissions and executable SHA-256, executable-change blocking, test/version checks, snapshot-before-run, streamed output, cancellation, and accept/reject review with rollback.
+- **Shared MashForge Task Contract** (`server/agents/contract.ts`): the same 10-section contract for the built-in and external agents, rendered into `AGENTS.md`, `CLAUDE.md`, `.conventions.md`, `.clinerules`, `.roo/rules`, `.continue/rules`, system prompt, or stdin; audit copies under `.mashforge/agents/<runId>/`.
+- **Project workspace integration**: agent selector/assignment, approval and permission status, external run review, and an **Upload files** action.
+- **Settings integration**: AI & modding tab links to Agent Manager and accepts a default agent.
+- **Regression tests**: `server/__tests__/v11.test.ts` covers Steam/Epic discovery, uploads, external-agent approval/integrity/snapshot/review/rollback, stdin contracts, cancellation, executable-change blocking, contract equivalence, and agent detection/assignment. E2E section J covers Game Library, upload preview/import, project upload entry, Agent Manager, and Settings link.
+
+### Changed
+
+- `server/gameScan.ts` now merges launcher metadata, install status, missing games, manual overrides, and demo/removed state while preserving the 1.0 `parseAppManifestAcf` shape.
+- `server/mods.ts` supports file-only projects, adding files to an existing project with a snapshot, and source/import metadata.
+- `server/ai.ts` uses the shared task contract and records `agentId`/`agentKind`/`contractVersion` on runs.
+- `server/store.ts` persists extra Steam/Epic folders, launcher state, external agents, per-project assignments, and the default agent while merging older databases.
+- Version bumped to `1.1.0`; About page and Electron preload fallback updated.
+
+### Fixed
+
+- Epic discovery no longer lists every drive letter as a missing manifest folder; only existing auto-detected manifest folders are shown.
+- Explicit empty argument templates are preserved for stdin-style external agents.
+- Existing game-scan test fixture now creates the Epic install folder so the test reflects an installed game under the new missing-install semantics.
+
+### Verification
+
+- `npx tsc --noEmit` — pass
+- `npm run test:server` — 27/27
+- `npm run test:arena` — 18/18
+- `npm run build` — pass
+- `npm run test:e2e` — 51/51 (1 expected console 409 from adding an existing friend; 0 page errors)
+- Real built-in agent with local Ollama `qwen3.5:4b`: provider test OK; run completed; renamed diamond to `Real Crystal`; validated and built.
+- Real Codex CLI 0.180.0 through MashForge Agent Manager using local Ollama: approved, tested, run completed, created `hello.txt`, review reject rolled back the file.
+- Windows packaging: see `docs/RELEASE-CANDIDATE.md` for the 1.1.0 artifact verification.
+
+## 1.0.0 — release candidate (2026-12-25)
+
+### Added
+
+- Real mod project platform: scaffold, import, file editing, validation, build, install, enable/disable, uninstall with backup/restore, launch, publish, export, history/rollback.
+- Game adapters:
+  - `minecraft-resourcepack` — real Minecraft Java resource pack with `pack.mcmeta`, language overrides, generated PNG textures/icon, zip build, install into `.minecraft/resourcepacks`, backup/restore, launcher detection.
+  - `stardew-smapi` — real SMAPI C# mod project (`manifest.json`, `.csproj`, `ModEntry.cs`), `dotnet build` against SMAPI assemblies, install into `Mods/`, launch through SMAPI.
+  - `generic-overlay` — imports existing mod archives into a chosen game folder with per-file backup/restore.
+- AI provider configuration (OpenAI, Anthropic, Ollama, OpenAI-compatible) with masked API keys, provider test, model selection, and agent permissions.
+- Tool-using coding agent: project inspection, multi-file read/write/delete, shell build/test commands, validation/build tools, WebSocket progress, cancellation, run history, rollback snapshots.
+- Project workspace page (`/projects/:id`) with file tree, editor, agent panel, history, install/launch controls, export, publish, and delete.
+- Settings → AI & modding tab and per-game install/executable/mods/Steam path configuration.
+- Real game launch pipeline for published mod projects, including lobby real-game sessions; Arena preview remains clearly labeled for catalog mashups.
+- Named/token Cloudflare tunnel and custom-domain support (`MASHFORGE_TUNNEL_NAME`, `MASHFORGE_TUNNEL_TOKEN`, `MASHFORGE_CLOUDFLARED_ARGS`, `MASHFORGE_PUBLIC_URL`).
+- API rate limiting and per-IP WebSocket connection cap.
+- Human lobby membership and host restored after server restart; player connection state tracked.
+- Windows NSIS installer and portable build; `data/seed/**` included in the packaged app.
+- Documentation: `docs/MELTY-FEATURE-AUDIT.md`, `docs/RELEASE-CANDIDATE.md`, this changelog.
+
+### Fixed
+
+- Electron startup crash from a duplicate `host` declaration in `startBundledServer()`.
+- Manual game configuration now preserves `executablePath`, `modsDir`, and `steamAppId` through library merging.
+- Packaged app now includes the full 72-mashup catalog and 50-game seed instead of falling back to the tiny built-in seed.
+
+### Changed
+
+- PlayFlow distinguishes real game launches from the built-in Arena preview and reports blocked game integrations instead of silently falling back.
+- Create page now leads with real project creation while keeping external coding-agent instructions and drafts.
+- About page accurately describes real adapters, AI providers, and Arena preview boundaries.
+
+### Verification
+
+- `npx tsc --noEmit` — pass
+- `npm run test:server` — 19/19
+- `npm run test:arena` — 18/18
+- `npm run build` — pass
+- `npm run test:e2e` — 46/46
+- Public HTTPS online smoke — 7/7
+- Packaged app, NSIS installer, installed app, and uninstall/data preservation — verified

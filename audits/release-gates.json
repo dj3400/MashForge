@@ -1,0 +1,76 @@
+{
+  "schemaVersion": 1,
+  "auditVersion": "1.0.0",
+  "allowedReleaseStates": ["PASS", "CONDITIONAL", "BLOCKED", "FAILED"],
+  "audits": {
+    "AUDIT-1": {
+      "title": "Family Beta Readiness",
+      "mandatoryFrom": "1.4.0",
+      "requiresRealSecondDevice": true
+    },
+    "AUDIT-2": {
+      "title": "Mod Creation and Game Verification",
+      "mandatoryFrom": "1.4.0",
+      "requiresRealSecondDevice": false
+    },
+    "AUDIT-3": {
+      "title": "Universal Agent Interoperability",
+      "mandatoryFrom": "1.4.0",
+      "requiresRealSecondDevice": false
+    },
+    "AUDIT-4": {
+      "title": "Two-Device Collaboration and Hosting",
+      "mandatoryFrom": "1.5.0",
+      "requiresRealSecondDevice": true
+    },
+    "AUDIT-5": {
+      "title": "MeltyNet Multiplayer Capacity",
+      "mandatoryFrom": "1.5.0",
+      "requiresRealSecondDevice": true
+    },
+    "AUDIT-6": {
+      "title": "Knowledge Core Governance",
+      "mandatoryFrom": "1.5.0",
+      "requiresRealSecondDevice": false
+    },
+    "AUDIT-7": {
+      "title": "Knowledge Core Regression and Reliability",
+      "mandatoryFrom": "1.6.0",
+      "requiresRealSecondDevice": false
+    },
+    "AUDIT-8": {
+      "title": "Security, Recovery and Release Integrity",
+      "mandatoryFrom": "1.4.0",
+      "requiresRealSecondDevice": false
+    },
+    "AUDIT-9": {
+      "title": "Release Certification",
+      "mandatoryFrom": "1.4.0",
+      "requiresRealSecondDevice": false
+    }
+  },
+  "releases": {
+    "1.4.0": {
+      "mandatoryAudits": ["AUDIT-1", "AUDIT-2", "AUDIT-3", "AUDIT-8", "AUDIT-9"],
+      "familyBeta": false
+    },
+    "1.5.0": {
+      "mandatoryAudits": ["AUDIT-2", "AUDIT-4", "AUDIT-5", "AUDIT-6", "AUDIT-8", "AUDIT-9"],
+      "familyBeta": false
+    },
+    "1.6.0": {
+      "mandatoryAudits": ["AUDIT-6", "AUDIT-7", "AUDIT-8", "AUDIT-9"],
+      "familyBeta": false
+    },
+    "1.7.0": {
+      "mandatoryAudits": ["AUDIT-4", "AUDIT-5", "AUDIT-6", "AUDIT-7", "AUDIT-8", "AUDIT-9"],
+      "familyBeta": false
+    },
+    "1.8.0": {
+      "mandatoryAudits": ["AUDIT-1", "AUDIT-2", "AUDIT-3", "AUDIT-4", "AUDIT-5", "AUDIT-6", "AUDIT-7", "AUDIT-8", "AUDIT-9"],
+      "familyBeta": true,
+      "familyBetaRequires": ["AUDIT-1", "AUDIT-2", "AUDIT-3", "AUDIT-8", "AUDIT-9"],
+      "realSecondDeviceAudits": ["AUDIT-1"]
+    }
+  }
+}
