@@ -27,12 +27,9 @@ export function MashupCard({
   const draft = mashup.status === "draft";
 
   return (
-    <Link
-      to={`/m/${mashup.slug}`}
-      className={classNames("mashup-card", `variant-${variant}`, draft && "is-draft")}
-      aria-label={mashup.title}
-    >
-      <div className="mashup-art">
+    <div className={classNames("mashup-card", `variant-${variant}`, draft && "is-draft")}>
+      <Link to={`/m/${mashup.slug}`} className="mashup-card-main" aria-label={mashup.title}>
+        <div className="mashup-art">
         <img src={mashup.cover} alt="" loading="lazy" draggable={false} />
         <div className="mashup-art-shade" />
         <div className="mashup-badges">
@@ -77,24 +74,32 @@ export function MashupCard({
           <span className="dot">·</span>
           <span className="truncate">{mashup.games.map((g) => g.shortName || g.name).join(" + ")}</span>
         </div>
-        <div className="mashup-foot">
-          <span className="mashup-installs">
-            <Users size={12} /> {formatNumber(mashup.installs || 0)} plays
-          </span>
-          {mp && (
-            <span className="mashup-mp">
-              <RadioTower size={12} /> {mp.maxPlayers} players
+          <div className="mashup-foot">
+            <span className="mashup-installs">
+              <Users size={12} /> {formatNumber(mashup.installs || 0)} plays
             </span>
-          )}
-          {!mp && mashup.remixOf && (
-            <span className="mashup-mp">
-              <Sparkles size={12} /> Remix
-            </span>
-          )}
-          <span className="mashup-updated">{timeAgo(mashup.updatedAt || mashup.publishedAt)}</span>
+            {mp && (
+              <span className="mashup-mp">
+                <RadioTower size={12} /> {mp.maxPlayers} players
+              </span>
+            )}
+            {!mp && mashup.remixOf && (
+              <span className="mashup-mp">
+                <Sparkles size={12} /> Remix
+              </span>
+            )}
+            <span className="mashup-updated">{timeAgo(mashup.updatedAt || mashup.publishedAt)}</span>
+          </div>
         </div>
-      </div>
-    </Link>
+      </Link>
+      {showPlay && !draft && (
+        <div className="mashup-card-actions">
+          <button type="button" className="btn btn-primary mashup-quick-play" onClick={play}>
+            <Play size={14} fill="currentColor" /> Play now
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 

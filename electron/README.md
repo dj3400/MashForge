@@ -99,7 +99,7 @@ window.mashforge = {
   onMaximizeChange(cb: (maximized: boolean) => void): () => void; // returns unsubscribe
   openExternal(url: string): void;
   onDeepLink(cb: (path: string) => void): () => void;             // returns unsubscribe
-  appVersion: string;          // process.env.npm_package_version || "1.4.3"
+  appVersion: string;          // process.env.npm_package_version || "1.4.4"
 };
 ```
 
@@ -132,7 +132,7 @@ window.mashforge = {
 - Protocol: `protocols: [{ name: MashForge, schemes: [mashforge] }]` lets the NSIS installer register `mashforge://` on Windows.
 - Icon: `electron/icon.ico` (256×256) is checked in and wired to `win.icon`; `electron/icon.png` and `public/media/brand/icon.png` are used for the runtime window icon.
 - Code signing / notarization is not configured; unsigned builds will trigger Windows SmartScreen warnings.
-- `electron-builder` is installed and `npm run electron:build` has been executed for 1.4.3. Outputs: `release/MashForge-Setup-1.4.3.exe` (NSIS), `release/MashForge-Portable-1.4.3.exe`, and `release/1.4.3/win-unpacked/`. The 1.4.2 and earlier artifacts remain in `release/` as a recovery path; the frozen 1.4.2-rc and 1.4.1-rc assets were not rebuilt. The packaged app includes `data/seed/**` so the full 72-mashup catalog is available offline. The 1.4.3 unpacked and installer builds were tested with isolated `MASHFORGE_USER_DATA_DIR` for launch, title, preload `appVersion: "1.4.3"`, `/api/health` version `1.4.3`, onboarding → Discover, horizontal TopNav, blueprint-paper background, and clean install/uninstall with protocol cleanup; the 1.4.1 packaged/installer evidence remains in `audits/results/1.4.1/evidence/packaged/` and `audits/results/1.4.1/evidence/installer/`.
+- `electron-builder` is installed and `npm run electron:build` has been executed for 1.4.4. Outputs: `release/MashForge-Setup-1.4.4.exe` (NSIS), `release/MashForge-Portable-1.4.4.exe`, and `release/1.4.4/win-unpacked/`. The 1.4.3 and earlier artifacts remain in `release/` as a recovery path; the frozen 1.4.3-rc, 1.4.2-rc, and 1.4.1-rc assets were not rebuilt. The packaged app includes `data/seed/**` so the full 72-mashup catalog is available offline. The 1.4.4 unpacked and installer builds were tested with isolated `MASHFORGE_USER_DATA_DIR` for launch, title, preload `appVersion: "1.4.4"`, `/api/health` version `1.4.4`, onboarding → Discover, horizontal TopNav, Obsidian Ember dark background `rgb(8, 10, 15)`, Quick Play, and clean install/uninstall with protocol cleanup; the 1.4.1 packaged/installer evidence remains in `audits/results/1.4.1/evidence/packaged/` and `audits/results/1.4.1/evidence/installer/`.
 - Upload, external-agent, mod-management, catalog, orchestration, collaboration, Copy to Agent, verification, templates, metadata, and provider features are implemented in the bundled backend and renderer (HTTP/WebSocket), not as new Electron IPC channels. The preload API remains the minimal window/deep-link surface described above; `mashforge://` protocol registration and the single-instance lock are unchanged.
 
 ## Verification

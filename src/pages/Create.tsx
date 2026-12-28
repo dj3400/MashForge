@@ -224,6 +224,18 @@ export function Create() {
     [brief, remixSource],
   );
 
+  const surpriseMe = () => {
+    const pool = installedGames.length ? installedGames : games;
+    if (!pool.length) {
+      toast({ kind: "error", title: "No games yet", text: "Add a game first, then let MashForge pick for you." });
+      return;
+    }
+    const shuffled = [...pool].sort(() => Math.random() - 0.5);
+    const picked = shuffled.slice(0, Math.min(2, shuffled.length));
+    setSelected(picked.map((g) => g.slug));
+    openFlow(picked.length === 2 ? "mash" : "mod", picked);
+  };
+
   const loadInstructions = useCallback(async () => {
     if (!flowGames.length) return;
     setInstructionsLoading(true);
@@ -487,6 +499,9 @@ export function Create() {
           </p>
         </div>
         <div className="page-actions">
+          <button className="btn btn-primary" onClick={surpriseMe}>
+            <Wand2 size={16} /> Surprise me
+          </button>
           <button className="btn btn-secondary" onClick={() => navigate("/upload")}>
             <UploadCloud size={16} /> Upload files
           </button>

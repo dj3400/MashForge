@@ -258,8 +258,9 @@ export function Onboarding() {
               {busy ? "Setting things up…" : "Enter MashForge"}
               {!busy && <ArrowRight size={17} />}
             </button>
-            <button className="btn btn-ghost btn-wide" type="button" onClick={quickStart} disabled={busy}>
-              Quick start with a random profile
+            <button className="btn btn-secondary btn-lg btn-wide" type="button" onClick={quickStart} disabled={busy}>
+              {busy ? <span className="btn-spinner" /> : <Zap size={18} />}
+              One-click start with a random profile
             </button>
           </form>
           {existingProfiles.length > 0 && (

@@ -5,6 +5,7 @@ import {
   Compass,
   Gamepad2,
   LoaderCircle,
+  Play,
   Plus,
   RadioTower,
   RefreshCw,
@@ -155,6 +156,12 @@ export function Discover() {
 
   const liveLobbies = lobbies.slice(0, 2);
 
+  const quickPlay = () => {
+    const pool = items.filter((m) => m.status !== "draft");
+    const pick = pool.length ? pool[Math.floor(Math.random() * pool.length)] : featured[0];
+    if (pick) startPlay(pick);
+  };
+
   return (
     <div className="page discover-page fade-in">
       <div className="page-head">
@@ -170,13 +177,16 @@ export function Discover() {
           </p>
         </div>
         <div className="page-actions">
+          <button className="btn btn-primary" onClick={quickPlay}>
+            <Play size={16} fill="currentColor" /> Quick Play
+          </button>
           <button className="btn btn-secondary" onClick={() => navigate("/net")}>
             <RadioTower size={16} /> MashForge Net
             <span className="pill pill-green" style={{ height: 20, padding: "0 7px" }}>
               {lobbies.length} live
             </span>
           </button>
-          <button className="btn btn-primary" onClick={() => navigate("/create")}>
+          <button className="btn btn-secondary" onClick={() => navigate("/create")}>
             <Plus size={17} /> Create with AI
           </button>
         </div>

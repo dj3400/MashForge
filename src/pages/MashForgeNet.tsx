@@ -44,6 +44,7 @@ export function MashForgeNet() {
   const [mashups, setMashups] = useState<Mashup[]>([]);
   const [mashupsLoading, setMashupsLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [quickBusy, setQuickBusy] = useState(false);
 
   const loadMashups = useCallback(async () => {
     setMashupsLoading(true);
@@ -111,6 +112,34 @@ export function MashForgeNet() {
     window.setTimeout(() => setRefreshing(false), 500);
   };
 
+  const quickLobby = async () => {
+    if (quickBusy) return;
+    setQuickBusy(true);
+    try {
+      let pool = mashups;
+      if (!pool.length) {
+        const res = await apiClient.catalog({ multiplayer: true, sort: "popular", limit: 60 });
+        pool = (res.items || []).filter((m) => m.multiplayer);
+      }
+      if (!pool.length) throw new Error("No multiplayer mashups available yet");
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      const res = await apiClient.createLobby({
+        mashupSlug: pick.slug,
+        name: `${pick.title} · quick lobby`,
+        visibility: "public",
+        maxPlayers: Math.min(16, pick.multiplayer?.maxPlayers || 16),
+        region: "auto",
+        voiceEnabled: true,
+      });
+      await refreshLobbies();
+      navigate(`/net/lobby/${res.lobby.id}`);
+    } catch (err) {
+      toast({ kind: "error", title: "Could not open a quick lobby", text: err instanceof Error ? err.message : undefined });
+    } finally {
+      setQuickBusy(false);
+    }
+  };
+
   return (
     <div className="page net-page fade-in">
       <div className="page-head">
@@ -130,7 +159,10 @@ export function MashForgeNet() {
           <button className="btn btn-secondary" onClick={() => void refresh()}>
             <RefreshCw size={15} className={refreshing ? "spin" : ""} /> Refresh
           </button>
-          <button className="btn btn-primary" onClick={() => openCreate()}>
+          <button className="btn btn-primary" onClick={() => void quickLobby()} disabled={quickBusy}>
+            {quickBusy ? <span className="btn-spinner" /> : <Zap size={16} />} Quick lobby
+          </button>
+          <button className="btn btn-secondary" onClick={() => openCreate()}>
             <Plus size={17} /> Create a lobby
           </button>
         </div>

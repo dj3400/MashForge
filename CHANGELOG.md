@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.4.4 — sleek dark identity and one-click actions (2026-12-28)
+
+### Changed
+
+- Replaced the light blueprint-paper theme with the sleek dark **Obsidian Ember** identity: page `#080a0f`, panel `#11161f`, ember-orange `#ff7a1a`, cool slate text `#e6ebf2`, rounded 10–22px surfaces, soft depth shadows, glass titlebar/TopNav/Tools menu, and subtle ember/teal ambient glows.
+- Replaced the hexagon “M” brand mark with a distinct orange rounded-square anvil badge and cream spark; regenerated `public/media/brand/icon.png`, `public/favicon.png`, `public/favicon.ico`, `electron/icon.png`, and `electron/icon.ico`.
+- Added one-click actions: **Quick Play** in the TopNav and Discover header, always-visible **Play now** on mashup cards, **Surprise me** on Create, **Quick lobby** on MashForge Net, and a prominent **One-click start with a random profile** on onboarding.
+- Updated Settings → Appearance to “Obsidian Ember,” Settings → About to `v1.4.4`, `index.html` theme-color to `#080a0f`, and Electron window background to `#080a0f`.
+- App version bumped to **1.4.4** in `package.json`, `package-lock.json`, `server/fallbackSeed.ts`, Settings About, and Electron preload fallback.
+- Packaging: `MashForge-Setup-1.4.4.exe` (158,261,210 bytes, SHA-256 `04A7F89ADF5EB87BBCEF659B02E2689E5E3168AB230D2BDBD553518ABE1B35E1`) and `MashForge-Portable-1.4.4.exe` (145,591,215 bytes, SHA-256 `C1BB03F197CA82E918F8BE1E14F64B60C5081C1DB13FA7B25EBD942C54109C30`), unsigned. The frozen `v1.4.3-rc`, `v1.4.2-rc`, and `v1.4.1-rc` assets were not rebuilt or modified.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, `npm run test:server` (82/82), `npm run test:arena` (18/18), `npm run test:audits` (23/23), and `npm run test:e2e` (66/66) pass.
+- One-click Playwright check: onboarding one-click start → Discover; TopNav Quick Play, Discover Quick Play, and mashup card Play now open PlayFlow; Create Surprise me opens the AI flow; Net Quick lobby creates and opens a lobby; no page errors.
+- Packaged 1.4.4 smoke: `release/1.4.4/win-unpacked/MashForge.exe` launched with isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.4"`, onboarding → Discover, horizontal TopNav, no sidebar, page background `rgb(8, 10, 15)`, theme-color `#080a0f`, Quick Play opens PlayFlow, 24 visible card Play buttons; real MashForge data hash unchanged.
+- Installer 1.4.4 smoke: silent install to a temp folder exited 0, installed version `1.4.4`, registered `mashforge://`, launched with isolated user data, preload `appVersion: "1.4.4"` and health `1.4.4`; silent uninstall exited 0, removed the executable and protocol key, left Melty and real MashForge data unchanged.
+
 ## 1.4.3 — blueprint workshop identity (2026-12-28)
 
 ### Changed

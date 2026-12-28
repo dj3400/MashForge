@@ -2,9 +2,16 @@
 
 MashForge is a local-first desktop workspace for game mashups and mods: discover mashups, press **Play** once, keep everything in your **Library**, build new mods with your coding agent in **Create**, and play with friends through **MashForge Net** invite-link lobbies and voice chat — all inside one app.
 
-MashForge 1.4.3 gives the app its own blueprint-workshop identity: light drafting-paper surfaces, an ink titlebar, ink borders and hard offset shadows, index-card mashup cards, a horizontal top navigation with a Tools menu, a hexagon spark mark and two-tone wordmark, forge-orange accents, Bahnschrift/Cascadia Mono typography, and a blueprint grid. The 1.4.1 universal Agent Harness provider expansion remains intact: **Capy** (primary, official REST API), **DeepAI Code** (secondary, installed CLI), **FreeCode** (third, FreeCode Desktop automation), and **Freebuff** (fourth, interactive CLI) are **ACCEPTED** with real execution evidence; Capy acceptance used real device-mode execution with the free `particle/particle-1` model because the organization has no Capy credits or plan. The 1.4.0 network authentication, verification evidence, audit certification, and 1.3 agent-independent modding workspace remain intact.
+MashForge 1.4.4 gives the app a sleek dark **Obsidian Ember** identity: obsidian surfaces, ember-orange accents, a distinct anvil badge mark, rounded glass panels, a horizontal top navigation with a Tools menu, and one-click **Quick Play**, **Surprise me**, and **Quick lobby** actions. The 1.4.1 universal Agent Harness provider expansion remains intact: **Capy** (primary, official REST API), **DeepAI Code** (secondary, installed CLI), **FreeCode** (third, FreeCode Desktop automation), and **Freebuff** (fourth, interactive CLI) are **ACCEPTED** with real execution evidence; Capy acceptance used real device-mode execution with the free `particle/particle-1` model because the organization has no Capy credits or plan. The 1.4.0 network authentication, verification evidence, audit certification, and 1.3 agent-independent modding workspace remain intact.
 
 > Independent project for personal use. Catalog metadata and media are provided for personal use. Proprietary game-patching engines, bundled AI models, and third-party game files are not included.
+
+## What's new in 1.4.4
+
+- **Obsidian Ember dark theme** — obsidian page (`#080a0f`), slate panels (`#11161f`), ember-orange accents (`#ff7a1a`), cool light text, rounded 10–22px surfaces, soft depth shadows, glass titlebar/TopNav/Tools menu, and subtle ember/teal ambient glows replace the light blueprint paper look.
+- **Anvil brand mark** — an orange rounded-square anvil badge with a cream spark replaces the hexagon “M” mark; app, favicon, and Electron icons regenerated.
+- **One-click actions** — **Quick Play** in the TopNav and Discover header, always-visible **Play now** on mashup cards, **Surprise me** on Create, **Quick lobby** on MashForge Net, and a prominent **One-click start with a random profile** on onboarding.
+- **Packaging** — `MashForge-Setup-1.4.4.exe`, `MashForge-Portable-1.4.4.exe`, and `release/1.4.4/win-unpacked/MashForge.exe`; the frozen `v1.4.3-rc`, `v1.4.2-rc`, and `v1.4.1-rc` assets remain unchanged.
 
 ## What's new in 1.4.3
 
@@ -254,11 +261,11 @@ npm run electron:build
 
 Outputs go to `release/`:
 
-- `MashForge-Setup-1.4.3.exe` — NSIS installer (per-user, choose install directory, desktop + Start Menu shortcuts, `mashforge://` protocol registration at install; uninstall removes the protocol registration).
-- `MashForge-Portable-1.4.3.exe` — portable single-file build (does not register `mashforge://` because it runs from a temporary extraction directory; install the NSIS build to register the protocol).
-- `release/1.4.3/win-unpacked/` — unpacked app used for smoke tests.
+- `MashForge-Setup-1.4.4.exe` — NSIS installer (per-user, choose install directory, desktop + Start Menu shortcuts, `mashforge://` protocol registration at install; uninstall removes the protocol registration).
+- `MashForge-Portable-1.4.4.exe` — portable single-file build (does not register `mashforge://` because it runs from a temporary extraction directory; install the NSIS build to register the protocol).
+- `release/1.4.4/win-unpacked/` — unpacked app used for smoke tests.
 
-The 1.4.2 and earlier installers, portable builds, and unpacked app remain in `release/` as a recovery path; the frozen `v1.4.2-rc` and `v1.4.1-rc` release assets were not rebuilt.
+The 1.4.3 and earlier installers, portable builds, and unpacked app remain in `release/` as a recovery path; the frozen `v1.4.3-rc`, `v1.4.2-rc`, and `v1.4.1-rc` release assets were not rebuilt.
 
 The packaged app is named **MashForge** and uses its own `%APPDATA%\MashForge\data` directory, so it can sit alongside other apps without sharing data or its single-instance lock. The packaged app includes `data/seed/**` (72-mashup catalog + 56 games), `dist/**`, `dist-server/**`, and production dependencies including `adm-zip`. Uninstalling removes the app files and shortcuts but preserves `%APPDATA%\MashForge\data` so profiles, projects, installs, and settings survive upgrades and reinstalls.
 

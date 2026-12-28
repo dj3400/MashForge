@@ -10,6 +10,7 @@ import {
   Layers,
   LibraryBig,
   Package,
+  Play,
   RadioTower,
   Settings as SettingsIcon,
   Sparkles,
@@ -18,6 +19,8 @@ import {
   Wrench,
 } from "lucide-react";
 import { useApp } from "../state/AppContext";
+import { usePlayFlow } from "../state/PlayFlowContext";
+import { apiClient } from "../lib/api";
 import { classNames } from "../lib/format";
 
 const CORE_NAV = [
@@ -40,10 +43,27 @@ const TOOLS_NAV = [
 
 export function TopNav() {
   const navigate = useNavigate();
-  const { installs, lobbies, requests, dmUnread } = useApp();
+  const { startPlay } = usePlayFlow();
+  const { installs, lobbies, requests, dmUnread, toast } = useApp();
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [quickBusy, setQuickBusy] = useState(false);
   const toolsRef = useRef<HTMLDivElement>(null);
   const friendBadge = requests.length + Object.values(dmUnread).reduce((a, b) => a + b, 0);
+
+  const quickPlay = async () => {
+    if (quickBusy) return;
+    setQuickBusy(true);
+    try {
+      const res = await apiClient.catalog({ sort: "popular", limit: 60 });
+      const pool = (res.items || []).filter((m) => m.status !== "draft");
+      if (!pool.length) throw new Error("No playable mashups yet");
+      startPlay(pool[Math.floor(Math.random() * pool.length)]);
+    } catch (err) {
+      toast({ kind: "error", title: "Quick Play unavailable", text: err instanceof Error ? err.message : undefined });
+    } finally {
+      setQuickBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!toolsOpen) return;
@@ -128,6 +148,16 @@ export function TopNav() {
         </div>
       </div>
       <div className="topnav-right">
+        <button
+          type="button"
+          className="topnav-quick"
+          onClick={() => void quickPlay()}
+          disabled={quickBusy}
+          title="Play a random mashup instantly"
+        >
+          {quickBusy ? <span className="btn-spinner" /> : <Play size={15} fill="currentColor" />}
+          <span>Quick Play</span>
+        </button>
         <NavLink to="/settings" className={({ isActive }) => classNames("topnav-link topnav-settings", isActive && "active")}>
           <SettingsIcon />
           <span>Settings</span>

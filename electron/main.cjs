@@ -443,7 +443,7 @@ function createMainWindow(targetUrl) {
     height: 900,
     minWidth: 1120,
     minHeight: 720,
-    backgroundColor: "#f2ead8",
+    backgroundColor: "#080a0f",
     frame: false,
     show: false,
     title: APP_NAME,

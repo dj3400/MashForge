@@ -15,20 +15,15 @@ export function MashForgeMark({ size = 28, className = "" }: { size?: number; cl
       aria-hidden="true"
     >
       <defs>
-        <linearGradient id={gradientId} x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#FB923C" />
-          <stop offset="0.55" stopColor="#EA580C" />
-          <stop offset="1" stopColor="#9A3412" />
+        <linearGradient id={gradientId} x1="6" y1="4" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#FF9A4D" />
+          <stop offset="0.55" stopColor="#FF6B1A" />
+          <stop offset="1" stopColor="#C2410C" />
         </linearGradient>
       </defs>
-      <path
-        d="M32 3.5 57 17.75v28.5L32 60.5 7 46.25v-28.5L32 3.5Z"
-        fill={`url(#${gradientId})`}
-        stroke="#1d2430"
-        strokeWidth="2.5"
-      />
-      <path d="M18 45V21h6.2l7.8 13.4L39.8 21H46v24h-5.6V30.2L34.2 40h-4.4l-6.2-9.8V45H18Z" fill="#fff" />
-      <path d="M47.5 11.5 49.4 15.6 53.5 17.5 49.4 19.4 47.5 23.5 45.6 19.4 41.5 17.5 45.6 15.6 47.5 11.5Z" fill="#fffaf0" />
+      <rect x="3" y="3" width="58" height="58" rx="16" fill={`url(#${gradientId})`} stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
+      <path d="M4 22C4 19.8 5.8 18 8 18H52C53.1 18 54 18.9 54 20V23C54 24.1 53.1 25 52 25H42V34H48C50.2 34 52 35.8 52 38V40C52 42.2 50.2 44 48 44H16C13.8 44 12 42.2 12 40V38C12 35.8 13.8 34 16 34H22V25H8C5.8 25 4 23.2 4 22Z" fill="#1A120C" />
+      <path d="M49 10.5 50.7 14.3 54.5 16 50.7 17.7 49 21.5 47.3 17.7 43.5 16 47.3 14.3 49 10.5Z" fill="#FFF7ED" />
     </svg>
   );
 }
