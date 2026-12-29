@@ -2775,8 +2775,8 @@ export function createApiRouter(ctx: ApiContext): Router {
       res.json({ players: [] });
       return;
     }
-    const needle = q.toLowerCase();
-    const codeNeedle = q.replace(/^#/, "").replace(/[^a-z0-9]/gi, "").toUpperCase();
+    const needle = q.replace(/^@/, "").toLowerCase();
+    const codeNeedle = q.replace(/^[#@]/, "").replace(/[^a-z0-9]/gi, "").toUpperCase();
     const friendIds = new Set(friendListFor(profile.id).map((friend) => friend.profile.id));
     const pendingWith = new Set<string>();
     for (const request of store.db.requests) {

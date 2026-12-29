@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.9 — search by @handle (2026-12-28)
+
+### Fixed
+
+- Player search now strips a leading `@` from handle queries, so typing `@handle` in the Friends search field finds the same player as typing `handle`. Friend codes still ignore spaces, hyphens, and a leading `#`.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, and `npm run test:server` (82/82) pass, including a new assertion for `@handle` player search.
+- `npm run test:e2e` passes 66/66.
+- Packaged 1.4.9 smoke: `release/1.4.9/win-unpacked/MashForge.exe` launched with isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.4.9"`, catalog total 1 (`mashforge-test-lab`), 0 public lobbies; player search by friend code, display name, and `@handle`, the no-match message, clicking a password-protected profile, and boot auto sign-in all verified; real MashForge data hash unchanged.
+- Installer 1.4.9 smoke: silent install exited 0, installed version `1.4.9`, registered `mashforge://`, launched with preload `appVersion: "1.4.9"` and health `1.4.9`, catalog total 1, 0 public lobbies; silent uninstall exited 0, removed the executable and protocol key, and left the reference app and real MashForge data unchanged.
+- Packaging: `MashForge-Setup-1.4.9.exe` (159,688,713 bytes, SHA-256 `6B2FB800102A481EDEE33A88B40A586266E775C7B9F47EA0805DB3AE969E8D16`) and `MashForge-Portable-1.4.9.exe` (147,001,026 bytes, SHA-256 `AC3CF9FBE83F3026CFF99B8E8A086A0120FED85EB95810C49E3453867E210D2E`), unsigned. The frozen `v1.4.8-rc` and earlier assets were not rebuilt or modified.
+
 ## 1.4.8 — find players and local auto sign-in (2026-12-28)
 
 ### Added
