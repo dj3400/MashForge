@@ -59,7 +59,13 @@ export function Onboarding() {
     setBusy(true);
     setError(null);
     try {
-      await createProfile({ name: clean, handle: effectiveHandle || handleize(clean), avatarColor: color, avatarEmoji: emoji, password: password.trim() || undefined });
+      await createProfile({
+        name: clean,
+        handle: handleTouched && handle.trim() ? handle.trim() : undefined,
+        avatarColor: color,
+        avatarEmoji: emoji,
+        password: password.trim() || undefined,
+      });
       navigate(from, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not create your profile.");

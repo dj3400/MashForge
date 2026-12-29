@@ -68,7 +68,8 @@ export function handleize(name: string): string {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "")
     .slice(0, 16);
-  return base || "player";
+  if (!base) return "player";
+  return base.length < 3 ? `${base}play` : base;
 }
 
 export function avatarGradient(color: string): string {
