@@ -35,7 +35,7 @@ const discoveryUrl = (
   process.env.MASHFORGE_DISCOVERY_URL ||
   "https://raw.githubusercontent.com/dj3400/MashForge/main/public-server.json"
 ).trim();
-const DEFAULT_SHARED_SERVER_URL = "https://reward-carb-geometry-engagement.trycloudflare.com";
+const DEFAULT_SHARED_SERVER_URL = "https://myspace-direct-proposal-mpeg.trycloudflare.com";
 const DEFAULT_LOCAL_SHARED_URL = "http://127.0.0.1:8787";
 const DISCOVERY_TIMEOUT_MS = 4000;
 const LOCAL_PROBE_TIMEOUT_MS = 1500;
@@ -281,7 +281,7 @@ function senderWindow(event) {
 function registerIpc() {
   ipcMain.on("app:config", (event) => {
     event.returnValue = {
-      appVersion: app.getVersion() || process.env.npm_package_version || "1.5.3",
+      appVersion: app.getVersion() || process.env.npm_package_version || "1.5.4",
       isRemoteServer: isRemoteMode,
     };
   });

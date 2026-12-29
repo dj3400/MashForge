@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.5.4 — live shared server sync and onboarding handle fix (2026-12-29)
+
+### Fixed
+
+- **Remote onboarding & live server sync.** Updated the live shared server to serve the current UI and backend (no longer serving the older `1.5.2` onboarding page that hid the network password field) and updated the built-in `DEFAULT_SHARED_SERVER_URL` to `https://myspace-direct-proposal-mpeg.trycloudflare.com`.
+- **Short & duplicate handle fix.** Updated `handleize` to pad short names to at least 3 characters and let the server generate unique handles when the user doesn't customize the handle field, preventing `INVALID_HANDLE` and `HANDLE_TAKEN` failures on signup.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, `npm run test:server` (82/82), `npm run test:arena` (18/18), and `npm run test:audits` (23/23) pass.
+- Packaged 1.5.4 local smoke: `release/win-unpacked/MashForge.exe` launched with `MASHFORGE_LOCAL_ONLY=1` and isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, health `{ ok: true, version: "1.5.4" }`.
+- Packaged 1.5.4 auto-discovery smoke: automatically discovered `http://127.0.0.1:8787/onboarding` with title `MashForge | Mashups and Mods`.
+- Live shared server verified on both `http://127.0.0.1:8787` and `https://myspace-direct-proposal-mpeg.trycloudflare.com` with `version: "1.5.4"` and both existing profiles (`Dj3400` and `Player 279`) intact.
+- Packaging: `MashForge-Setup-1.5.4.exe` (146,721,456 bytes, SHA-256 `B303BB40C32082F44444057B29159319B19F5E15F4F70CED1ECD4DD413619186`), `MashForge-Portable-1.5.4.exe` (134,026,611 bytes, SHA-256 `7B43478AE5937C8910BBBEFB9FE5A428546550A8943AB80D8ED2469A02501F59`), and `release/win-unpacked/MashForge.exe` (250,926,080 bytes, SHA-256 `51AC849011FC29CD769E711FAC4DBB399127EF1801C7433EA740634182A17AD9`), unsigned.
+
 ## 1.5.3 — reliability, security, and two-player polish (2026-12-29)
 
 ### Fixed
