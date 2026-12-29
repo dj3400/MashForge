@@ -11,6 +11,8 @@ const localUrl = `http://127.0.0.1:${port}`;
 const cloudflared = process.env.CLOUDFLARED_BIN || path.join(os.homedir(), ".mashforge", "bin", "cloudflared.exe");
 const discoveryFile = path.join(repoRoot, "public-server.json");
 const serverEntry = path.join(repoRoot, "dist-server", "server.mjs");
+const dbFile = path.join(dataDir, "mashforge-db.json");
+const backupDir = path.join(dataDir, "backups");
 
 let tunnelProc = null;
 let serverProc = null;
@@ -116,6 +118,22 @@ function publishDiscovery(url) {
   log("Discovery published:", add.status, commit.status, push.status, (push.stderr || "").trim().slice(-200));
 }
 
+function backupDatabase() {
+  try {
+    if (!fs.existsSync(dbFile)) return;
+    fs.mkdirSync(backupDir, { recursive: true });
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    const target = path.join(backupDir, `mashforge-db-${stamp}.json`);
+    fs.copyFileSync(dbFile, target);
+    const backups = fs.readdirSync(backupDir).filter((name) => name.startsWith("mashforge-db-") && name.endsWith(".json")).sort();
+    for (const old of backups.slice(0, Math.max(0, backups.length - 30))) {
+      try { fs.rmSync(path.join(backupDir, old), { force: true }); } catch {}
+    }
+  } catch (err) {
+    log("Backup error:", err && err.message ? err.message : String(err));
+  }
+}
+
 async function ensureHost() {
   if (busy || stopping) return;
   busy = true;
@@ -143,5 +161,7 @@ process.on("SIGINT", () => { stopping = true; killTree(serverProc); killTree(tun
 process.on("SIGTERM", () => { stopping = true; killTree(serverProc); killTree(tunnelProc); process.exit(0); });
 
 log("Starting MashForge shared host", { repoRoot, dataDir, port, cloudflared });
+backupDatabase();
 await ensureHost();
 setInterval(() => { void ensureHost(); }, 5000);
+setInterval(() => { backupDatabase(); }, 60000);

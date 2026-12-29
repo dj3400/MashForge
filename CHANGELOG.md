@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.5.2 — always save to the shared server (2026-12-29)
+
+### Fixed
+
+- The packaged app no longer falls back to a local-only backend when shared-server discovery fails. It uses the discovered shared server, then the built-in shared server URL, and only uses the bundled local backend when `MASHFORGE_LOCAL_ONLY=1` or in dev mode. Profiles and data are saved on the shared server.
+- The shared host now copies `mashforge-db.json` into `backups/` every minute and keeps the latest 30 copies, so a server reset cannot silently wipe profiles.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, and `npm run test:server` (82/82) pass.
+- `npm run test:e2e` passes 66/66.
+- Packaged 1.5.2 local smoke: `release/1.5.2/win-unpacked/MashForge.exe` launched with `MASHFORGE_LOCAL_ONLY=1` and isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.5.2"`, catalog total 1 (`mashforge-test-lab`), 0 public lobbies; player search by friend code, display name, and `@handle`, the no-match message, clicking a password-protected profile, and boot auto sign-in all verified; real MashForge data hash unchanged.
+- Discovery smoke (host): packaged 1.5.2 launched without `MASHFORGE_SERVER_URL` and loaded the local shared server `http://127.0.0.1:8787` automatically, showed the existing `Dj3400` profile as a one-click button, and auto-signed in to it.
+- Discovery smoke (remote): packaged 1.5.2 with an unreachable `localUrl` loaded the public shared server automatically, showed existing profiles as non-clickable text, and did not offer the local-only profile switcher.
+- Discovery fallback smoke: packaged 1.5.2 with an unreachable discovery URL still loaded the built-in shared server URL instead of starting a local backend.
+- Persistence smoke: a profile created on the public shared server remained after the server process restarted, and the database backup file was present.
+- Installer 1.5.2 smoke: silent install exited 0, installed version `1.5.2`, registered `mashforge://`, launched with preload `appVersion: "1.5.2"` and health `1.5.2`, catalog total 1, 0 public lobbies; silent uninstall exited 0, removed the executable and protocol key, and left the reference app and real MashForge data unchanged.
+- Packaging: `MashForge-Setup-1.5.2.exe` (159,688,903 bytes, SHA-256 `1122BF8DFB7BBDCA03AE9B65B2038AF7F847B410D1A1D31D348D13D24C7E9A0B`) and `MashForge-Portable-1.5.2.exe` (147,002,376 bytes, SHA-256 `B5B9C928893D01717E170ECB7ABEB2214858D9D7674FB524279C1A83551E8933`), unsigned. The frozen `v1.5.1-rc` and earlier assets were not rebuilt or modified.
+
 ## 1.5.1 — remote onboarding cleanup (2026-12-29)
 
 ### Fixed

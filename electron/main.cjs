@@ -35,6 +35,7 @@ const discoveryUrl = (
   process.env.MASHFORGE_DISCOVERY_URL ||
   "https://raw.githubusercontent.com/dj3400/MashForge/main/public-server.json"
 ).trim();
+const DEFAULT_SHARED_SERVER_URL = "https://reward-carb-geometry-engagement.trycloudflare.com";
 const DISCOVERY_TIMEOUT_MS = 4000;
 const LOCAL_PROBE_TIMEOUT_MS = 1500;
 
@@ -608,7 +609,8 @@ async function discoverRemoteServer() {
   } catch (err) {
     log("Shared server discovery unavailable:", err && err.message ? err.message : String(err));
   }
-  return null;
+  log("Using built-in shared server URL:", DEFAULT_SHARED_SERVER_URL);
+  return DEFAULT_SHARED_SERVER_URL;
 }
 
 async function onReady() {

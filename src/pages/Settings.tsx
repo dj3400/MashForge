@@ -1674,7 +1674,7 @@ export function Settings() {
                   <MashForgeMark size={54} />
                   <div>
                     <div className="about-title">MashForge</div>
-                    <div className="muted">Mashups and Mods · v1.5.1</div>
+                    <div className="muted">Mashups and Mods · v1.5.2</div>
                   </div>
                 </div>
                 <p className="about-copy">
