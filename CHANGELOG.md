@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.3 — reliability, security, and two-player polish (2026-12-29)
+
+### Fixed
+
+- **Electron startup & recovery.** Added synchronous `app:config` IPC so `window.mashforge.isRemoteServer` always reflects the active server mode (including after retries or fallback), `deeplink:ready` handshake so invite deep links are delivered reliably, remote `/api/health` probing before opening the window, and an unreachable-server dialog offering Retry, Start offline (local only), or Quit.
+- **Auth, origin & session hardening.** Required authenticated WebSocket connections, enforced origin checks on HTTP/WS upgrades, disconnected revoked sessions' sockets, kept `isLocalRequest` strict across forwarded/cross-site headers, and enforced `LOCAL_ONLY` on host-only library scan and local-path import routes.
+- **Multiplayer, lobbies & voice.** Hardened lobby launch checks (`NOT_IN_LOBBY`, `LOBBY_MASHUP_MISMATCH`, `NOT_HOST`), improved WebSocket heartbeat/reconnect handling, added ICE restart and output-device (`setSinkId`) support in voice chat, and cleaned up friend/DM/lobby state on sign-out.
+- **Store & host resilience.** Added `.bak` snapshot recovery with Windows rename retries in `store.ts`, graceful shutdown and health-probe/auto-restart monitoring in `scripts/online-host.mjs`, and hash-deduplicated database backups.
+- **UI polish.** Added a top-level React error boundary, separate sign-in error display and password validation on remote onboarding, custom window controls on onboarding, and fixed Settings microphone test cleanup and local profile switcher filtering.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, `npm run test:server` (82/82), `npm run test:arena` (18/18), and `npm run test:audits` (23/23) pass.
+- `npm run test:e2e` passes 66/66 with 0 page errors.
+- Packaged 1.5.3 local smoke: `release/win-unpacked/MashForge.exe` launched with `MASHFORGE_LOCAL_ONLY=1` and isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, health `{ ok: true, version: "1.5.3" }`, catalog total 1, 0 public lobbies.
+- Packaged 1.5.3 remote smoke: launched against the live shared server tunnel (`https://reward-carb-geometry-engagement.trycloudflare.com/onboarding`), title `MashForge | Mashups and Mods`, running cleanly.
+- Packaging: `MashForge-Setup-1.5.3.exe` (146,720,949 bytes, SHA-256 `195D17FE0E4FF453868D3456D2B8449EAF3C2F706ADDDCE16207F342D51AFD0C`), `MashForge-Portable-1.5.3.exe` (134,028,552 bytes, SHA-256 `0E27FD5F2E96BCA426FDBCA7512AC2C008C0BFD06EA631E4C393BAF8E8D25354`), and `release/win-unpacked/MashForge.exe` (250,926,080 bytes, SHA-256 `73FD8F7D6C4C6C4D9E618D74749DFF746D03BD2C68E7E732919BBE9085FF33BB`), unsigned.
+
 ## 1.5.2 — always save to the shared server (2026-12-29)
 
 ### Fixed

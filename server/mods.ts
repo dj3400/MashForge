@@ -813,8 +813,10 @@ export class ModManager {
           ? other.files.map((file) => path.join(other.targetDir, file.target))
           : [other.targetDir];
       for (const target of planned) {
+        const normTarget = process.platform === "win32" ? target.toLowerCase() : target;
         for (const otherTarget of otherTargets) {
-          if (target === otherTarget || target.startsWith(otherTarget + path.sep) || otherTarget.startsWith(target + path.sep)) {
+          const normOther = process.platform === "win32" ? otherTarget.toLowerCase() : otherTarget;
+          if (normTarget === normOther || normTarget.startsWith(normOther + path.sep) || normOther.startsWith(normTarget + path.sep)) {
             conflicts.push({
               path: target,
               withProjectId: other.projectId,
@@ -898,7 +900,9 @@ export class ModManager {
     }
     const existing = this.store.findModInstall(profile.id, project.id);
     if (existing) {
-      await adapter.uninstall(this.context(profile, project, game), existing);
+      if (existing.status !== "failed" && existing.targetDir) {
+        await adapter.uninstall(this.context(profile, project, game), existing);
+      }
       existing.status = "restored";
       existing.updatedAt = nowIso();
     }
@@ -961,7 +965,7 @@ export class ModManager {
     const game = await this.gameFor(profile, project.gameSlug);
     const adapter = getAdapterForProject(project);
     const install = this.store.findModInstall(profile.id, projectId);
-    if (!install) fail(404, "NOT_INSTALLED", "This mod is not installed");
+    if (!install || install.status === "failed") fail(404, "NOT_INSTALLED", "This mod is not installed");
     await adapter.uninstall(this.context(profile, project, game), install);
     const others = this.store.getModInstalls(profile.id).filter((item) => item.id !== install.id && item.gameSlug === project.gameSlug && item.status !== "restored");
     const activeHashes = new Map<string, Set<string>>();
@@ -1001,7 +1005,7 @@ export class ModManager {
     const game = await this.gameFor(profile, project.gameSlug);
     const adapter = getAdapterForProject(project);
     const install = this.store.findModInstall(profile.id, projectId);
-    if (!install) fail(404, "NOT_INSTALLED", "This mod is not installed");
+    if (!install || install.status === "failed") fail(404, "NOT_INSTALLED", "This mod is not installed");
     if (enabled) await adapter.enable(this.context(profile, project, game), install);
     else await adapter.disable(this.context(profile, project, game), install);
     install.status = enabled ? "installed" : "disabled";
@@ -1116,6 +1120,11 @@ export class ModManager {
     }
     if (project.publishedMashupSlug) {
       this.store.removeLocalMashup(project.publishedMashupSlug);
+    }
+    const collabSession = this.store.findCollabSessionByProject(projectId);
+    if (collabSession) {
+      this.store.db.collabSessions = this.store.db.collabSessions.filter((s) => s.id !== collabSession.id);
+      this.store.db.collabProposals = this.store.db.collabProposals.filter((p) => p.sessionId !== collabSession.id);
     }
     await removeDir(project.dir);
     this.store.removeModProject(profile.id, projectId);

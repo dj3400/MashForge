@@ -293,11 +293,11 @@ export const witcher3Adapter: GameAdapter = {
     const targetDir = path.join(modsDir, folderName);
     const backupDir = path.join(ctx.dataDir, "mod-backups", ctx.profile.id, installId, ctx.project.slug);
     const settings = resolveSettingsFile(ctx.game);
-    if (settings && (await pathExists(settings))) {
-      await fsp.mkdir(backupDir, { recursive: true });
-      await fsp.copyFile(settings, path.join(backupDir, "mods.settings"));
-    }
+    const existingSettingsText = settings && (await pathExists(settings)) ? await readTextSafe(settings) : null;
     const { files } = await installDirectory(packageDir, targetDir, backupDir, "Mods");
+    if (existingSettingsText !== null) {
+      await writeFileEnsured(path.join(backupDir, "mods.settings"), existingSettingsText);
+    }
     if (settings) await updateSettings(settings, [{ name: folderName, enabled: true, priority: 100 }]);
     return {
       ok: true,
@@ -332,13 +332,25 @@ export const witcher3Adapter: GameAdapter = {
 
   async enable(ctx: AdapterContext, install: ModInstallRecord): Promise<void> {
     const settings = resolveSettingsFile(ctx.game);
-    if (settings) await updateSettings(settings, [{ name: path.basename(install.targetDir), enabled: true, priority: install.loadOrder ?? 100 }]);
+    if (settings) {
+      const folderName = path.basename(install.targetDir);
+      const parsed = parseIniSections((await readTextSafe(settings)) || "");
+      const existingPriority = Number.parseInt(parsed.sections.get(folderName)?.Priority || "", 10);
+      const priority = Number.isFinite(existingPriority) ? existingPriority : install.loadOrder ?? 100;
+      await updateSettings(settings, [{ name: folderName, enabled: true, priority }]);
+    }
     for (const file of install.files) file.enabled = true;
   },
 
   async disable(ctx: AdapterContext, install: ModInstallRecord): Promise<void> {
     const settings = resolveSettingsFile(ctx.game);
-    if (settings) await updateSettings(settings, [{ name: path.basename(install.targetDir), enabled: false, priority: install.loadOrder ?? 100 }]);
+    if (settings) {
+      const folderName = path.basename(install.targetDir);
+      const parsed = parseIniSections((await readTextSafe(settings)) || "");
+      const existingPriority = Number.parseInt(parsed.sections.get(folderName)?.Priority || "", 10);
+      const priority = Number.isFinite(existingPriority) ? existingPriority : install.loadOrder ?? 100;
+      await updateSettings(settings, [{ name: folderName, enabled: false, priority }]);
+    }
     for (const file of install.files) file.enabled = false;
   },
 

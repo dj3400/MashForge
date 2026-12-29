@@ -249,7 +249,7 @@ export function ArenaView({
       const base = `${input.up ? 1 : 0}${input.down ? 1 : 0}${input.left ? 1 : 0}${input.right ? 1 : 0}`;
       const key = `${base}${input.dash ? 1 : 0}`;
       if (!force && key === lastSentRef.current) return;
-      lastSentRef.current = base;
+      lastSentRef.current = key;
       dashQueuedRef.current = false;
       inputRef.current = input;
       rendererRef.current?.setInput(input);

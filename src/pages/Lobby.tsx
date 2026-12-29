@@ -54,7 +54,6 @@ export function Lobby() {
   const [copied, setCopied] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [invited, setInvited] = useState<Record<string, boolean>>({});
-  const [now, setNow] = useState(Date.now());
   const chatEndRef = useRef<HTMLDivElement>(null);
   const navigatedRef = useRef(false);
   const lobbyRef = useRef<LobbyType | null>(null);
@@ -146,10 +145,23 @@ export function Lobby() {
   }, [applyLobby, id, profile]);
 
   useEffect(() => {
+    if (wsStatus === "open" && id && lobbyRef.current?.id === id) {
+      socket.send({ type: "lobby:subscribe", lobbyId: id });
+    }
+  }, [id, wsStatus]);
+
+  useEffect(() => {
     const offs: Array<() => void> = [];
     offs.push(
       socket.on<{ lobby: LobbyType }>("lobby:update", ({ lobby: next }) => {
-        if (next.id === id) applyLobby(next);
+        if (next.id !== id) return;
+        if (profile && !next.players.some((p) => p.id === profile.id)) {
+          if (voice.joinedLobbyId === id) voice.leave();
+          setActiveLobby(null);
+          navigate("/net");
+          return;
+        }
+        applyLobby(next);
       }),
     );
     offs.push(
@@ -176,22 +188,17 @@ export function Lobby() {
       }),
     );
     offs.push(
-      socket.on<{ lobbyId: string; reason: string }>("lobby:closed", ({ lobbyId, reason }) => {
+      socket.on<{ lobbyId: string; reason: string }>("lobby:closed", ({ lobbyId }) => {
         if (lobbyId !== id) return;
+        if (voice.joinedLobbyId === id) voice.leave();
         setActiveLobby(null);
-        toast({ kind: "warn", title: "Lobby closed", text: reason || "The host ended the lobby." });
         navigate("/net");
       }),
     );
     return () => {
       for (const off of offs) off();
     };
-  }, [applyLobby, goPlay, id, launchRealGame, navigate, setActiveLobby, toast]);
-
-  useEffect(() => {
-    const t = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, []);
+  }, [applyLobby, goPlay, id, launchRealGame, navigate, profile, setActiveLobby, voice]);
 
   useEffect(() => {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });

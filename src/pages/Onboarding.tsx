@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Check, Gamepad2, RadioTower, ShieldCheck, Sparkles, Users, Zap } from "lucide-react";
+import { ArrowRight, Check, Gamepad2, Minus, RadioTower, ShieldCheck, Sparkles, Square, Users, X, Zap } from "lucide-react";
 import { useApp } from "../state/AppContext";
 import { Avatar, MashForgeMark, MashForgeWordmark } from "../components/Brand";
 import { AVATAR_COLORS, AVATAR_EMOJIS, LAUNCH_FEATURES } from "../lib/constants";
@@ -20,6 +20,7 @@ export function Onboarding() {
   const [emoji, setEmoji] = useState(AVATAR_EMOJIS[0]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [signInError, setSignInError] = useState<string | null>(null);
   const [showSignIn, setShowSignIn] = useState(false);
   const from = (location.state as { from?: string } | null)?.from || "/discover";
 
@@ -29,7 +30,8 @@ export function Onboarding() {
     [color, emoji, name],
   );
   const existingProfiles = useMemo(() => profiles.filter((p) => !p.id.startsWith("bot-")), [profiles]);
-  const isRemoteServer = !window.mashforge || window.mashforge.isRemoteServer;
+  const isLoopbackHost = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(window.location.hostname);
+  const isRemoteServer = window.mashforge ? window.mashforge.isRemoteServer : !isLoopbackHost;
 
   if (booting) {
     return (
@@ -50,6 +52,10 @@ export function Onboarding() {
       setError("Give your profile a name with at least 2 characters.");
       return;
     }
+    if (isRemoteServer && password.trim().length < 8) {
+      setError("Choose a password of at least 8 characters to create a profile on this shared server.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -65,16 +71,16 @@ export function Onboarding() {
   const signIn = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!loginHandle.trim() || !loginPassword) {
-      setError("Enter your handle and network password.");
+      setSignInError("Enter your handle and network password.");
       return;
     }
     setBusy(true);
-    setError(null);
+    setSignInError(null);
     try {
       await login({ handle: loginHandle.trim().replace(/^@+/, ""), password: loginPassword, deviceName: "MashForge" });
       navigate(from, { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not sign in.");
+      setSignInError(err instanceof Error ? err.message : "Could not sign in.");
     } finally {
       setBusy(false);
     }
@@ -106,14 +112,29 @@ export function Onboarding() {
         <div className="onboarding-glow g2" />
         <div className="onboarding-grid" />
       </div>
-      <div className="onboarding-top">
+      <div className="onboarding-top" style={window.mashforge?.isElectron ? ({ WebkitAppRegion: "drag" } as React.CSSProperties) : undefined}>
         <div className="onboarding-brand">
           <MashForgeMark size={34} />
           <MashForgeWordmark height={26} />
         </div>
-        <span className="pill pill-glass">
-          <span className="live-dot" /> Ready to play
-        </span>
+        <div className="row" style={{ gap: 8, ...(window.mashforge?.isElectron ? ({ WebkitAppRegion: "no-drag" } as React.CSSProperties) : {}) }}>
+          <span className="pill pill-glass">
+            <span className="live-dot" /> Ready to play
+          </span>
+          {window.mashforge?.isElectron && (
+            <div className="window-controls">
+              <button type="button" className="win-btn" onClick={() => window.mashforge?.minimize()} aria-label="Minimize">
+                <Minus size={14} />
+              </button>
+              <button type="button" className="win-btn" onClick={() => window.mashforge?.maximize()} aria-label="Maximize">
+                <Square size={12} />
+              </button>
+              <button type="button" className="win-btn win-close" onClick={() => window.mashforge?.close()} aria-label="Close">
+                <X size={14} />
+              </button>
+            </div>
+          )}
+        </div>
       </div>
       <div className="onboarding-main">
         <section className="onboarding-hero">
@@ -180,8 +201,26 @@ export function Onboarding() {
                 autoFocus
               />
             </div>
+            {isRemoteServer && (
+              <div className="field">
+                <label className="label" htmlFor="ob-password-main">
+                  Network password
+                </label>
+                <input
+                  id="ob-password-main"
+                  className="input"
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="At least 8 characters to sign back in later"
+                  autoComplete="new-password"
+                  maxLength={256}
+                />
+                <div className="hint">Required on the shared server so only you can sign in to your profile.</div>
+              </div>
+            )}
             <details className="onboarding-more">
-              <summary>Customize handle, password, and avatar</summary>
+              <summary>{isRemoteServer ? "Customize handle and avatar" : "Customize handle, password, and avatar"}</summary>
               <div className="onboarding-more-body">
                 <div className="field">
                   <label className="label" htmlFor="ob-handle">
@@ -203,22 +242,24 @@ export function Onboarding() {
                     />
                   </div>
                 </div>
-                <div className="field">
-                  <label className="label" htmlFor="ob-password">
-                    Network password (optional)
-                  </label>
-                  <input
-                    id="ob-password"
-                    className="input"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="At least 8 characters to sign in from another PC"
-                    autoComplete="new-password"
-                    maxLength={256}
-                  />
-                  <div className="hint">Only needed if you want to sign in from another PC. You can set it later in Settings.</div>
-                </div>
+                {!isRemoteServer && (
+                  <div className="field">
+                    <label className="label" htmlFor="ob-password">
+                      Network password (optional)
+                    </label>
+                    <input
+                      id="ob-password"
+                      className="input"
+                      type="password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="At least 8 characters to sign in from another PC"
+                      autoComplete="new-password"
+                      maxLength={256}
+                    />
+                    <div className="hint">Only needed if you want to sign in from another PC. You can set it later in Settings.</div>
+                  </div>
+                )}
                 <div className="field">
                   <span className="label">Avatar</span>
                   <div className="avatar-picker-row">
@@ -259,10 +300,12 @@ export function Onboarding() {
               {busy ? "Setting things up…" : "Enter MashForge"}
               {!busy && <ArrowRight size={17} />}
             </button>
-            <button className="btn btn-secondary btn-lg btn-wide" type="button" onClick={quickStart} disabled={busy}>
-              {busy ? <span className="btn-spinner" /> : <Zap size={18} />}
-              One-click start with a random profile
-            </button>
+            {!isRemoteServer && (
+              <button className="btn btn-secondary btn-lg btn-wide" type="button" onClick={quickStart} disabled={busy}>
+                {busy ? <span className="btn-spinner" /> : <Zap size={18} />}
+                One-click start with a random profile
+              </button>
+            )}
           </form>
           {existingProfiles.length > 0 && (
             <div className="onboarding-existing">
@@ -336,6 +379,7 @@ export function Onboarding() {
                     maxLength={256}
                   />
                 </div>
+                {signInError && <div className="form-error">{signInError}</div>}
                 <button className="btn btn-secondary btn-wide" type="submit" disabled={busy}>
                   {busy ? <span className="btn-spinner" /> : <ShieldCheck size={16} />} Sign in
                 </button>

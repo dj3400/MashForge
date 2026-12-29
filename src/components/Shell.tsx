@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { TitleBar } from "./TitleBar";
 import { TopNav } from "./TopNav";
 import { SearchPalette } from "./SearchPalette";
@@ -7,7 +7,6 @@ import { Toasts } from "./Toasts";
 
 export function Shell() {
   const [searchOpen, setSearchOpen] = useState(false);
-  const navigate = useNavigate();
   const location = useLocation();
   const immersive = location.pathname.startsWith("/play/");
 
@@ -21,13 +20,6 @@ export function Shell() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
-
-  useEffect(() => {
-    const off = window.mashforge?.onDeepLink?.((path) => {
-      if (path && path.startsWith("/")) navigate(path);
-    });
-    return () => off?.();
-  }, [navigate]);
 
   return (
     <div className="app-frame">

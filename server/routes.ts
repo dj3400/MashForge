@@ -372,6 +372,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     requireProfile,
     wrap((req, res) => {
       auth.revokeSession(req.profile!.id, req.authSession!.id);
+      hub.disconnectSession(req.authSession!.id);
       res.json({ ok: true });
     }),
   );
@@ -392,6 +393,7 @@ export function createApiRouter(ctx: ApiContext): Router {
       const newPassword = requireString(body.newPassword, "newPassword", { min: 8, max: 256, trim: false });
       const currentPassword = typeof body.currentPassword === "string" ? body.currentPassword : undefined;
       auth.setPassword(req.profile!.id, newPassword, currentPassword, req.authSession!.id);
+      hub.disconnectProfileSessions(req.profile!.id, req.authSession!.id);
       res.json({ ok: true, hasPassword: true });
     }),
   );
@@ -404,14 +406,17 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/auth/sessions/:id",
     requireProfile,
     wrap((req, res) => {
-      const ok = auth.revokeSession(req.profile!.id, String(req.params.id ?? ""));
+      const sessionId = String(req.params.id ?? "");
+      const ok = auth.revokeSession(req.profile!.id, sessionId);
       if (!ok) fail(404, "SESSION_NOT_FOUND", "Session not found");
+      hub.disconnectSession(sessionId);
       res.json({ ok: true });
     }),
   );
 
   router.post("/auth/sessions/revoke-others", requireProfile, (req, res) => {
     const revoked = auth.revokeOtherSessions(req.profile!.id, req.authSession!.id);
+    hub.disconnectProfileSessions(req.profile!.id, req.authSession!.id);
     res.json({ ok: true, revoked });
   });
 
@@ -555,6 +560,12 @@ export function createApiRouter(ctx: ApiContext): Router {
         patch.bio = body.bio.trim().slice(0, 200);
       }
       const updated = store.updateProfile(profile.id, patch);
+      if (updated) {
+        lobbies.syncProfile(updated);
+        for (const friendId of store.getFriendIds(profile.id)) {
+          emitFriendUpdate(friendId);
+        }
+      }
       res.json({ profile: updated });
     }),
   );
@@ -805,6 +816,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/library/scan",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Scanning local games is only available on the host PC");
       const profile = req.profile!;
       const lib = store.getLibrary(profile.id);
       lib.removed = [];
@@ -819,6 +831,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/library/steam/scan",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Scanning Steam libraries is only available on the host PC");
       const profile = req.profile!;
       const scanned = await scanLibrary(store, profile, ctx.scanRoots);
       res.json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
@@ -829,6 +842,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/library/steam/libraries",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Managing local Steam libraries is only available on the host PC");
       const profile = req.profile!;
       const body = bodyOf(req);
       const rawPath = typeof body.path === "string" ? body.path.trim() : "";
@@ -858,12 +872,15 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/library/steam/libraries",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Managing local Steam libraries is only available on the host PC");
       const profile = req.profile!;
       const body = bodyOf(req);
-      const rawPath = typeof body.path === "string" ? body.path.trim().toLowerCase() : "";
+      const rawPath = typeof body.path === "string" ? body.path.trim().replace(/\//g, "\\").toLowerCase() : "";
       if (!rawPath) fail(400, "INVALID_INPUT", "path is required");
       const lib = store.getLibrary(profile.id);
-      lib.steamExtraLibraries = (lib.steamExtraLibraries ?? []).filter((item) => item.toLowerCase() !== rawPath);
+      lib.steamExtraLibraries = (lib.steamExtraLibraries ?? []).filter(
+        (item) => item.replace(/\//g, "\\").toLowerCase() !== rawPath,
+      );
       store.scheduleSave();
       const scanned = await scanLibrary(store, profile, ctx.scanRoots);
       res.json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
@@ -874,6 +891,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/library/epic/scan",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Scanning Epic libraries is only available on the host PC");
       const profile = req.profile!;
       const scanned = await scanLibrary(store, profile, ctx.scanRoots);
       res.json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
@@ -884,6 +902,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/library/epic/manifests",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Managing local Epic manifest folders is only available on the host PC");
       const profile = req.profile!;
       const body = bodyOf(req);
       const rawPath = typeof body.path === "string" ? body.path.trim() : "";
@@ -905,12 +924,15 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/library/epic/manifests",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Managing local Epic manifest folders is only available on the host PC");
       const profile = req.profile!;
       const body = bodyOf(req);
-      const rawPath = typeof body.path === "string" ? body.path.trim().toLowerCase() : "";
+      const rawPath = typeof body.path === "string" ? body.path.trim().replace(/\//g, "\\").toLowerCase() : "";
       if (!rawPath) fail(400, "INVALID_INPUT", "path is required");
       const lib = store.getLibrary(profile.id);
-      lib.epicExtraManifests = (lib.epicExtraManifests ?? []).filter((item) => item.toLowerCase() !== rawPath);
+      lib.epicExtraManifests = (lib.epicExtraManifests ?? []).filter(
+        (item) => item.replace(/\//g, "\\").toLowerCase() !== rawPath,
+      );
       store.scheduleSave();
       const scanned = await scanLibrary(store, profile, ctx.scanRoots);
       res.json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
@@ -1111,10 +1133,21 @@ export function createApiRouter(ctx: ApiContext): Router {
           res.json(response);
           return;
         }
+        if (!isLocalRequest(req)) {
+          const response: LaunchResponse = {
+            mode: "blocked",
+            projectId: project.id,
+            reason: "Launching real games directly only works on the PC running that game locally.",
+          };
+          res.json(response);
+          return;
+        }
         let install = mods.getInstall(profile, project.id);
-        if (!install) {
+        if (!install || install.status === "failed") {
           const installed = await mods.installProject(profile, project.id);
           install = installed.install;
+        } else if (install.status === "disabled") {
+          install = (await mods.setEnabled(profile, project.id, true)).install;
         }
         const launch = await mods.launchProject(profile, project.id);
         store.addRecent(profile.id, slug);
@@ -1130,6 +1163,13 @@ export function createApiRouter(ctx: ApiContext): Router {
         if (!lobby) fail(404, "LOBBY_NOT_FOUND", "Lobby not found");
         if (!lobby.players.some((player) => player.id === profile.id)) {
           fail(403, "NOT_IN_LOBBY", "You are not in this lobby");
+        }
+        if (lobby.mashupSlug !== slug) {
+          fail(400, "LOBBY_MASHUP_MISMATCH", "Lobby is configured for a different mashup");
+        }
+        const existingArena = arena.findActiveByLobby(lobby.id);
+        if (!existingArena && lobby.hostId !== profile.id) {
+          fail(403, "NOT_HOST", "Only the host can start the lobby match");
         }
         arenaId = lobbies.launchArena(lobby);
       } else {
@@ -1198,7 +1238,7 @@ export function createApiRouter(ctx: ApiContext): Router {
       let cover: string | null = null;
       if (typeof body.cover === "string" && body.cover.trim()) {
         const candidate = body.cover.trim();
-        if (candidate.startsWith("/") || candidate.startsWith("http://") || candidate.startsWith("https://")) {
+        if ((candidate.startsWith("/") && !candidate.startsWith("//")) || candidate.startsWith("http://") || candidate.startsWith("https://")) {
           cover = candidate.slice(0, 300);
         }
       }
@@ -1307,7 +1347,12 @@ export function createApiRouter(ctx: ApiContext): Router {
       const project = await mods.importProject(req.profile!, {
         gameSlug,
         name: typeof body.name === "string" ? body.name.trim().slice(0, 80) : undefined,
-        archivePath: typeof body.archivePath === "string" ? body.archivePath.trim() : undefined,
+        archivePath:
+          typeof body.archivePath === "string" && body.archivePath.trim()
+            ? isLocalRequest(req)
+              ? body.archivePath.trim()
+              : fail(403, "LOCAL_ONLY", "Importing by local file path is only available on the host PC")
+            : undefined,
         archiveBase64: typeof body.archiveBase64 === "string" ? body.archiveBase64 : undefined,
         installRoot: typeof body.installRoot === "string" ? body.installRoot.trim().slice(0, 200) : undefined,
         adapterId: typeof body.adapterId === "string" ? body.adapterId.trim() : undefined,
@@ -1360,12 +1405,26 @@ export function createApiRouter(ctx: ApiContext): Router {
     }),
   );
 
+  const resolveReadableOwner = (viewer: Profile, projectId: string): Profile => {
+    const owned = store.findModProject(viewer.id, projectId);
+    if (owned) return viewer;
+    const session = store.findCollabSessionByProject(projectId);
+    if (session && session.members.some((member) => member.profileId === viewer.id)) {
+      const record = store.db.modProjects.find((item) => item.id === projectId);
+      const owner = record ? store.findProfile(record.profileId) : undefined;
+      if (owner) return owner;
+    }
+    return viewer;
+  };
+
   router.get(
     "/projects/:id/files",
     requireProfile,
     wrap(async (req, res) => {
+      const projectId = String(req.params.id ?? "");
       const rel = queryString(req.query.path) ?? "";
-      const file = await mods.readFile(req.profile!, String(req.params.id ?? ""), rel);
+      const owner = resolveReadableOwner(req.profile!, projectId);
+      const file = await mods.readFile(owner, projectId, rel);
       res.json(file);
     }),
   );
@@ -1414,6 +1473,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/projects/:id/install",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Installing mods into local games is only available on the host PC");
       const result = await mods.installProject(req.profile!, String(req.params.id ?? ""));
       res.json(result);
     }),
@@ -1423,6 +1483,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/projects/:id/uninstall",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Uninstalling mods from local games is only available on the host PC");
       const result = await mods.uninstallProject(req.profile!, String(req.params.id ?? ""));
       res.json(result);
     }),
@@ -1432,6 +1493,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/projects/:id/enable",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Enabling local game mods is only available on the host PC");
       const result = await mods.setEnabled(req.profile!, String(req.params.id ?? ""), true);
       res.json(result);
     }),
@@ -1441,6 +1503,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/projects/:id/disable",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Disabling local game mods is only available on the host PC");
       const result = await mods.setEnabled(req.profile!, String(req.params.id ?? ""), false);
       res.json(result);
     }),
@@ -1450,6 +1513,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/projects/:id/launch",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Launching local games is only available on the host PC");
       const result = await mods.launchProject(req.profile!, String(req.params.id ?? ""));
       res.json({ launch: result });
     }),
@@ -1468,8 +1532,10 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/projects/:id/export",
     requireProfile,
     wrap(async (req, res) => {
-      const project = mods.getProject(req.profile!, String(req.params.id ?? ""));
-      const buffer = await mods.exportProject(req.profile!, project.id);
+      const projectId = String(req.params.id ?? "");
+      const owner = resolveReadableOwner(req.profile!, projectId);
+      const project = mods.getProject(owner, projectId);
+      const buffer = await mods.exportProject(owner, project.id);
       res.setHeader("Content-Type", "application/zip");
       res.setHeader("Content-Disposition", `attachment; filename="${project.slug}.mashforge.zip"`);
       res.send(buffer);
@@ -1516,6 +1582,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/projects/:id/verify",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Game verification runs local tools and is only available on the host PC");
       const body = bodyOf(req);
       const report = await verification.run(req.profile!, String(req.params.id ?? ""), {
         install: body.install === false ? false : body.install === true ? true : undefined,
@@ -1964,6 +2031,9 @@ export function createApiRouter(ctx: ApiContext): Router {
     requireProfile,
     wrap((req, res) => {
       const body = bodyOf(req);
+      if (body.allowCommands === true && !isLocalRequest(req)) {
+        fail(403, "LOCAL_ONLY", "Enabling shell commands for AI runs is only available on the host PC");
+      }
       const settings = ai.updateSettings(req.profile!.id, {
         defaultProviderId: body.defaultProviderId === null ? null : typeof body.defaultProviderId === "string" ? body.defaultProviderId : undefined,
         allowCommands: typeof body.allowCommands === "boolean" ? body.allowCommands : undefined,
@@ -2009,6 +2079,9 @@ export function createApiRouter(ctx: ApiContext): Router {
         });
         res.status(202).json({ run });
         return;
+      }
+      if (!isLocalRequest(req)) {
+        fail(403, "LOCAL_ONLY", "Running external CLI agents is only available on the host PC");
       }
       const run = await agents.startExternalRun(profile, project, resolved.agent, prompt);
       res.status(202).json({ run });
@@ -2061,7 +2134,8 @@ export function createApiRouter(ctx: ApiContext): Router {
   router.post(
     "/agents/detect",
     requireProfile,
-    wrap(async (_req, res) => {
+    wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Detecting local CLI agents is only available on the host PC");
       res.json({ detected: await agents.detectAgents(true) });
     }),
   );
@@ -2070,6 +2144,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/agents",
     requireProfile,
     wrap(async (req, res) => {
+      if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Registering external CLI agents is only available on the host PC");
       const body = bodyOf(req);
       const agent = await agents.createAgent(req.profile!, {
         kind: typeof body.kind === "string" ? (body.kind as never) : undefined,
@@ -2626,6 +2701,14 @@ export function createApiRouter(ctx: ApiContext): Router {
   router.get("/lobbies/:id", optionalProfile, (req, res) => {
     const lobby = lobbies.getLobby(String(req.params.id ?? ""));
     if (!lobby) fail(404, "LOBBY_NOT_FOUND", "Lobby not found");
+    if (lobby.visibility === "private" && !isLocalRequest(req)) {
+      if (!req.profile) fail(401, "UNAUTHENTICATED", "Sign in to view this lobby");
+      const isMember = lobby.players.some((p) => p.id === req.profile!.id);
+      if (!isMember) {
+        res.json({ lobby: { ...lobby, chat: [] } });
+        return;
+      }
+    }
     res.json({ lobby });
   });
 
@@ -2656,8 +2739,9 @@ export function createApiRouter(ctx: ApiContext): Router {
       const profile = req.profile!;
       const lobby = lobbies.getLobby(String(req.params.id ?? ""));
       if (!lobby) fail(404, "LOBBY_NOT_FOUND", "Lobby not found");
+      if (lobby.hostId !== profile.id) fail(403, "NOT_HOST", "Only the host can start the match");
       const mashup = store.findLiveMashup(lobby.mashupSlug);
-      if (mashup?.modProjectId) {
+      if (mashup?.modProjectId && isLocalRequest(req)) {
         const project = store.findModProject(profile.id, mashup.modProjectId);
         if (project) {
           const game = await resolveGame(store, profile, project.gameSlug, ctx.scanRoots);
@@ -2665,7 +2749,8 @@ export function createApiRouter(ctx: ApiContext): Router {
           const compatibility = adapter.compatibility(game, project);
           if (compatibility.canInstall && compatibility.canLaunch) {
             let install = mods.getInstall(profile, project.id);
-            if (!install) install = (await mods.installProject(profile, project.id)).install;
+            if (!install || install.status === "failed") install = (await mods.installProject(profile, project.id)).install;
+            else if (install.status === "disabled") install = (await mods.setEnabled(profile, project.id, true)).install;
             const launch = await mods.launchProject(profile, project.id);
             if (launch.ok) {
               const result = lobbies.startGame(profile.id, lobby.id);
@@ -2677,6 +2762,15 @@ export function createApiRouter(ctx: ApiContext): Router {
       }
       const result = lobbies.start(profile.id, lobby.id);
       res.json({ lobby: result.lobby, arenaId: result.arenaId, mode: "arena" });
+    }),
+  );
+
+  router.post(
+    "/lobbies/:id/reset",
+    requireProfile,
+    wrap((req, res) => {
+      const lobby = lobbies.resetToWaiting(req.profile!.id, String(req.params.id ?? ""));
+      res.json({ lobby });
     }),
   );
 
@@ -2949,6 +3043,14 @@ export function createApiRouter(ctx: ApiContext): Router {
       store.addDm(message);
       hub.sendToProfile(profile.id, { type: "dm:message", message });
       hub.sendToProfile(friend.id, { type: "dm:message", message });
+      if (!friend.isBot && !hub.isOnline(friend.id)) {
+        store.addNotification(friend.id, {
+          type: "friend",
+          title: `Message from ${profile.name}`,
+          body: text.slice(0, 120),
+          link: "/friends",
+        });
+      }
       if (friend.isBot) {
         scheduleTimer(() => {
           const bot = store.findProfile(friend.id);
@@ -3029,7 +3131,18 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/arena/:id/restart",
     requireProfile,
     wrap((req, res) => {
-      const state = arena.restart(String(req.params.id ?? ""));
+      const arenaId = String(req.params.id ?? "");
+      const existing = arena.getState(arenaId);
+      if (!existing) fail(404, "ARENA_NOT_FOUND", "Arena session not found");
+      if (existing.lobbyId) {
+        const lobby = lobbies.getLobby(existing.lobbyId);
+        if (lobby && lobby.hostId !== req.profile!.id) {
+          fail(403, "NOT_HOST", "Only the lobby host can restart the arena");
+        }
+      } else if (!existing.players.some((p) => p.id === req.profile!.id)) {
+        fail(403, "FORBIDDEN", "You are not a participant in this arena");
+      }
+      const state = arena.restart(arenaId);
       if (!state) fail(404, "ARENA_NOT_FOUND", "Arena session not found");
       res.json({ state });
     }),

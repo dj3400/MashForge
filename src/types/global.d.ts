@@ -10,8 +10,9 @@ declare global {
       close: () => void;
       isMaximized: () => Promise<boolean>;
       onMaximizeChange: (cb: (maximized: boolean) => void) => () => void;
-      openExternal: (url: string) => void;
+      openExternal: (url: string) => boolean | void;
       onDeepLink: (cb: (path: string) => void) => () => void;
+      readyForDeepLinks?: () => void;
       appVersion: string;
       isRemoteServer: boolean;
     };

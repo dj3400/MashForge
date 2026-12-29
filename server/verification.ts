@@ -1,7 +1,10 @@
 import crypto from "node:crypto";
-import { spawnSync } from "node:child_process";
+import { execFile } from "node:child_process";
 import fsp from "node:fs/promises";
 import path from "node:path";
+import { promisify } from "node:util";
+
+const execFileAsync = promisify(execFile);
 import type {
   Game,
   LaunchResult,
@@ -60,7 +63,7 @@ function psQuote(value: string): string {
   return `'${value.replace(/'/g, "''")}'`;
 }
 
-function queryGameProcesses(game: Game, launch: LaunchResult): Omit<LaunchObservation, "waitedMs"> {
+async function queryGameProcesses(game: Game, launch: LaunchResult): Promise<Omit<LaunchObservation, "waitedMs">> {
   if (process.platform !== "win32") {
     return {
       observed: false,
@@ -69,17 +72,15 @@ function queryGameProcesses(game: Game, launch: LaunchResult): Omit<LaunchObserv
       detail: "Game process observation is implemented for Windows.",
     };
   }
-  const conditions: string[] = [];
+  const pathConditions: string[] = [];
   if (game.installPath && game.installPath !== "Demo library") {
-    conditions.push(`$_.Path.StartsWith(${psQuote(game.installPath)}, [System.StringComparison]::OrdinalIgnoreCase)`);
+    pathConditions.push(`$_.Path.StartsWith(${psQuote(game.installPath)}, [System.StringComparison]::OrdinalIgnoreCase)`);
   }
   if (game.executablePath) {
-    conditions.push(`$_.Path.Equals(${psQuote(game.executablePath)}, [System.StringComparison]::OrdinalIgnoreCase)`);
+    pathConditions.push(`$_.Path.Equals(${psQuote(game.executablePath)}, [System.StringComparison]::OrdinalIgnoreCase)`);
   }
-  if (launch.pid && launch.method !== "steam") {
-    conditions.push(`$_.Id -eq ${Number(launch.pid)}`);
-  }
-  if (conditions.length === 0) {
+  const directPid = launch.pid && launch.method !== "steam" ? Number(launch.pid) : null;
+  if (pathConditions.length === 0 && !directPid) {
     return {
       observed: false,
       checkedAt: nowIso(),
@@ -87,56 +88,75 @@ function queryGameProcesses(game: Game, launch: LaunchResult): Omit<LaunchObserv
       detail: "No game install path, executable path, or direct process id was available to observe.",
     };
   }
-  const script = `$items = Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and (${conditions.join(" -or ")}) } | Select-Object Id,ProcessName,MainWindowTitle,Path; if ($items) { $items | ConvertTo-Json -Compress }`;
-  const res = spawnSync("powershell", ["-NoProfile", "-Command", script], { encoding: "utf8", timeout: 5000 });
-  if (res.status !== 0) {
-    return {
-      observed: false,
-      checkedAt: nowIso(),
-      processes: [],
-      detail: (res.stderr ?? "").trim() || "Process observation command failed.",
-    };
-  }
-  const text = (res.stdout ?? "").trim();
-  if (!text) {
-    return {
-      observed: false,
-      checkedAt: nowIso(),
-      processes: [],
-      detail: "No matching game process is currently running.",
-    };
-  }
+  const filters: string[] = [];
+  if (pathConditions.length > 0) filters.push(`($_.Path -and (${pathConditions.join(" -or ")}))`);
+  if (directPid) filters.push(`($_.Id -eq ${directPid})`);
+  const script = `$items = Get-Process -ErrorAction SilentlyContinue | Where-Object { ${filters.join(" -or ")} } | Select-Object Id,ProcessName,MainWindowTitle,Path; if ($items) { $items | ConvertTo-Json -Compress }`;
+  let stdout = "";
+  let stderr = "";
+  let failed = false;
   try {
-    const parsed = JSON.parse(text) as Record<string, unknown> | Record<string, unknown>[];
-    const list = Array.isArray(parsed) ? parsed : [parsed];
-    const processes = list.map((item) => ({
-      id: Number(item.Id ?? 0),
-      name: String(item.ProcessName ?? ""),
-      windowTitle: String(item.MainWindowTitle ?? ""),
-      path: String(item.Path ?? ""),
-    }));
-    return {
-      observed: processes.length > 0,
-      checkedAt: nowIso(),
-      processes,
-      detail: processes.length > 0 ? `Observed ${processes.length} game process(es).` : "No matching game process is currently running.",
-    };
-  } catch {
-    return {
-      observed: false,
-      checkedAt: nowIso(),
-      processes: [],
-      detail: "Could not parse process observation output.",
-    };
+    const res = await execFileAsync("powershell", ["-NoProfile", "-Command", script], {
+      encoding: "utf8",
+      timeout: 5000,
+      windowsHide: true,
+    });
+    stdout = res.stdout ?? "";
+    stderr = res.stderr ?? "";
+  } catch (err) {
+    failed = true;
+    stderr = err instanceof Error ? err.message : String(err);
   }
+  const text = stdout.trim();
+  if (!failed && text) {
+    try {
+      const parsed = JSON.parse(text) as Record<string, unknown> | Record<string, unknown>[];
+      const list = Array.isArray(parsed) ? parsed : [parsed];
+      const processes = list.map((item) => ({
+        id: Number(item.Id ?? 0),
+        name: String(item.ProcessName ?? ""),
+        windowTitle: String(item.MainWindowTitle ?? ""),
+        path: String(item.Path ?? ""),
+      }));
+      if (processes.length > 0) {
+        return {
+          observed: true,
+          checkedAt: nowIso(),
+          processes,
+          detail: `Observed ${processes.length} game process(es).`,
+        };
+      }
+    } catch {
+      // fall through to direct PID check
+    }
+  }
+  if (directPid) {
+    try {
+      process.kill(directPid, 0);
+      return {
+        observed: true,
+        checkedAt: nowIso(),
+        processes: [{ id: directPid, name: path.basename(game.executablePath || "game"), windowTitle: "", path: game.executablePath || "" }],
+        detail: `Observed launched process (PID ${directPid}).`,
+      };
+    } catch {
+      // process not running
+    }
+  }
+  return {
+    observed: false,
+    checkedAt: nowIso(),
+    processes: [],
+    detail: failed ? (stderr.trim() || "Process observation command failed.") : "No matching game process is currently running.",
+  };
 }
 
 async function observeGameLaunch(game: Game, launch: LaunchResult, timeoutMs = 12000): Promise<LaunchObservation> {
   const started = Date.now();
-  let last = queryGameProcesses(game, launch);
+  let last = await queryGameProcesses(game, launch);
   while (!last.observed && Date.now() - started < timeoutMs) {
     await new Promise((resolve) => setTimeout(resolve, 500));
-    last = queryGameProcesses(game, launch);
+    last = await queryGameProcesses(game, launch);
   }
   return { ...last, waitedMs: Date.now() - started };
 }

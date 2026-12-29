@@ -11,11 +11,11 @@ export function Invite() {
   const navigate = useNavigate();
   const { profile, toast } = useApp();
   const [error, setError] = useState<string | null>(null);
-  const startedRef = useRef(false);
+  const startedCodeRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!profile || startedRef.current) return;
-    startedRef.current = true;
+    if (!profile || !code || startedCodeRef.current === code) return;
+    startedCodeRef.current = code;
     setError(null);
     apiClient
       .joinLobby({ code })

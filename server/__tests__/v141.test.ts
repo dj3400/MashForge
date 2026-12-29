@@ -366,7 +366,7 @@ after(async () => {
     await new Promise<void>((resolve) => mockServer.close(() => resolve()));
   }
   if (server) await server.close();
-  if (tempDir) await fsp.rm(tempDir, { recursive: true, force: true });
+  if (tempDir) await fsp.rm(tempDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 120 });
 });
 
 test("provider registry prioritizes Capy, DeepAI Code, FreeCode, and Freebuff with honest integrations", async () => {

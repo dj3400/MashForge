@@ -53,6 +53,7 @@ export function Discover() {
   const [total, setTotal] = useState(0);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [retryKey, setRetryKey] = useState(0);
   const [searchInput, setSearchInput] = useState(q);
   const [visible, setVisible] = useState(24);
   const [games, setGames] = useState<Game[]>([]);
@@ -129,7 +130,7 @@ export function Discover() {
       .finally(() => {
         if (req === reqRef.current) setCatalogLoading(false);
       });
-  }, [q, game, sort, multiplayerOnly, genre]);
+  }, [q, game, sort, multiplayerOnly, genre, retryKey]);
 
   const featured = useMemo(() => {
     if (home?.featured?.length) return home.featured;
@@ -488,7 +489,7 @@ export function Discover() {
         {catalogError ? (
           <div className="inline-error">
             <span>{catalogError}</span>
-            <button className="btn btn-secondary btn-sm" onClick={() => updateParams({ sort })}>
+            <button className="btn btn-secondary btn-sm" onClick={() => setRetryKey((k) => k + 1)}>
               <RefreshCw size={14} /> Retry
             </button>
           </div>

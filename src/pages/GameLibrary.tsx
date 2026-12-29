@@ -241,7 +241,7 @@ export function GameLibrary() {
       if (filter === "steam" && !(game.installed && game.source === "steam")) return false;
       if (filter === "epic" && !(game.installed && game.source === "epic")) return false;
       if (filter === "manual" && !(game.installed && game.source === "manual")) return false;
-      if (filter === "supported" && game.moddingStatus === "unsupported") return false;
+      if (filter === "supported" && game.moddingStatus !== "create") return false;
       if (filter === "partial" && game.supportLevel !== "partial") return false;
       if (filter === "importable" && game.moddingStatus === "unsupported") return false;
       if (filter === "favorites" && !game.favorite) return false;

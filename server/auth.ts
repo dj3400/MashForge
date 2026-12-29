@@ -57,7 +57,6 @@ export function isLocalRequest(req: Request): boolean {
     if (req.headers[header] !== undefined) return false;
   }
   const secFetchSite = String(req.headers["sec-fetch-site"] ?? "").toLowerCase();
-  if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") return false;
   const origin = req.headers.origin;
   if (origin) {
     try {
@@ -65,13 +64,20 @@ export function isLocalRequest(req: Request): boolean {
       if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return false;
       if (!isLoopbackHostname(parsed.hostname)) return false;
       const hostHeader = String(req.headers.host ?? "").toLowerCase();
-      if (hostHeader && parsed.host.toLowerCase() === hostHeader) return true;
+      if (hostHeader && parsed.host.toLowerCase() === hostHeader) {
+        if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none" && secFetchSite !== "same-site") {
+          return false;
+        }
+        return true;
+      }
       const port = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
-      return port === "5180" || port === "5173";
+      if (port === "5180" || port === "5173") return true;
+      return false;
     } catch {
       return false;
     }
   }
+  if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") return false;
   return true;
 }
 
@@ -197,8 +203,9 @@ export class AuthManager {
     if (auth.lockedUntil && Date.parse(auth.lockedUntil) > now) {
       return { ok: false, code: "ACCOUNT_LOCKED", message: "Too many failed sign-in attempts. Try again later.", lockedUntil: auth.lockedUntil };
     }
+    const baseAttempts = auth.lockedUntil && Date.parse(auth.lockedUntil) <= now ? 0 : (auth.failedAttempts ?? 0);
     if (!verifyPasswordHash(password, auth.passwordHash)) {
-      const failedAttempts = (auth.failedAttempts ?? 0) + 1;
+      const failedAttempts = baseAttempts + 1;
       const lockedUntil = failedAttempts >= MAX_FAILED_ATTEMPTS ? new Date(now + LOCKOUT_MS).toISOString() : null;
       this.store.setAuth(profileId, { ...auth, failedAttempts, lockedUntil });
       return {
@@ -215,6 +222,7 @@ export class AuthManager {
   }
 
   createSession(profileId: string, meta: SessionMeta = {}): { token: string; session: AuthSessionRecord } {
+    this.store.pruneAuthSessions();
     const token = crypto.randomBytes(32).toString("base64url");
     const now = Date.now();
     const record: AuthSessionRecord = {

@@ -424,6 +424,15 @@ export const bethesdaAdapter: GameAdapter = {
       } else {
         continue;
       }
+      if (file.existed && file.backupPath) {
+        const backup = safeJoin(install.backupDir, file.backupPath);
+        if (await pathExists(backup)) {
+          await fsp.mkdir(path.dirname(target), { recursive: true });
+          await fsp.copyFile(backup, target);
+          file.enabled = false;
+          continue;
+        }
+      }
       await fsp.rm(target, { force: true });
       file.enabled = false;
     }

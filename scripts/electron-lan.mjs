@@ -13,6 +13,7 @@ const child = spawn(electronPath, ["electron/main.cjs"], {
   env: {
     ...process.env,
     MASHFORGE_HOST: process.env.MASHFORGE_HOST || "0.0.0.0",
+    ...(process.env.MASHFORGE_SERVER_URL ? {} : { MASHFORGE_LOCAL_ONLY: "1" }),
   },
 });
 

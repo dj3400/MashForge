@@ -527,6 +527,13 @@ export function Agents() {
 
       {loading ? (
         <div className="panel"><LoaderCircle size={20} className="spin" /> Loading agents…</div>
+      ) : !state ? (
+        <div className="panel">
+          <div className="row" style={{ gap: 10 }}>
+            <span>Could not load agent settings.</span>
+            <button className="btn btn-secondary btn-sm" onClick={() => void load()}>Retry</button>
+          </div>
+        </div>
       ) : (
         <>
           <section className="panel agent-builtin-card">

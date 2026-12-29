@@ -48,7 +48,10 @@ export function Friends() {
 
   useEffect(() => {
     void refreshFriends();
-  }, [refreshFriends]);
+    return () => {
+      setActiveDmFriendId(null);
+    };
+  }, [refreshFriends, setActiveDmFriendId]);
 
   useEffect(() => {
     const q = addHandle.trim();
@@ -341,15 +344,8 @@ export function Friends() {
                   </div>
                   <button
                     className="btn btn-secondary btn-sm"
-                    onClick={async () => {
-                      try {
-                        await apiClient.friendRequest(p.handle);
-                        await refreshFriends();
-                        toast({ kind: "success", title: `Friend request sent to ${p.name}` });
-                      } catch (err) {
-                        toast({ kind: "error", title: "Could not add friend", text: err instanceof Error ? err.message : undefined });
-                      }
-                    }}
+                    disabled={adding}
+                    onClick={() => void requestFriend(p.handle)}
                   >
                     <UserPlus size={13} /> Add
                   </button>

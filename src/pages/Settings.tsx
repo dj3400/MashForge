@@ -76,7 +76,8 @@ export function Settings() {
     networkInfo,
     refreshLibrary,
   } = useApp();
-  const canLocalSwitch = Boolean(window.mashforge && !window.mashforge.isRemoteServer);
+  const isLoopbackHost = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(window.location.hostname);
+  const canLocalSwitch = window.mashforge ? !window.mashforge.isRemoteServer : isLoopbackHost;
 
   const [name, setName] = useState(profile?.name || "");
   const [handle, setHandle] = useState(profile?.handle || "");
@@ -140,6 +141,7 @@ export function Settings() {
   const testStreamRef = useRef<MediaStream | null>(null);
   const testCtxRef = useRef<AudioContext | null>(null);
   const testTimerRef = useRef<number | null>(null);
+  const testStopTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!profile) return;
@@ -349,6 +351,10 @@ export function Settings() {
   }, [loadDevices, tab]);
 
   const stopMicTest = useCallback(() => {
+    if (testStopTimeoutRef.current) {
+      window.clearTimeout(testStopTimeoutRef.current);
+      testStopTimeoutRef.current = null;
+    }
     if (testTimerRef.current) {
       window.clearInterval(testTimerRef.current);
       testTimerRef.current = null;
@@ -366,9 +372,12 @@ export function Settings() {
   }, [stopMicTest]);
 
   const startMicTest = async () => {
+    stopMicTest();
     setMicError(null);
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: settings.voiceInput ? { deviceId: { ideal: settings.voiceInput } } : true,
+      });
       testStreamRef.current = stream;
       const AudioCtor = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       const ctx = new AudioCtor();
@@ -389,7 +398,7 @@ export function Settings() {
         const rms = Math.sqrt(sum / buf.length);
         setMicLevel(Math.min(100, Math.round(rms * 420)));
       }, 100);
-      window.setTimeout(() => stopMicTest(), 8000);
+      testStopTimeoutRef.current = window.setTimeout(() => stopMicTest(), 8000);
     } catch (err) {
       setMicError(
         err instanceof DOMException && (err.name === "NotAllowedError" || err.name === "PermissionDeniedError")
@@ -651,7 +660,9 @@ export function Settings() {
                   then switch back and join with the invite link.
                 </p>
                 <div className="settings-profiles-list">
-                  {profiles.map((p) => (
+                  {profiles
+                    .filter((p) => !p.id.startsWith("bot-"))
+                    .map((p) => (
                     <div className={classNames("settings-profile-row", p.id === profile?.id && "active")} key={p.id}>
                       <Avatar profile={p} size="md" presence={p.id === profile?.id ? "online" : "offline"} />
                       <div className="grow">
@@ -666,8 +677,12 @@ export function Settings() {
                         <button
                           className="btn btn-secondary btn-sm"
                           onClick={async () => {
-                            await switchProfile(p.id);
-                            toast({ kind: "success", title: `Switched to ${p.name}` });
+                            try {
+                              await switchProfile(p.id);
+                              toast({ kind: "success", title: `Switched to ${p.name}` });
+                            } catch (err) {
+                              toast({ kind: "error", title: "Could not switch profile", text: err instanceof Error ? err.message : undefined });
+                            }
                           }}
                         >
                           Switch
@@ -1674,7 +1689,7 @@ export function Settings() {
                   <MashForgeMark size={54} />
                   <div>
                     <div className="about-title">MashForge</div>
-                    <div className="muted">Mashups and Mods · v1.5.2</div>
+                    <div className="muted">Mashups and Mods · v1.5.3</div>
                   </div>
                 </div>
                 <p className="about-copy">

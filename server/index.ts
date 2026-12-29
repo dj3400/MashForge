@@ -70,7 +70,7 @@ function listLanIps(host: string): string[] {
   return ips.sort((a, b) => score(a) - score(b));
 }
 
-function isAllowedOrigin(req: Request, origin: string): boolean {
+function isAllowedOrigin(req: { headers: Record<string, string | string[] | undefined> }, origin: string, lanIps: string[] = []): boolean {
   let parsed: URL;
   try {
     parsed = new URL(origin);
@@ -81,9 +81,12 @@ function isAllowedOrigin(req: Request, origin: string): boolean {
   const hostHeader = String(req.headers.host ?? "").toLowerCase();
   if (hostHeader && parsed.host.toLowerCase() === hostHeader) return true;
   const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+  const port = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
   if (hostname === "localhost" || hostname === "127.0.0.1" || hostname === "::1") {
-    const port = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
     if (port === "5180" || port === "5173") return true;
+  }
+  if (lanIps.length > 0 && lanIps.includes(hostname)) {
+    if (port === "5180" || port === "5173" || (hostHeader && hostHeader.endsWith(`:${port}`))) return true;
   }
   const publicUrl = (process.env.MASHFORGE_PUBLIC_URL ?? "").trim();
   if (publicUrl) {
@@ -166,11 +169,20 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
     voiceJoin: () => undefined,
     voiceLeave: () => undefined,
     voiceSpeaking: () => undefined,
+    canSignalVoice: () => false,
     lobbyList: () => [],
     profileConnected: () => undefined,
     profileDisconnected: () => undefined,
   };
-  const hub = new WsHub(store, bridge, (token) => auth.validateToken(token)?.profile ?? null);
+  const hub = new WsHub(
+    store,
+    bridge,
+    (token) => {
+      const validated = auth.validateToken(token);
+      return validated ? { profile: validated.profile, sessionId: validated.session.id } : null;
+    },
+    (req, origin) => isAllowedOrigin(req, origin, network.lanIps),
+  );
   hub.setExtraOnline(store.bots().length);
 
   let lobbies: LobbyManager | undefined;
@@ -179,6 +191,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
     hub,
     onEnded: (state) => lobbies?.handleArenaEnded(state),
     onClosed: (info) => lobbies?.handleArenaClosed(info),
+    onRestarted: (state) => lobbies?.handleArenaRestarted(state),
   });
   lobbies = new LobbyManager({ store, hub, arena });
   lobbies.init();
@@ -216,30 +229,41 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
   bridge.voiceSpeaking = (profileId, lobbyId, speaking) => {
     lobbies!.setSpeaking(profileId, lobbyId, speaking);
   };
-  bridge.lobbyList = () => lobbies!.listSummaries({});
+  bridge.canSignalVoice = (fromProfileId, toProfileId) => lobbies!.canSignalVoice(fromProfileId, toProfileId);
+  bridge.lobbyList = (profileId) => lobbies!.listSummaries({ profileId });
   bridge.profileConnected = (profileId) => {
     lobbies!.handleConnect(profileId);
   };
   bridge.profileDisconnected = (profileId) => {
     lobbies!.handleDisconnect(profileId);
+    arena.handleDisconnect(profileId);
   };
 
   const app = express();
   app.disable("x-powered-by");
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "no-referrer");
+    next();
+  });
   app.use((req, res, next) => {
     const origin = req.headers.origin;
     if (!origin) {
       next();
       return;
     }
-    if (!isAllowedOrigin(req, origin)) {
+    if (!isAllowedOrigin(req, origin, network.lanIps)) {
       res.status(403).json({ error: { code: "ORIGIN_NOT_ALLOWED", message: "Request origin is not allowed" } });
       return;
     }
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, PUT, DELETE, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, x-file-name");
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Authorization, x-file-name, x-game-slug, x-adapter-id, x-install-root, x-project-id",
+    );
     res.setHeader("Access-Control-Max-Age", "600");
     if (req.method === "OPTIONS") {
       res.status(204).end();
@@ -247,8 +271,18 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
     }
     next();
   });
+  app.use("/api/uploads/inspect", express.raw({ type: () => true, limit: "200mb" }));
   app.use("/api/uploads/folder", express.json({ limit: "200mb" }));
-  app.use(express.json({ limit: "2mb" }));
+  app.use("/api/projects/import", express.json({ limit: "150mb" }));
+  app.use("/api/agent-bridge/tasks", express.json({ limit: "150mb" }));
+  app.use("/api/projects", express.json({ limit: "25mb" }));
+  app.use((req, res, next) => {
+    if (req.path === "/api/uploads/inspect") {
+      next();
+      return;
+    }
+    express.json({ limit: "2mb" })(req, res, next);
+  });
   app.use(
     "/api",
     rateLimit({
@@ -346,6 +380,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
       lobbies!.close();
       arena.close();
       installs.cancelAll();
+      agents.close();
       hub.close();
       await new Promise<void>((resolve) => {
         server.close(() => resolve());

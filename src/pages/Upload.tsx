@@ -148,11 +148,12 @@ export function Upload() {
   useEffect(() => {
     if (!selected) return;
     const inspection = selected.inspection;
-    if (!gameSlug && inspection.suggestedGameSlug) setGameSlug(inspection.suggestedGameSlug);
-    if (!adapterId && inspection.detectedAdapterId) setAdapterId(inspection.detectedAdapterId);
-    if (!name && inspection.suggestedName) setName(inspection.suggestedName);
-    if (!installRoot && inspection.suggestedInstallRoot) setInstallRoot(inspection.suggestedInstallRoot);
-  }, [selected, gameSlug, adapterId, name, installRoot]);
+    setGameSlug(inspection.suggestedGameSlug || "");
+    setAdapterId(inspection.detectedAdapterId || "");
+    setName(inspection.suggestedName || "");
+    setInstallRoot(inspection.suggestedInstallRoot || "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.inspection.id]);
 
   const addInspection = (inspection: UploadInspection) => {
     setPending((prev) => [{ inspection, progress: 100, uploading: false }, ...prev.filter((item) => item.inspection.id !== inspection.id)]);

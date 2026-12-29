@@ -122,6 +122,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const activeDmRef = useRef<string | null>(null);
   const profileRef = useRef<Profile | null>(null);
   const activeLobbyRef = useRef<Lobby | null>(null);
+  const friendsRef = useRef<Friend[]>([]);
+  const installProgressRef = useRef<Record<string, InstallProgress>>({});
 
   useEffect(() => {
     activeDmRef.current = activeDmFriendId;
@@ -132,6 +134,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     activeLobbyRef.current = activeLobby;
   }, [activeLobby]);
+  useEffect(() => {
+    friendsRef.current = friends;
+  }, [friends]);
+  useEffect(() => {
+    installProgressRef.current = installProgress;
+  }, [installProgress]);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -294,19 +302,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   const switchProfile = useCallback(
     async (id: string) => {
-      socket.disconnect();
       const claimed = await apiClient.localSignIn(id);
+      socket.disconnect();
       setSessionToken(claimed.sessionToken);
       setProfileId(id);
       setActiveLobbyState(null);
       setDmThreads({});
       setDmUnread({});
+      setActiveDmFriendId(null);
       await bootstrap(id);
     },
     [bootstrap],
   );
 
   const signOut = useCallback(() => {
+    if (getSessionToken()) {
+      void apiClient.logout().catch(() => undefined);
+    }
     socket.disconnect();
     setSessionToken(null);
     setProfileId(null);
@@ -316,10 +328,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
     setRecent([]);
     setFriends([]);
     setRequests([]);
+    setSuggestions([]);
     setLobbies([]);
     setActiveLobbyState(null);
+    setDmThreads({});
+    setDmUnread({});
+    setActiveDmFriendId(null);
     setNotifications([]);
     setInstallProgress({});
+    setOnlineCount(0);
+    setLatency(0);
   }, []);
 
   const updateProfile = useCallback(async (input: Partial<Pick<Profile, "name" | "handle" | "avatarColor" | "avatarEmoji" | "bio">>) => {
@@ -345,7 +363,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
         [slug]: { slug, status: "installing", progress: 2, step: "Checking game files" },
       }));
       try {
-        await apiClient.install(slug);
+        const res = await apiClient.install(slug);
+        if (res.install?.status === "installed") {
+          setInstalls((prev) => [...prev.filter((i) => i.slug !== slug), res.install]);
+          setInstallProgress((prev) => {
+            const next = { ...prev };
+            delete next[slug];
+            return next;
+          });
+        }
       } catch (err) {
         setInstallProgress((prev) => {
           const next = { ...prev };
@@ -436,11 +462,25 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setWsStatus(status);
         if (status === "open") {
           void refreshLobbies();
+          if (Object.keys(installProgressRef.current).length > 0) {
+            void refreshLibrary().then(() => {
+              setInstallProgress((prev) => {
+                const next = { ...prev };
+                for (const key of Object.keys(next)) {
+                  if (next[key]?.status === "installed") delete next[key];
+                }
+                return next;
+              });
+            });
+          }
         }
       }),
     );
     offs.push(
-      socket.on<{ latency: number }>("latency", (v) => setLatency(v.latency)),
+      socket.on<{ latency: number } | number>("latency", (v) => {
+        const ms = typeof v === "number" ? v : v?.latency ?? 0;
+        setLatency(ms);
+      }),
     );
     offs.push(
       socket.on<{ online: number }>("hello", (msg) => setOnlineCount(msg.online || 0)),
@@ -487,6 +527,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
             const merged = existing ? { ...existing, ...summary, mashupTitle: existing.mashupTitle, mashupCover: existing.mashupCover } : summary;
             return [merged, ...prev.filter((l) => l.id !== lobby.id)];
           });
+        } else {
+          setLobbies((prev) => prev.filter((l) => l.id !== lobby.id));
         }
       }),
     );
@@ -497,6 +539,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     );
     offs.push(
       socket.on<{ lobbyId: string; reason: string }>("lobby:closed", ({ lobbyId, reason }) => {
+        setLobbies((prev) => prev.filter((l) => l.id !== lobbyId));
         if (activeLobbyRef.current?.id === lobbyId) {
           setActiveLobbyState(null);
           toast({ kind: "warn", title: "Lobby closed", text: reason || "The host ended the session." });
@@ -530,7 +573,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         });
         if (message.fromId !== profile.id && activeDmRef.current !== otherId) {
           setDmUnread((prev) => ({ ...prev, [otherId]: (prev[otherId] || 0) + 1 }));
-          const friend = friends.find((f) => f.profile.id === otherId);
+          const friend = friendsRef.current.find((f) => f.profile.id === otherId);
           toast({ kind: "info", title: friend ? `New message from ${friend.profile.name}` : "New message", text: message.text });
         }
       }),
@@ -548,7 +591,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setFriends((prev) =>
           prev.map((f) =>
             f.profile.id === msg.profileId
-              ? { ...f, online: msg.status !== "offline", status: msg.status, inLobby: msg.currentLobbyId ?? f.inLobby }
+              ? {
+                  ...f,
+                  online: msg.status !== "offline",
+                  status: msg.status,
+                  inLobby: "currentLobbyId" in msg ? (msg.currentLobbyId ?? null) : f.inLobby,
+                }
               : f,
           ),
         );
@@ -557,7 +605,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     return () => {
       for (const off of offs) off();
     };
-  }, [profile?.id, friends, refreshLobbies, toast]);
+  }, [profile?.id, refreshLibrary, refreshLobbies, toast]);
 
   const unreadNotifications = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
 

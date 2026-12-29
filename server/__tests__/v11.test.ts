@@ -180,7 +180,7 @@ console.log("fake agent done: " + prompt);
 
 after(async () => {
   if (server) await server.close();
-  if (tempDir) await fsp.rm(tempDir, { recursive: true, force: true });
+  if (tempDir) await fsp.rm(tempDir, { recursive: true, force: true, maxRetries: 6, retryDelay: 120 });
 });
 
 test("Steam discovery enumerates multiple libraries, secondary drives, missing installs, and manual folders without modifying manifests", async () => {

@@ -7,9 +7,13 @@ directories:
 
 files:
   - dist/**
+  - "!dist/media/previews/**"
   - dist-server/**
   - data/seed/**
-  - electron/**
+  - electron/main.cjs
+  - electron/preload.cjs
+  - electron/icon.png
+  - electron/icon.ico
   - package.json
 
 extraMetadata:

@@ -38,7 +38,7 @@ interface VoiceContextValue {
 
 const VoiceContext = createContext<VoiceContextValue | null>(null);
 
-function RemoteAudio({ stream, muted }: { stream: MediaStream; muted: boolean }) {
+function RemoteAudio({ stream, muted, sinkId }: { stream: MediaStream; muted: boolean; sinkId?: string }) {
   const ref = useRef<HTMLAudioElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -52,11 +52,17 @@ function RemoteAudio({ stream, muted }: { stream: MediaStream; muted: boolean })
   useEffect(() => {
     if (ref.current) ref.current.muted = muted;
   }, [muted]);
+  useEffect(() => {
+    const el = ref.current as (HTMLAudioElement & { setSinkId?: (id: string) => Promise<void> }) | null;
+    if (el && sinkId && typeof el.setSinkId === "function") {
+      el.setSinkId(sinkId).catch(() => undefined);
+    }
+  }, [sinkId]);
   return <audio ref={ref} autoPlay playsInline muted={muted} />;
 }
 
 export function VoiceProvider({ children }: { children: ReactNode }) {
-  const { profile, toast } = useApp();
+  const { profile, settings, toast } = useApp();
   const [joinedLobbyId, setJoinedLobbyId] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [muted, setMuted] = useState(false);
@@ -81,6 +87,13 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   const speakingRef = useRef(false);
   const profileIdRef = useRef<string | null>(null);
   const peersRef = useRef<string[]>([]);
+  const connectingRef = useRef(false);
+  const retriedIceRef = useRef<Set<string>>(new Set());
+  const voiceInputRef = useRef<string | undefined>(settings.voiceInput);
+
+  useEffect(() => {
+    voiceInputRef.current = settings.voiceInput;
+  }, [settings.voiceInput]);
 
   useEffect(() => {
     let cancelled = false;
@@ -173,28 +186,57 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
 
   const ensurePeer = useCallback(
     (peerId: string): RTCPeerConnection | null => {
-      const existing = pcsRef.current.get(peerId);
-      if (existing) return existing;
-      const local = localStreamRef.current;
-      if (!local) return null;
-      const pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
-      for (const track of local.getTracks()) pc.addTrack(track, local);
-      pc.onicecandidate = (ev) => {
-        if (ev.candidate) {
-          socket.send({ type: "voice:signal", to: peerId, data: { type: "candidate", candidate: ev.candidate.toJSON() } });
+    const existing = pcsRef.current.get(peerId);
+    if (existing) {
+      if (existing.connectionState === "failed" || existing.connectionState === "closed" || existing.connectionState === "disconnected") {
+        closePeer(peerId);
+      } else {
+        return existing;
+      }
+    }
+    const local = localStreamRef.current;
+    if (!local) return null;
+    const pc = new RTCPeerConnection({ iceServers: iceServersRef.current });
+    for (const track of local.getTracks()) pc.addTrack(track, local);
+    pc.onicecandidate = (ev) => {
+      if (ev.candidate) {
+        socket.send({ type: "voice:signal", to: peerId, data: { type: "candidate", candidate: ev.candidate.toJSON() } });
+      }
+    };
+    pc.ontrack = (ev) => {
+      const stream = ev.streams[0] || new MediaStream([ev.track]);
+      setRemoteStreams((prev) => ({ ...prev, [peerId]: stream }));
+    };
+    pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "connected") {
+        retriedIceRef.current.delete(peerId);
+        return;
+      }
+      if (pc.connectionState === "failed") {
+        const me = profileIdRef.current;
+        if (!retriedIceRef.current.has(peerId) && me && me < peerId) {
+          retriedIceRef.current.add(peerId);
+          try {
+            pc.restartIce?.();
+            pc.createOffer({ iceRestart: true })
+              .then((offer) => pc.setLocalDescription(offer))
+              .then(() => {
+                socket.send({ type: "voice:signal", to: peerId, data: { type: "offer", sdp: pc.localDescription } });
+              })
+              .catch(() => closePeer(peerId));
+            return;
+          } catch {
+            // fall through to close
+          }
         }
-      };
-      pc.ontrack = (ev) => {
-        const stream = ev.streams[0] || new MediaStream([ev.track]);
-        setRemoteStreams((prev) => ({ ...prev, [peerId]: stream }));
-      };
-      pc.onconnectionstatechange = () => {
-        if (pc.connectionState === "failed" || pc.connectionState === "closed") {
-          closePeer(peerId);
-        }
-      };
-      pcsRef.current.set(peerId, pc);
-      return pc;
+        closePeer(peerId);
+        setError("Voice peer connection failed — strict NAT/firewall may block peer-to-peer audio without a TURN relay.");
+      } else if (pc.connectionState === "closed") {
+        closePeer(peerId);
+      }
+    };
+    pcsRef.current.set(peerId, pc);
+    return pc;
     },
     [closePeer],
   );
@@ -259,15 +301,29 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
 
   const join = useCallback(
     async (lobbyId: string) => {
-      if (joinedRef.current === lobbyId) return;
+      if (joinedRef.current === lobbyId || connectingRef.current) return;
       if (joinedRef.current) leave();
+      connectingRef.current = true;
       setConnecting(true);
       setError(null);
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error("This device has no microphone API.");
-        const stream = await navigator.mediaDevices.getUserMedia({
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
-        });
+        const preferredInput = voiceInputRef.current;
+        const baseAudio: MediaTrackConstraints = {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+          ...(preferredInput ? { deviceId: { ideal: preferredInput } } : {}),
+        };
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: baseAudio });
+        } catch (err) {
+          if (!preferredInput) throw err;
+          stream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+          });
+        }
         localStreamRef.current = stream;
         joinedRef.current = lobbyId;
         setJoinedLobbyId(lobbyId);
@@ -320,6 +376,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
         joinedRef.current = null;
         setJoinedLobbyId(null);
       } finally {
+        connectingRef.current = false;
         setConnecting(false);
       }
     },
@@ -357,6 +414,30 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   // Socket wiring
   useEffect(() => {
     const offs: Array<() => void> = [];
+    offs.push(
+      socket.onStatus((status) => {
+        const lobbyId = joinedRef.current;
+        if (status === "open" && lobbyId && localStreamRef.current) {
+          socket.send({ type: "voice:join", lobbyId });
+          apiClient
+            .voiceLobby(lobbyId, { inVoice: true, muted: mutedRef.current, deafened: deafenedRef.current })
+            .catch(() => undefined);
+        }
+      }),
+    );
+    offs.push(
+      socket.on<{ lobbyId: string }>("lobby:closed", ({ lobbyId }) => {
+        if (joinedRef.current && joinedRef.current === lobbyId) {
+          stopLocal();
+          joinedRef.current = null;
+          setJoinedLobbyId(null);
+          setMuted(false);
+          setDeafened(false);
+          mutedRef.current = false;
+          deafenedRef.current = false;
+        }
+      }),
+    );
     offs.push(
       socket.on<{ lobbyId: string; peers: string[] }>("voice:peers", ({ lobbyId, peers: list }) => {
         if (joinedRef.current !== lobbyId) return;
@@ -396,14 +477,18 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
     return () => {
       for (const off of offs) off();
     };
-  }, [closePeer, createOffer, ensurePeer, handleSignal]);
+  }, [closePeer, createOffer, ensurePeer, handleSignal, stopLocal]);
 
   // Leave voice when profile changes or unmounts
   useEffect(() => {
     return () => {
-      const lobbyId = joinedRef.current;
       stopLocal();
-      if (lobbyId) socket.send({ type: "voice:leave", lobbyId });
+      joinedRef.current = null;
+      setJoinedLobbyId(null);
+      setMuted(false);
+      setDeafened(false);
+      mutedRef.current = false;
+      deafenedRef.current = false;
     };
   }, [profile?.id, stopLocal]);
 
@@ -432,7 +517,7 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
       {children}
       <div style={{ display: "none" }} aria-hidden="true">
         {Object.entries(remoteStreams).map(([id, stream]) => (
-          <RemoteAudio key={id} stream={stream} muted={deafened} />
+          <RemoteAudio key={id} stream={stream} muted={deafened} sinkId={settings.voiceOutput} />
         ))}
       </div>
     </VoiceContext.Provider>

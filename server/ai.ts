@@ -658,7 +658,10 @@ export class AIManager {
     if (next.length === providers.length) fail(404, "PROVIDER_NOT_FOUND", "AI provider not found");
     this.store.setAIProviders(profileId, next);
     const settings = this.store.getAISettings(profileId);
-    if (settings.defaultProviderId === id) this.store.updateAISettings(profileId, { defaultProviderId: next[0]?.id ?? null });
+    const patch: Partial<AISettings> = {};
+    if (settings.defaultProviderId === id) patch.defaultProviderId = next[0]?.id ?? null;
+    if (settings.fallbackProviderId === id) patch.fallbackProviderId = null;
+    if (Object.keys(patch).length > 0) this.store.updateAISettings(profileId, patch);
   }
 
   getSettings(profileId: string): AISettings {

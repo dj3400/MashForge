@@ -1,4 +1,5 @@
-import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation } from "react-router-dom";
+import { Component, useEffect, type ErrorInfo, type ReactNode } from "react";
+import { BrowserRouter, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AppProvider, useApp } from "./state/AppContext";
 import { PlayFlowProvider } from "./state/PlayFlowContext";
 import { VoiceProvider } from "./state/VoiceContext";
@@ -26,6 +27,56 @@ import { Settings } from "./pages/Settings";
 import { Invite } from "./pages/Invite";
 import { NotFound } from "./pages/NotFound";
 
+class AppErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(error: Error) {
+    return { error };
+  }
+
+  componentDidCatch(error: Error, info: ErrorInfo) {
+    console.error("[mashforge] Unhandled UI error:", error, info);
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="loading-screen">
+          <div className="loading-brand" style={{ maxWidth: 460, textAlign: "center", gap: 14 }}>
+            <MashForgeMark size={48} />
+            <strong>Something went wrong in MashForge</strong>
+            <span className="muted small">{this.state.error.message || "Unexpected rendering error."}</span>
+            <div className="row" style={{ gap: 10, justifyContent: "center" }}>
+              <button
+                className="btn btn-primary"
+                onClick={() => {
+                  this.setState({ error: null });
+                  window.location.href = "/discover";
+                }}
+              >
+                Reload app
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function DeepLinkListener() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    const off = window.mashforge?.onDeepLink?.((path) => {
+      if (path && path.startsWith("/")) navigate(path);
+    });
+    window.mashforge?.readyForDeepLinks?.();
+    return () => off?.();
+  }, [navigate]);
+  return null;
+}
+
 function Protected() {
   const { booting, profile } = useApp();
   const location = useLocation();
@@ -47,8 +98,10 @@ function Protected() {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AppProvider>
+    <AppErrorBoundary>
+      <BrowserRouter>
+        <DeepLinkListener />
+        <AppProvider>
         <PlayFlowProvider>
           <VoiceProvider>
             <Routes>
@@ -81,7 +134,8 @@ export default function App() {
             </Routes>
           </VoiceProvider>
         </PlayFlowProvider>
-      </AppProvider>
-    </BrowserRouter>
+        </AppProvider>
+      </BrowserRouter>
+    </AppErrorBoundary>
   );
 }

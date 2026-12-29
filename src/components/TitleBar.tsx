@@ -104,7 +104,7 @@ export function TitleBar({ onOpenSearch }: { onOpenSearch: () => void }) {
             )}
           </button>
           {notifOpen && (
-            <div className="notif-popover">
+            <div className="notif-popover no-drag">
               <div className="notif-head">
                 <div>
                   <div className="notif-title">Notifications</div>

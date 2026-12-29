@@ -17,6 +17,19 @@ function subscribe(channel, callback) {
   };
 }
 
+let appConfig = { appVersion: "1.5.3", isRemoteServer: false };
+try {
+  const cfg = ipcRenderer.sendSync("app:config");
+  if (cfg && typeof cfg === "object") {
+    appConfig = {
+      appVersion: typeof cfg.appVersion === "string" && cfg.appVersion ? cfg.appVersion : appConfig.appVersion,
+      isRemoteServer: Boolean(cfg.isRemoteServer),
+    };
+  }
+} catch {
+  // fallback to defaults
+}
+
 contextBridge.exposeInMainWorld("mashforge", {
   platform: process.platform,
   isElectron: true,
@@ -30,9 +43,14 @@ contextBridge.exposeInMainWorld("mashforge", {
       .catch(() => false),
   onMaximizeChange: (cb) => subscribe("window:maximized-changed", (state) => cb(Boolean(state))),
   openExternal: (url) => {
-    if (typeof url === "string" && url.trim()) ipcRenderer.send("shell:openExternal", url.trim());
+    if (typeof url === "string" && url.trim()) {
+      ipcRenderer.send("shell:openExternal", url.trim());
+      return true;
+    }
+    return false;
   },
   onDeepLink: (cb) => subscribe("deeplink", (route) => cb(String(route))),
-  appVersion: process.env.npm_package_version || "1.5.2",
-  isRemoteServer: process.env.MASHFORGE_REMOTE_MODE === "1",
+  readyForDeepLinks: () => ipcRenderer.send("deeplink:ready"),
+  appVersion: appConfig.appVersion,
+  isRemoteServer: appConfig.isRemoteServer,
 });

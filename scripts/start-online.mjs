@@ -40,9 +40,10 @@ function findCloudflared() {
 }
 
 function cloudflaredAssetName() {
+  const arch = process.arch === "arm64" ? "arm64" : "amd64";
   if (isWin) return "cloudflared-windows-amd64.exe";
-  if (process.platform === "darwin") return "cloudflared-darwin-amd64.tgz";
-  return "cloudflared-linux-amd64";
+  if (process.platform === "darwin") return `cloudflared-darwin-${arch}.tgz`;
+  return `cloudflared-linux-${arch}`;
 }
 
 async function expectedCloudflaredDigest(assetName) {
@@ -214,12 +215,17 @@ async function main() {
     });
 
     let logBuffer = "";
+    let foundUrl = false;
     publicUrl = await new Promise((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error("Timed out waiting for the Cloudflare quick tunnel URL")), 45000);
       const onData = (chunk) => {
+        if (foundUrl) return;
         logBuffer += chunk.toString();
+        if (logBuffer.length > 64 * 1024) logBuffer = logBuffer.slice(-16 * 1024);
         const match = logBuffer.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
         if (match) {
+          foundUrl = true;
+          logBuffer = "";
           clearTimeout(timer);
           resolve(match[0]);
         }
@@ -228,10 +234,17 @@ async function main() {
       tunnelChild.stderr.on("data", onData);
       tunnelChild.once("exit", (code) => {
         clearTimeout(timer);
-        reject(new Error(`cloudflared exited early (code ${code})\n${logBuffer.slice(-1200)}`));
+        if (!foundUrl) reject(new Error(`cloudflared exited early (code ${code})\n${logBuffer.slice(-1200)}`));
       });
     });
   }
+
+  tunnelChild.on("exit", (code) => {
+    if (!stopping) {
+      console.error(`[mashforge-online] cloudflared exited with code ${code}`);
+      shutdown(code ?? 1);
+    }
+  });
 
   console.log(`[mashforge-online] Public URL: ${publicUrl}`);
   console.log("[mashforge-online] Starting MashForge backend...");
@@ -244,6 +257,13 @@ async function main() {
       PORT: String(port),
       MASHFORGE_PUBLIC_URL: publicUrl,
     },
+  });
+
+  serverChild.on("exit", (code) => {
+    if (!stopping) {
+      console.error(`[mashforge-online] Backend exited with code ${code}`);
+      shutdown(code ?? 1);
+    }
   });
 
   const healthy = await waitForHealth(port);
@@ -265,19 +285,6 @@ async function main() {
   console.log("  Only share the URL with people you trust — anyone with it can join.");
   console.log("============================================================");
   console.log("");
-
-  serverChild.on("exit", (code) => {
-    if (!stopping) {
-      console.error(`[mashforge-online] Backend exited with code ${code}`);
-      shutdown(code ?? 1);
-    }
-  });
-  tunnelChild.on("exit", (code) => {
-    if (!stopping) {
-      console.error(`[mashforge-online] cloudflared exited with code ${code}`);
-      shutdown(code ?? 1);
-    }
-  });
 }
 
 main().catch((err) => {

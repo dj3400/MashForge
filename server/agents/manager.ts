@@ -1038,13 +1038,20 @@ export class ExternalAgentManager {
         : agent.kind === "freecode"
           ? this.executeFreecodeRun(profile, project, agent, run, resolved, options)
           : this.executeExternalRun(profile, project, agent, run, resolved, options);
-    void execute.catch((err) => {
+    void execute.catch(async (err) => {
       run.status = "failed";
       run.error = err instanceof Error ? err.message : String(err);
       run.finishedAt = nowIso();
       run.updatedAt = nowIso();
       this.addStep(run, { type: "error", title: "Agent run failed", detail: run.error });
       this.emit(run);
+      if (options.onFinished) {
+        try {
+          await options.onFinished(run);
+        } catch {
+          // ignore onFinished failure
+        }
+      }
     });
     return run;
   }
@@ -1798,6 +1805,19 @@ export class ExternalAgentManager {
         }
       }
     }
+  }
+
+  close(): void {
+    for (const [runId, child] of this.processes.entries()) {
+      this.cancelled.add(runId);
+      killProcessTree(child);
+    }
+    this.processes.clear();
+    for (const [runId, capyRun] of this.capyRuns.entries()) {
+      this.cancelled.add(runId);
+      void capyRun.cancel().catch(() => undefined);
+    }
+    this.capyRuns.clear();
   }
 
   cancelRun(profile: Profile, runId: string): AgentRun {

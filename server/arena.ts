@@ -68,6 +68,7 @@ export interface ArenaManagerOptions {
   hub: WsHub;
   onEnded?: (state: ArenaState) => void;
   onClosed?: (info: { id: string; lobbyId: string | null }) => void;
+  onRestarted?: (state: ArenaState) => void;
 }
 
 export interface ArenaPlayerSeed {
@@ -106,12 +107,14 @@ export class ArenaManager {
   private readonly arenas = new Map<string, InternalArena>();
   private readonly onEnded?: (state: ArenaState) => void;
   private readonly onClosed?: (info: { id: string; lobbyId: string | null }) => void;
+  private readonly onRestarted?: (state: ArenaState) => void;
 
   constructor(options: ArenaManagerOptions) {
     this.store = options.store;
     this.hub = options.hub;
     this.onEnded = options.onEnded;
     this.onClosed = options.onClosed;
+    this.onRestarted = options.onRestarted;
   }
 
   private ephemeralArenaBots(count: number): Profile[] {
@@ -482,11 +485,20 @@ export class ArenaManager {
   handleInput(arenaId: string, profileId: string, rawInput: unknown): boolean {
     const arena = this.arenas.get(arenaId);
     if (!arena) return false;
-    arena.participants.add(profileId);
     const player = arena.players.find((p) => p.id === profileId);
-    if (!player) return true;
+    if (!player) return false;
+    arena.participants.add(profileId);
     player.input = sanitizeInput(rawInput);
     return true;
+  }
+
+  handleDisconnect(profileId: string): void {
+    for (const arena of this.arenas.values()) {
+      const player = arena.players.find((p) => p.id === profileId);
+      if (player) {
+        player.input = emptyInput();
+      }
+    }
   }
 
   leave(arenaId: string, profileId: string): boolean {
@@ -541,8 +553,10 @@ export class ArenaManager {
     arena.orbs = this.generateOrbs(arena, ARENA_ORB_COUNT);
     arena.participants = new Set(arena.players.map((player) => player.id));
     this.startLoop(arena);
+    const snap = this.snapshot(arena);
     this.broadcastState(arena);
-    return this.snapshot(arena);
+    this.onRestarted?.(snap);
+    return snap;
   }
 
   closeArena(arenaId: string): void {

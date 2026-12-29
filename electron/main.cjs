@@ -36,17 +36,22 @@ const discoveryUrl = (
   "https://raw.githubusercontent.com/dj3400/MashForge/main/public-server.json"
 ).trim();
 const DEFAULT_SHARED_SERVER_URL = "https://reward-carb-geometry-engagement.trycloudflare.com";
+const DEFAULT_LOCAL_SHARED_URL = "http://127.0.0.1:8787";
 const DISCOVERY_TIMEOUT_MS = 4000;
 const LOCAL_PROBE_TIMEOUT_MS = 1500;
+const REMOTE_PROBE_TIMEOUT_MS = 4500;
 
 let mainWindow = null;
 let serverHandle = null;
 let activeServerUrl = null;
+let isRemoteMode = false;
 let isQuitting = false;
 let rendererReady = false;
+let deepLinkListenerReady = false;
 let rendererLoadedAt = 0;
 let devLoadRetries = 0;
 let loadErrorDialogOpen = false;
+let serverErrorDialogOpen = false;
 
 const trustedOrigins = new Set();
 const pendingDeepLinks = [];
@@ -112,7 +117,13 @@ function parseDeepLink(rawUrl) {
   }
 
   if (!code) return null;
-  return `/j/${encodeURIComponent(code)}${parsed.search || ""}`;
+  let decoded = code;
+  try {
+    decoded = decodeURIComponent(code);
+  } catch {
+    // keep raw code if malformed percent-encoding
+  }
+  return `/j/${encodeURIComponent(decoded)}${parsed.search || ""}`;
 }
 
 function extractDeepLinkFromArgv(argv) {
@@ -129,7 +140,7 @@ function extractDeepLinkFromArgv(argv) {
 
 function flushDeepLinks() {
   deepLinkFlushTimer = null;
-  if (!rendererReady) return;
+  if (!rendererReady && !deepLinkListenerReady) return;
   const win = mainWindow;
   if (!win || win.isDestroyed()) return;
   while (pendingDeepLinks.length > 0) {
@@ -141,6 +152,10 @@ function flushDeepLinks() {
 function queueDeepLink(route) {
   if (!route) return;
   pendingDeepLinks.push(route);
+  if (deepLinkListenerReady) {
+    flushDeepLinks();
+    return;
+  }
   if (!rendererReady) return;
   const elapsed = Date.now() - rendererLoadedAt;
   if (elapsed >= DEEPLINK_FLUSH_DELAY_MS) {
@@ -210,13 +225,13 @@ function registerProtocolClient() {
   }
 }
 
-const ALLOWED_PERMISSIONS = new Set(["media", "microphone", "audioCapture", "speaker-selection"]);
+const ALLOWED_PERMISSIONS = new Set(["media", "microphone", "audioCapture", "speaker-selection", "clipboard-sanitized-write"]);
 
 function permissionAllowedFor(permission, details) {
   if (!ALLOWED_PERMISSIONS.has(permission)) return false;
   if (permission === "media") {
     const mediaTypes = details && Array.isArray(details.mediaTypes) ? details.mediaTypes : null;
-    if (mediaTypes && mediaTypes.length > 0 && !mediaTypes.includes("audio")) return false;
+    if (mediaTypes && mediaTypes.length > 0 && mediaTypes.some((t) => t !== "audio")) return false;
   }
   if (details && details.mediaType === "video") return false;
   return true;
@@ -264,6 +279,19 @@ function senderWindow(event) {
 }
 
 function registerIpc() {
+  ipcMain.on("app:config", (event) => {
+    event.returnValue = {
+      appVersion: app.getVersion() || process.env.npm_package_version || "1.5.3",
+      isRemoteServer: isRemoteMode,
+    };
+  });
+
+  ipcMain.on("deeplink:ready", (event) => {
+    if (!senderWindow(event)) return;
+    deepLinkListenerReady = true;
+    if (pendingDeepLinks.length > 0) flushDeepLinks();
+  });
+
   ipcMain.on("window:minimize", (event) => {
     const win = senderWindow(event);
     if (win) win.minimize();
@@ -297,40 +325,77 @@ function notifyMaximized(win) {
   win.webContents.send("window:maximized-changed", win.isMaximized());
 }
 
-function showLoadErrorDialog(url, errorCode, errorDescription) {
-  if (loadErrorDialogOpen) return;
-  loadErrorDialogOpen = true;
+async function switchToLocalFallback() {
+  const result = await startBundledServer();
+  if (result.error) {
+    logError(result.error);
+    dialog.showErrorBox("MashForge could not start offline", result.error);
+    app.quit();
+    return;
+  }
+  serverHandle = result.handle;
+  activeServerUrl = result.url;
+  isRemoteMode = false;
+  process.env.MASHFORGE_REMOTE_MODE = "0";
+  addTrustedOrigin(result.url);
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    rendererReady = false;
+    deepLinkListenerReady = false;
+    mainWindow.loadURL(result.url).catch((err) => logError("Local fallback load failed:", err));
+  } else {
+    createMainWindow(result.url);
+  }
+}
 
+async function promptUnreachableServer(url, detail) {
+  if (serverErrorDialogOpen) return;
+  serverErrorDialogOpen = true;
   const win = mainWindow && !mainWindow.isDestroyed() ? mainWindow : null;
   if (win && !win.isVisible()) win.show();
-
   const options = {
-    type: "error",
+    type: "warning",
     title: APP_NAME,
-    message: "MashForge failed to load",
-    detail: `${errorDescription || "Unknown error"} (${errorCode})\n${url}`,
-    buttons: ["Retry", "Quit"],
+    message: "Could not reach the shared MashForge server",
+    detail: `${detail}\n\nURL: ${url}\n\nIf your host PC restarted its tunnel, click Retry to discover the latest address, or start offline on this PC.`,
+    buttons: ["Retry shared server", "Start offline (local only)", "Quit"],
     defaultId: 0,
-    cancelId: 1,
+    cancelId: 2,
     noLink: true,
   };
-
-  let choice = 1;
+  let choice = 2;
   try {
     choice = win ? dialog.showMessageBoxSync(win, options) : dialog.showMessageBoxSync(options);
   } finally {
-    loadErrorDialogOpen = false;
+    serverErrorDialogOpen = false;
   }
-
   if (choice === 0) {
     devLoadRetries = 0;
-    if (win) {
+    const discovered = await discoverRemoteServer();
+    const nextUrl = discovered || url;
+    activeServerUrl = nextUrl;
+    isRemoteMode = Boolean(nextUrl && !isLoopbackUrl(nextUrl));
+    process.env.MASHFORGE_REMOTE_MODE = isRemoteMode ? "1" : "0";
+    addTrustedOrigin(nextUrl);
+    if (win && !win.isDestroyed()) {
       rendererReady = false;
-      win.loadURL(url).catch((err) => logError("Retry load failed:", err));
+      deepLinkListenerReady = false;
+      win.loadURL(nextUrl).catch((err) => logError("Retry load failed:", err));
+    } else {
+      createMainWindow(nextUrl);
     }
+  } else if (choice === 1) {
+    await switchToLocalFallback();
   } else {
     app.quit();
   }
+}
+
+function showLoadErrorDialog(url, errorCode, errorDescription) {
+  if (loadErrorDialogOpen) return;
+  loadErrorDialogOpen = true;
+  void promptUnreachableServer(url, `${errorDescription || "Connection error"} (${errorCode})`).finally(() => {
+    loadErrorDialogOpen = false;
+  });
 }
 
 function attachWebContentsHandlers(win, targetUrl) {
@@ -374,6 +439,7 @@ function attachWebContentsHandlers(win, targetUrl) {
       event && typeof event.isSameDocument === "boolean" ? event.isSameDocument : Boolean(legacyIsInPlace);
     if (isMainFrame && !isSameDocument) {
       rendererReady = false;
+      deepLinkListenerReady = false;
       rendererLoadedAt = 0;
     }
   });
@@ -384,6 +450,19 @@ function attachWebContentsHandlers(win, targetUrl) {
     devLoadRetries = 0;
     if (pendingDeepLinks.length > 0 && !deepLinkFlushTimer) {
       deepLinkFlushTimer = setTimeout(flushDeepLinks, DEEPLINK_FLUSH_DELAY_MS);
+    }
+  });
+
+  // Guard against Cloudflare 530 / 502 / 503 HTML error pages trapping the frameless window with no close button
+  wc.session.webRequest.onCompleted({ urls: ["http://*/*", "https://*/*"] }, (details) => {
+    if (details.resourceType !== "mainFrame") return;
+    if (details.webContentsId !== wc.id) return;
+    if (details.statusCode >= 500) {
+      logError(`Main frame returned HTTP ${details.statusCode} for ${details.url}`);
+      void promptUnreachableServer(
+        details.url || targetUrl,
+        `The shared server returned HTTP ${details.statusCode} (the host tunnel may be offline or restarting).`,
+      );
     }
   });
 
@@ -459,7 +538,7 @@ function createMainWindow(targetUrl) {
       preload: path.join(__dirname, "preload.cjs"),
       contextIsolation: true,
       nodeIntegration: false,
-      sandbox: false,
+      sandbox: true,
       spellcheck: false,
       webSecurity: true,
     },
@@ -574,16 +653,45 @@ function isLoopbackUrl(raw) {
   }
 }
 
-async function probeLocalServer(localUrl) {
+async function probeLocalServer(localUrl, expectedPublicUrl) {
   const normalized = normalizeHttpUrl(localUrl);
   if (!normalized) return null;
   try {
     const res = await fetch(`${normalized}/api/health`, { signal: AbortSignal.timeout(LOCAL_PROBE_TIMEOUT_MS) });
     if (!res.ok) return null;
     const data = await res.json();
-    return data && data.ok === true ? normalized : null;
+    if (!data || data.ok !== true || typeof data.version !== "string") return null;
+    if (expectedPublicUrl) {
+      try {
+        const netRes = await fetch(`${normalized}/api/network`, { signal: AbortSignal.timeout(LOCAL_PROBE_TIMEOUT_MS) });
+        if (netRes.ok) {
+          const net = await netRes.json();
+          const localPub = normalizeHttpUrl(net && net.publicUrl);
+          if (localPub && localPub !== expectedPublicUrl) {
+            // A different local MashForge instance is running; do not hijack from the shared server unless it matches.
+            return null;
+          }
+        }
+      } catch {
+        // ignore network check failure if health already passed
+      }
+    }
+    return normalized;
   } catch {
     return null;
+  }
+}
+
+async function probeRemoteHealth(url) {
+  const normalized = normalizeHttpUrl(url);
+  if (!normalized) return false;
+  try {
+    const res = await fetch(`${normalized}/api/health`, { signal: AbortSignal.timeout(REMOTE_PROBE_TIMEOUT_MS) });
+    if (!res.ok) return false;
+    const data = await res.json();
+    return Boolean(data && data.ok === true);
+  } catch {
+    return false;
   }
 }
 
@@ -591,23 +699,29 @@ async function discoverRemoteServer() {
   if (process.env.MASHFORGE_LOCAL_ONLY === "1") return null;
   if (remoteServerUrl) return remoteServerUrl;
   if (isDev) return null;
+  let discoveredRemote = null;
+  let discoveredLocal = DEFAULT_LOCAL_SHARED_URL;
   try {
     const separator = discoveryUrl.includes("?") ? "&" : "?";
     const res = await fetch(`${discoveryUrl}${separator}t=${Date.now()}`, { signal: AbortSignal.timeout(DISCOVERY_TIMEOUT_MS) });
-    if (!res.ok) return null;
-    const data = await res.json();
-    const local = await probeLocalServer(data && data.localUrl);
-    if (local) {
-      log(`Discovered local shared server: ${local}`);
-      return local;
-    }
-    const remote = normalizeHttpUrl(data && data.url);
-    if (remote) {
-      log(`Discovered shared server: ${remote}`);
-      return remote;
+    if (res.ok) {
+      const data = await res.json();
+      discoveredRemote = normalizeHttpUrl(data && data.url);
+      discoveredLocal = normalizeHttpUrl(data && data.localUrl) || DEFAULT_LOCAL_SHARED_URL;
+    } else {
+      log(`Shared server discovery returned HTTP ${res.status}`);
     }
   } catch (err) {
     log("Shared server discovery unavailable:", err && err.message ? err.message : String(err));
+  }
+  const local = await probeLocalServer(discoveredLocal, discoveredRemote);
+  if (local) {
+    log(`Discovered local shared server: ${local}`);
+    return local;
+  }
+  if (discoveredRemote) {
+    log(`Discovered shared server: ${discoveredRemote}`);
+    return discoveredRemote;
   }
   log("Using built-in shared server URL:", DEFAULT_SHARED_SERVER_URL);
   return DEFAULT_SHARED_SERVER_URL;
@@ -620,7 +734,8 @@ async function onReady() {
 
   let targetUrl;
   const effectiveRemoteUrl = await discoverRemoteServer();
-  process.env.MASHFORGE_REMOTE_MODE = effectiveRemoteUrl && !isLoopbackUrl(effectiveRemoteUrl) ? "1" : "0";
+  isRemoteMode = Boolean(effectiveRemoteUrl && !isLoopbackUrl(effectiveRemoteUrl));
+  process.env.MASHFORGE_REMOTE_MODE = isRemoteMode ? "1" : "0";
 
   if (effectiveRemoteUrl) {
     try {
@@ -672,6 +787,18 @@ async function onReady() {
   if (initialDeepLink) {
     log("Initial deep link:", initialDeepLink);
     queueDeepLink(initialDeepLink);
+  }
+
+  if (isRemoteMode) {
+    const healthy = await probeRemoteHealth(targetUrl);
+    if (!healthy) {
+      logError(`Remote shared server health check failed for ${targetUrl}`);
+      await promptUnreachableServer(
+        targetUrl,
+        "The shared MashForge server did not respond to its health check. Make sure the host PC is running the shared server.",
+      );
+      return;
+    }
   }
 
   createMainWindow(targetUrl);

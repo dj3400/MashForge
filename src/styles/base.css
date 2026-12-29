@@ -20,7 +20,7 @@
   -webkit-app-region: drag;
   user-select: none;
   position: relative;
-  z-index: 80;
+  z-index: 170;
 }
 
 .titlebar button,

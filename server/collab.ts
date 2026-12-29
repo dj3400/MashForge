@@ -301,42 +301,59 @@ export class CollabManager {
     return proposal;
   }
 
+  private readonly applyingProposals = new Set<string>();
+
   async applyProposal(profile: Profile, proposalId: string): Promise<{ proposal: CollabProposal; project: ModProject; session: CollabSession }> {
+    if (this.applyingProposals.has(proposalId)) {
+      fail(409, "PROPOSAL_APPLYING", "This proposal is already being applied");
+    }
     const proposal = this.store.findCollabProposal(proposalId);
     if (!proposal) fail(404, "PROPOSAL_NOT_FOUND", "Proposal not found");
     const session = this.store.findCollabSession(proposal.sessionId);
     if (!session) fail(404, "COLLAB_NOT_FOUND", "Collaboration session not found");
     this.requireMember(session, profile, ["owner", "editor"]);
     if (proposal.status !== "approved") fail(400, "PROPOSAL_NOT_APPROVED", "The proposal must be approved before it can be applied");
-    const projectRecord = this.projectById(proposal.projectId);
-    const owner = this.ownerFor(projectRecord);
-    const project = await this.mods.getProjectDetail(owner, proposal.projectId);
-    const revision = await this.mods.snapshotProject(project, `Before collaborative proposal: ${proposal.title}`, proposal.id);
     for (const file of proposal.files) {
       const rel = normalizeRelative(file.path);
       if (!rel) fail(400, "INVALID_PATH", `Unsafe proposal path: ${file.path}`);
-      const target = safeJoin(project.dir, rel);
-      if (file.action === "delete") {
-        await fsp.rm(target, { force: true }).catch(() => undefined);
-        continue;
+      if (file.action === "delete" && rel.toLowerCase() === "mashforge.mod.json") {
+        fail(400, "PROTECTED_FILE", "Cannot delete mashforge.mod.json");
       }
-      await fsp.mkdir(path.dirname(target), { recursive: true });
-      if (file.base64 !== undefined) await fsp.writeFile(target, Buffer.from(file.base64, "base64"));
-      else await fsp.writeFile(target, file.content ?? "", "utf8");
     }
-    const refreshed = await this.mods.getProjectDetail(owner, project.id);
-    refreshed.status = "draft";
-    refreshed.updatedAt = nowIso();
-    proposal.status = "applied";
-    proposal.appliedAt = nowIso();
-    proposal.appliedBy = profile.id;
-    proposal.revisionId = revision.id;
-    proposal.updatedAt = nowIso();
-    session.version += 1;
-    session.updatedAt = nowIso();
-    this.store.scheduleSave();
-    this.emit(session, proposal);
-    return { proposal, project: refreshed, session: this.decorate(session) };
+    this.applyingProposals.add(proposalId);
+    try {
+      const projectRecord = this.projectById(proposal.projectId);
+      const owner = this.ownerFor(projectRecord);
+      const project = await this.mods.getProjectDetail(owner, proposal.projectId);
+      const revision = await this.mods.snapshotProject(project, `Before collaborative proposal: ${proposal.title}`, proposal.id);
+      for (const file of proposal.files) {
+        const rel = normalizeRelative(file.path);
+        if (!rel) fail(400, "INVALID_PATH", `Unsafe proposal path: ${file.path}`);
+        const target = safeJoin(project.dir, rel);
+        if (file.action === "delete") {
+          await fsp.rm(target, { force: true }).catch(() => undefined);
+          continue;
+        }
+        await fsp.mkdir(path.dirname(target), { recursive: true });
+        if (file.base64 !== undefined) await fsp.writeFile(target, Buffer.from(file.base64, "base64"));
+        else await fsp.writeFile(target, file.content ?? "", "utf8");
+      }
+      const refreshed = await this.mods.getProjectDetail(owner, project.id);
+      refreshed.status = "draft";
+      refreshed.updatedAt = nowIso();
+      proposal.status = "applied";
+      proposal.appliedAt = nowIso();
+      proposal.appliedBy = profile.id;
+      proposal.revisionId = revision.id;
+      proposal.updatedAt = nowIso();
+      session.version += 1;
+      session.updatedAt = nowIso();
+      this.store.scheduleSave();
+      this.emit(session, proposal);
+      return { proposal, project: refreshed, session: this.decorate(session) };
+    } finally {
+      this.applyingProposals.delete(proposalId);
+    }
   }
 
   async sync(profile: Profile, projectId: string): Promise<CollabSyncState> {

@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Play, RadioTower, Sparkles, Star } from "lucide-react";
 import type { Mashup } from "../../shared/types";
 import { classNames, formatNumber } from "../lib/format";
+import { useApp } from "../state/AppContext";
 import { GamePair } from "./Brand";
 
 export function FeaturedCarousel({
@@ -13,6 +14,7 @@ export function FeaturedCarousel({
   onPlay: (mashup: Mashup) => void;
 }) {
   const navigate = useNavigate();
+  const { settings } = useApp();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const count = items.length;
@@ -31,30 +33,32 @@ export function FeaturedCarousel({
   );
 
   useEffect(() => {
-    if (paused || count < 2) return;
+    if (paused || count < 2 || settings.reduceMotion) return;
     timer.current = window.setInterval(() => go(1), 6500);
     return () => {
       if (timer.current) window.clearInterval(timer.current);
     };
-  }, [go, paused, count]);
+  }, [go, paused, count, settings.reduceMotion]);
+
+  const safeIndex = count > 0 ? index % count : 0;
 
   const slides = useMemo(() => {
     if (!count) return [];
     const out: { item: Mashup; offset: number; i: number }[] = [];
     for (let offset = -1; offset <= 1; offset++) {
-      const i = (index + offset + count) % count;
+      const i = (safeIndex + offset + count) % count;
       if (count === 2 && offset !== 0) {
-        const other = (index + (offset === -1 ? 1 : 1)) % count;
+        const other = (safeIndex + 1) % count;
         if (offset === -1) out.push({ item: items[other], offset, i: other });
         continue;
       }
       out.push({ item: items[i], offset, i });
     }
     return out;
-  }, [count, index, items]);
+  }, [count, safeIndex, items]);
 
   if (!count) return null;
-  const current = items[index];
+  const current = items[safeIndex];
 
   return (
     <section

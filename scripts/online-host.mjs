@@ -1,14 +1,21 @@
 import { spawn, spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const isWin = process.platform === "win32";
 const dataDir = process.env.MASHFORGE_ONLINE_DATA_DIR || path.join(os.homedir(), ".mashforge", "online-data");
-const port = Number(process.env.MASHFORGE_ONLINE_PORT || 8787);
+const port = Number(process.env.MASHFORGE_ONLINE_PORT || process.env.MASHFORGE_PORT || 8787);
 const localUrl = `http://127.0.0.1:${port}`;
-const cloudflared = process.env.CLOUDFLARED_BIN || path.join(os.homedir(), ".mashforge", "bin", "cloudflared.exe");
+const binName = isWin ? "cloudflared.exe" : "cloudflared";
+const cloudflared =
+  process.env.CLOUDFLARED_BIN ||
+  process.env.MASHFORGE_CLOUDFLARED ||
+  process.env.CLOUDFLARED_PATH ||
+  path.join(os.homedir(), ".mashforge", "bin", binName);
 const discoveryFile = path.join(repoRoot, "public-server.json");
 const serverEntry = path.join(repoRoot, "dist-server", "server.mjs");
 const dbFile = path.join(dataDir, "mashforge-db.json");
@@ -19,6 +26,8 @@ let serverProc = null;
 let tunnelUrl = null;
 let serverPublicUrl = null;
 let lastPublishedUrl = null;
+let lastBackupHash = null;
+let consecutiveTunnelFailures = 0;
 let busy = false;
 let stopping = false;
 
@@ -27,12 +36,41 @@ function log(...args) {
 }
 
 function killTree(proc) {
-  if (!proc || !proc.pid) return;
-  try {
-    spawnSync("taskkill", ["/pid", String(proc.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
-  } catch {
-    try { proc.kill(); } catch {}
+  if (!proc || !proc.pid || proc.exitCode !== null) return;
+  if (isWin) {
+    try {
+      spawnSync("taskkill", ["/pid", String(proc.pid), "/T", "/F"], { stdio: "ignore", windowsHide: true });
+    } catch {
+      try { proc.kill(); } catch {}
+    }
+  } else {
+    try { proc.kill("SIGTERM"); } catch {}
   }
+}
+
+async function stopServerGracefully(proc) {
+  if (!proc || !proc.pid || proc.exitCode !== null) return;
+  try { proc.kill("SIGTERM"); } catch {}
+  const deadline = Date.now() + 2000;
+  while (proc.exitCode === null && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  if (proc.exitCode === null) killTree(proc);
+}
+
+async function waitForHealth(url, timeoutMs = 15000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(2000) });
+      if (res.ok) {
+        const data = await res.json();
+        if (data && data.ok === true) return true;
+      }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 300));
+  }
+  return false;
 }
 
 function startTunnel() {
@@ -44,13 +82,18 @@ function startTunnel() {
     tunnelProc = proc;
     let buffer = "";
     let settled = false;
+    let timer = null;
     const onData = (chunk) => {
-      const text = chunk.toString();
-      buffer += text;
-      const match = buffer.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/);
-      if (match && !settled) {
+      if (settled) return;
+      buffer += chunk.toString();
+      if (buffer.length > 64 * 1024) buffer = buffer.slice(-16 * 1024);
+      const match = buffer.match(/https:\/\/[a-z0-9-]+\.trycloudflare\.com/i);
+      if (match) {
         settled = true;
+        if (timer) clearTimeout(timer);
+        buffer = "";
         tunnelUrl = match[0];
+        consecutiveTunnelFailures = 0;
         log("Tunnel URL:", tunnelUrl);
         resolve(tunnelUrl);
       }
@@ -58,15 +101,32 @@ function startTunnel() {
     proc.stdout.on("data", onData);
     proc.stderr.on("data", onData);
     proc.on("error", (err) => {
-      if (!settled) { settled = true; reject(err); }
+      if (!settled) {
+        settled = true;
+        if (timer) clearTimeout(timer);
+        if (tunnelProc === proc) tunnelProc = null;
+        reject(err);
+      }
     });
     proc.on("exit", (code) => {
       log("cloudflared exited", code);
-      if (tunnelProc === proc) tunnelProc = null;
-      if (!settled) { settled = true; reject(new Error(`cloudflared exited before printing a URL (${code})`)); }
+      if (tunnelProc === proc) {
+        tunnelProc = null;
+        tunnelUrl = null;
+      }
+      if (!settled) {
+        settled = true;
+        if (timer) clearTimeout(timer);
+        reject(new Error(`cloudflared exited before printing a URL (${code})`));
+      }
     });
-    setTimeout(() => {
-      if (!settled) { settled = true; reject(new Error("cloudflared did not print a URL within 30s")); }
+    timer = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        killTree(proc);
+        if (tunnelProc === proc) tunnelProc = null;
+        reject(new Error("cloudflared did not print a URL within 30s"));
+      }
     }, 30000);
   });
 }
@@ -100,37 +160,81 @@ function publishDiscovery(url) {
   if (lastPublishedUrl === url) return;
   let current = null;
   try { current = JSON.parse(fs.readFileSync(discoveryFile, "utf8")); } catch {}
-  if (current && current.url === url && current.localUrl === localUrl) {
-    lastPublishedUrl = url;
-    return;
+  const needsWrite = !current || current.url !== url || current.localUrl !== localUrl;
+  if (needsWrite) {
+    const content = `${JSON.stringify({ url, localUrl, updatedAt: new Date().toISOString() }, null, 2)}\n`;
+    fs.writeFileSync(discoveryFile, content);
   }
-  const content = `${JSON.stringify({ url, localUrl, updatedAt: new Date().toISOString() }, null, 2)}\n`;
-  fs.writeFileSync(discoveryFile, content);
-  lastPublishedUrl = url;
   if (process.env.MASHFORGE_AUTO_PUBLISH === "0") {
+    lastPublishedUrl = url;
     log("Discovery file updated locally (auto publish disabled)");
     return;
   }
-  const git = (...args) => spawnSync("git", args, { cwd: repoRoot, encoding: "utf8", windowsHide: true });
-  const add = git("add", "public-server.json");
-  const commit = git("commit", "-m", "Update shared server URL");
+  const gitEnv = { ...process.env, GIT_TERMINAL_PROMPT: "0", GCM_INTERACTIVE: "never" };
+  const git = (...args) =>
+    spawnSync("git", args, {
+      cwd: repoRoot,
+      encoding: "utf8",
+      windowsHide: true,
+      timeout: 20000,
+      env: gitEnv,
+    });
+  const add = git("add", "--", "public-server.json");
+  const commit = git("commit", "--only", "-m", "Update shared server URL", "--", "public-server.json");
   const push = git("push", "origin", "main");
   log("Discovery published:", add.status, commit.status, push.status, (push.stderr || "").trim().slice(-200));
+  if (push.status === 0) {
+    lastPublishedUrl = url;
+  } else {
+    log("Discovery push failed; will retry on next tick.");
+  }
 }
 
 function backupDatabase() {
   try {
     if (!fs.existsSync(dbFile)) return;
+    const raw = fs.readFileSync(dbFile, "utf8");
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.profiles)) {
+      log("Backup skipped: database JSON failed sanity check");
+      return;
+    }
+    const hash = crypto.createHash("sha256").update(raw, "utf8").digest("hex");
+    if (hash === lastBackupHash) return;
     fs.mkdirSync(backupDir, { recursive: true });
     const stamp = new Date().toISOString().replace(/[:.]/g, "-");
     const target = path.join(backupDir, `mashforge-db-${stamp}.json`);
-    fs.copyFileSync(dbFile, target);
+    fs.writeFileSync(target, raw, "utf8");
+    lastBackupHash = hash;
     const backups = fs.readdirSync(backupDir).filter((name) => name.startsWith("mashforge-db-") && name.endsWith(".json")).sort();
     for (const old of backups.slice(0, Math.max(0, backups.length - 30))) {
       try { fs.rmSync(path.join(backupDir, old), { force: true }); } catch {}
     }
   } catch (err) {
     log("Backup error:", err && err.message ? err.message : String(err));
+  }
+}
+
+async function probeTunnelHealth() {
+  if (!tunnelUrl || !serverProc || stopping || busy) return;
+  try {
+    const res = await fetch(`${tunnelUrl}/api/health`, { signal: AbortSignal.timeout(5000) });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && data.ok === true) {
+        consecutiveTunnelFailures = 0;
+        return;
+      }
+    }
+  } catch {}
+  consecutiveTunnelFailures += 1;
+  log(`Tunnel health probe failed (${consecutiveTunnelFailures}/3) for ${tunnelUrl}`);
+  if (consecutiveTunnelFailures >= 3) {
+    log("Restarting unresponsive tunnel...");
+    killTree(tunnelProc);
+    tunnelProc = null;
+    tunnelUrl = null;
+    consecutiveTunnelFailures = 0;
   }
 }
 
@@ -145,9 +249,13 @@ async function ensureHost() {
       await startTunnel();
     }
     if (!serverProc || serverPublicUrl !== tunnelUrl) {
-      killTree(serverProc);
+      await stopServerGracefully(serverProc);
       serverProc = null;
       startServer(tunnelUrl);
+      const healthy = await waitForHealth(localUrl, 15000);
+      if (!healthy) {
+        throw new Error(`Local MashForge server on ${localUrl} failed to become healthy`);
+      }
     }
     publishDiscovery(tunnelUrl);
   } catch (err) {
@@ -157,11 +265,20 @@ async function ensureHost() {
   }
 }
 
-process.on("SIGINT", () => { stopping = true; killTree(serverProc); killTree(tunnelProc); process.exit(0); });
-process.on("SIGTERM", () => { stopping = true; killTree(serverProc); killTree(tunnelProc); process.exit(0); });
+async function handleShutdown() {
+  if (stopping) return;
+  stopping = true;
+  await stopServerGracefully(serverProc);
+  killTree(tunnelProc);
+  process.exit(0);
+}
+
+process.on("SIGINT", () => { void handleShutdown(); });
+process.on("SIGTERM", () => { void handleShutdown(); });
 
 log("Starting MashForge shared host", { repoRoot, dataDir, port, cloudflared });
 backupDatabase();
 await ensureHost();
 setInterval(() => { void ensureHost(); }, 5000);
+setInterval(() => { void probeTunnelHealth(); }, 30000);
 setInterval(() => { backupDatabase(); }, 60000);

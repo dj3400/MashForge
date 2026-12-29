@@ -12,7 +12,8 @@ export interface WsBridge {
   voiceJoin(profileId: string, lobbyId: string): void;
   voiceLeave(profileId: string, lobbyId: string): void;
   voiceSpeaking(profileId: string, lobbyId: string, speaking: boolean): void;
-  lobbyList(): LobbySummary[];
+  canSignalVoice(fromProfileId: string, toProfileId: string): boolean;
+  lobbyList(profileId?: string): LobbySummary[];
   profileConnected(profileId: string): void;
   profileDisconnected(profileId: string): void;
 }
@@ -20,7 +21,15 @@ export interface WsBridge {
 interface ClientState {
   ws: WebSocket;
   profileId: string | null;
+  sessionId: string | null;
   subscribed: Set<string>;
+  voiceLobbies: Set<string>;
+  alive: boolean;
+}
+
+export interface WsAuthResult {
+  profile: Profile;
+  sessionId?: string | null;
 }
 
 export function sanitizeArenaInput(raw: unknown): ArenaInput {
@@ -37,19 +46,33 @@ export function sanitizeArenaInput(raw: unknown): ArenaInput {
 export class WsHub {
   private readonly store: Store;
   private readonly bridge: WsBridge;
-  private readonly authenticateToken: (token: string) => Profile | null;
+  private readonly authenticateToken: (token: string) => WsAuthResult | null;
+  private readonly checkOrigin?: (req: IncomingMessage, origin: string) => boolean;
   private readonly wss: WebSocketServer;
   private readonly clients = new Map<WebSocket, ClientState>();
   private readonly byProfile = new Map<string, Set<WebSocket>>();
   private readonly lobbySubs = new Map<string, Set<WebSocket>>();
   private readonly connectionsByIp = new Map<string, number>();
+  private heartbeatTimer: NodeJS.Timeout | null = null;
   private extraOnline = 0;
   private attached = false;
 
-  constructor(store: Store, bridge: WsBridge, authenticateToken?: (token: string) => Profile | null) {
+  constructor(
+    store: Store,
+    bridge: WsBridge,
+    authenticateToken?: (token: string) => WsAuthResult | Profile | null,
+    checkOrigin?: (req: IncomingMessage, origin: string) => boolean,
+  ) {
     this.store = store;
     this.bridge = bridge;
-    this.authenticateToken = authenticateToken ?? (() => null);
+    this.checkOrigin = checkOrigin;
+    this.authenticateToken = (token) => {
+      if (!authenticateToken) return null;
+      const result = authenticateToken(token);
+      if (!result) return null;
+      if ("profile" in result) return result;
+      return { profile: result, sessionId: null };
+    };
     this.wss = new WebSocketServer({
       noServer: true,
       maxPayload: 256 * 1024,
@@ -64,6 +87,30 @@ export class WsHub {
   attach(server: HttpServer): void {
     if (this.attached) return;
     this.attached = true;
+    this.heartbeatTimer = setInterval(() => {
+      for (const [ws, state] of this.clients.entries()) {
+        if (!state.alive) {
+          try {
+            ws.terminate();
+          } catch {
+            // ignore
+          }
+          continue;
+        }
+        state.alive = false;
+        try {
+          ws.ping();
+        } catch {
+          try {
+            ws.terminate();
+          } catch {
+            // ignore
+          }
+        }
+      }
+    }, 25_000);
+    this.heartbeatTimer.unref?.();
+
     server.on("upgrade", (req: IncomingMessage, socket: Duplex, head: Buffer) => {
       let pathname = "";
       let token: string | null = null;
@@ -83,16 +130,25 @@ export class WsHub {
         socket.destroy();
         return;
       }
-      let profileId: string | null = null;
-      if (token) {
-        const profile = this.authenticateToken(token);
-        if (!profile) {
-          socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
-          socket.destroy();
-          return;
-        }
-        profileId = profile.id;
+      const origin = req.headers.origin;
+      if (origin && this.checkOrigin && !this.checkOrigin(req, origin)) {
+        socket.write("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+        socket.destroy();
+        return;
       }
+      if (!token) {
+        socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
+        socket.destroy();
+        return;
+      }
+      const authResult = this.authenticateToken(token);
+      if (!authResult) {
+        socket.write("HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n");
+        socket.destroy();
+        return;
+      }
+      const profileId = authResult.profile.id;
+      const sessionId = authResult.sessionId ?? null;
       const ip = clientAddress(req);
       const active = this.connectionsByIp.get(ip) || 0;
       if (active >= 50) {
@@ -108,7 +164,7 @@ export class WsHub {
             if (next <= 0) this.connectionsByIp.delete(ip);
             else this.connectionsByIp.set(ip, next);
           });
-          this.handleConnection(ws, profileId);
+          this.handleConnection(ws, profileId, sessionId);
         });
       } catch {
         socket.destroy();
@@ -116,10 +172,21 @@ export class WsHub {
     });
   }
 
-  private handleConnection(ws: WebSocket, authenticatedProfileId: string | null): void {
-    const state: ClientState = { ws, profileId: null, subscribed: new Set() };
+  private handleConnection(ws: WebSocket, authenticatedProfileId: string | null, sessionId: string | null): void {
+    const state: ClientState = {
+      ws,
+      profileId: null,
+      sessionId,
+      subscribed: new Set(),
+      voiceLobbies: new Set(),
+      alive: true,
+    };
     this.clients.set(ws, state);
+    ws.on("pong", () => {
+      state.alive = true;
+    });
     ws.on("message", (data) => {
+      state.alive = true;
       this.handleMessage(state, data);
     });
     ws.on("close", () => {
@@ -164,7 +231,7 @@ export class WsHub {
     }
 
     this.sendToSocket(state.ws, { type: "hello", profileId, online: this.onlineCount() });
-    this.sendToSocket(state.ws, { type: "lobby:list", lobbies: this.bridge.lobbyList() });
+    this.sendToSocket(state.ws, { type: "lobby:list", lobbies: this.bridge.lobbyList(profileId) });
     this.bridge.profileConnected(profileId);
     if (profile && !profile.isBot) {
       this.broadcast({
@@ -196,8 +263,26 @@ export class WsHub {
     }
     state.subscribed.clear();
     const profileId = state.profileId;
+    const voiceLobbies = [...state.voiceLobbies];
+    state.voiceLobbies.clear();
     if (!profileId) return;
     this.unbindProfile(state, profileId);
+    // If this specific tab/socket was in voice and no other socket for this profile is in that voice lobby, leave voice cleanly.
+    if (voiceLobbies.length > 0) {
+      const remaining = this.byProfile.get(profileId);
+      for (const lobbyId of voiceLobbies) {
+        let stillInVoiceOnAnotherTab = false;
+        if (remaining) {
+          for (const otherWs of remaining) {
+            if (this.clients.get(otherWs)?.voiceLobbies.has(lobbyId)) {
+              stillInVoiceOnAnotherTab = true;
+              break;
+            }
+          }
+        }
+        if (!stillInVoiceOnAnotherTab) this.bridge.voiceLeave(profileId, lobbyId);
+      }
+    }
     if (this.byProfile.has(profileId)) return;
 
     const profile = this.store.findProfile(profileId);
@@ -239,8 +324,14 @@ export class WsHub {
         return;
       }
       case "lobby:subscribe": {
+        const profileId = state.profileId;
         const lobbyId = typeof msg.lobbyId === "string" ? msg.lobbyId : "";
-        if (!lobbyId) return;
+        if (!profileId || !lobbyId) return;
+        const lobby = this.bridge.getLobby(lobbyId);
+        if (lobby && lobby.visibility === "private" && !lobby.players.some((p) => p.id === profileId)) {
+          this.sendToSocket(state.ws, { type: "error", code: "FORBIDDEN", message: "Not authorized to subscribe to private lobby" } as unknown as WsServerEvent);
+          return;
+        }
         state.subscribed.add(lobbyId);
         let subs = this.lobbySubs.get(lobbyId);
         if (!subs) {
@@ -248,7 +339,6 @@ export class WsHub {
           this.lobbySubs.set(lobbyId, subs);
         }
         subs.add(state.ws);
-        const lobby = this.bridge.getLobby(lobbyId);
         if (lobby) this.sendToSocket(state.ws, { type: "lobby:update", lobby });
         return;
       }
@@ -281,6 +371,7 @@ export class WsHub {
         const profileId = state.profileId;
         const lobbyId = typeof msg.lobbyId === "string" ? msg.lobbyId : "";
         if (!profileId || !lobbyId) return;
+        state.voiceLobbies.add(lobbyId);
         this.bridge.voiceJoin(profileId, lobbyId);
         return;
       }
@@ -288,6 +379,7 @@ export class WsHub {
         const profileId = state.profileId;
         const lobbyId = typeof msg.lobbyId === "string" ? msg.lobbyId : "";
         if (!profileId || !lobbyId) return;
+        state.voiceLobbies.delete(lobbyId);
         this.bridge.voiceLeave(profileId, lobbyId);
         return;
       }
@@ -295,6 +387,7 @@ export class WsHub {
         const profileId = state.profileId;
         const to = typeof msg.to === "string" ? msg.to : "";
         if (!profileId || !to) return;
+        if (!this.bridge.canSignalVoice(profileId, to)) return;
         this.sendToProfile(to, { type: "voice:signal", from: profileId, to, data: msg.data });
         return;
       }
@@ -427,7 +520,49 @@ export class WsHub {
     return this.byProfile.size;
   }
 
+  connectedProfileIds(): string[] {
+    return [...this.byProfile.keys()];
+  }
+
+  disconnectSession(sessionId: string): void {
+    for (const [ws, state] of this.clients.entries()) {
+      if (state.sessionId === sessionId) {
+        try {
+          ws.close(4001, "Session revoked");
+        } catch {
+          try {
+            ws.terminate();
+          } catch {
+            // ignore
+          }
+        }
+      }
+    }
+  }
+
+  disconnectProfileSessions(profileId: string, exceptSessionId?: string): void {
+    const set = this.byProfile.get(profileId);
+    if (!set) return;
+    for (const ws of [...set]) {
+      const state = this.clients.get(ws);
+      if (exceptSessionId && state?.sessionId === exceptSessionId) continue;
+      try {
+        ws.close(4001, "Session revoked");
+      } catch {
+        try {
+          ws.terminate();
+        } catch {
+          // ignore
+        }
+      }
+    }
+  }
+
   close(): void {
+    if (this.heartbeatTimer) {
+      clearInterval(this.heartbeatTimer);
+      this.heartbeatTimer = null;
+    }
     for (const ws of this.clients.keys()) {
       try {
         ws.terminate();

@@ -21,12 +21,14 @@ export class MashForgeSocket {
     this.profileId = profileId;
     this.sessionToken = sessionToken ?? null;
     this.closedByUser = false;
+    this.reconnectAttempt = 0;
     this.open();
   }
 
   disconnect() {
     this.closedByUser = true;
     this.clearTimers();
+    this.queued = [];
     if (this.ws) {
       try {
         this.ws.close();
@@ -45,7 +47,15 @@ export class MashForgeSocket {
 
   private open() {
     if (!this.profileId || !this.sessionToken) return;
-    this.clearReconnect();
+    this.clearTimers();
+    if (this.ws) {
+      try {
+        this.ws.close();
+      } catch {
+        /* ignore */
+      }
+      this.ws = null;
+    }
     this.setStatus("connecting");
     let ws: WebSocket;
     try {
@@ -75,7 +85,7 @@ export class MashForgeSocket {
       }
       if (msg.type === "pong") {
         this.latency = Math.max(0, Date.now() - msg.t);
-        this.emit("latency", this.latency);
+        this.emit("latency", { latency: this.latency });
         return;
       }
       this.emit(msg.type, msg);

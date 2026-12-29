@@ -70,7 +70,14 @@ function killProcessTree(child: ChildProcess): void {
   }
   if (process.platform === "win32") {
     try {
-      spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+      const res = spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+      if (res.error || res.status !== 0) {
+        try {
+          child.kill();
+        } catch {
+          // ignore
+        }
+      }
     } catch {
       try {
         child.kill();
@@ -183,22 +190,32 @@ async function injectRecentProject(homeDir: string, projectId: string, workDir: 
 class CdpConnection {
   private ws: WebSocket;
   private nextId = 0;
-  private pending = new Map<number, (message: any) => void>();
+  private pending = new Map<number, { resolve: (message: any) => void; reject: (err: Error) => void; timer: NodeJS.Timeout }>();
 
   constructor(ws: WebSocket) {
     this.ws = ws;
+    const rejectAll = (err: Error) => {
+      for (const entry of this.pending.values()) {
+        clearTimeout(entry.timer);
+        entry.reject(err);
+      }
+      this.pending.clear();
+    };
     ws.on("message", (data) => {
       try {
         const message = JSON.parse(String(data));
         if (message.id && this.pending.has(message.id)) {
-          const resolve = this.pending.get(message.id)!;
+          const entry = this.pending.get(message.id)!;
           this.pending.delete(message.id);
-          resolve(message);
+          clearTimeout(entry.timer);
+          entry.resolve(message);
         }
       } catch {
         // ignore malformed CDP frames
       }
     });
+    ws.on("close", () => rejectAll(new Error("FreeCode CDP connection closed")));
+    ws.on("error", (err) => rejectAll(err instanceof Error ? err : new Error(String(err))));
   }
 
   static async connect(url: string): Promise<CdpConnection> {
@@ -210,11 +227,21 @@ class CdpConnection {
     return new CdpConnection(ws);
   }
 
-  send(method: string, params: Record<string, unknown> = {}): Promise<any> {
-    return new Promise((resolve) => {
+  send(method: string, params: Record<string, unknown> = {}, timeoutMs = 30_000): Promise<any> {
+    return new Promise((resolve, reject) => {
       const id = ++this.nextId;
-      this.pending.set(id, resolve);
-      this.ws.send(JSON.stringify({ id, method, params }));
+      const timer = setTimeout(() => {
+        if (this.pending.delete(id)) reject(new Error(`FreeCode CDP ${method} timed out`));
+      }, timeoutMs);
+      timer.unref?.();
+      this.pending.set(id, { resolve, reject, timer });
+      try {
+        this.ws.send(JSON.stringify({ id, method, params }));
+      } catch (err) {
+        clearTimeout(timer);
+        this.pending.delete(id);
+        reject(err instanceof Error ? err : new Error(String(err)));
+      }
     });
   }
 
@@ -305,7 +332,11 @@ async function launchFreecode(options: {
     closed = true;
     cdp.close();
     killProcessTree(child);
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    child.stdout?.destroy();
+    child.stderr?.destroy();
+    child.stdin?.destroy();
+    child.unref?.();
+    await new Promise((resolve) => setTimeout(resolve, 300));
     for (const pid of listOpencodePids()) {
       if (!beforeOpencode.has(pid)) killPid(pid);
     }

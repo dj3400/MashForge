@@ -268,23 +268,31 @@ export class Store {
   async init(): Promise<void> {
     await fsp.mkdir(this.dataDir, { recursive: true });
     let loaded: DB | null = null;
+    const backupFile = `${this.file}.bak`;
     try {
       const text = await fsp.readFile(this.file, "utf8");
       loaded = mergeDb(JSON.parse(text) as unknown);
     } catch (err) {
       const code = (err as NodeJS.ErrnoException).code;
       if (code !== "ENOENT") {
-        const backup = `${this.file}.corrupt-${Date.now()}`;
+        const corruptBackup = `${this.file}.corrupt-${Date.now()}`;
         try {
-          await fsp.rename(this.file, backup);
-          console.error(`[mashforge] database was unreadable; preserved the original at ${backup}`);
+          await fsp.rename(this.file, corruptBackup);
+          console.error(`[mashforge] database was unreadable; preserved the original at ${corruptBackup}`);
         } catch {
           try {
-            await fsp.copyFile(this.file, backup);
-            console.error(`[mashforge] database was unreadable; copied the original to ${backup}`);
+            await fsp.copyFile(this.file, corruptBackup);
+            console.error(`[mashforge] database was unreadable; copied the original to ${corruptBackup}`);
           } catch {
             console.error("[mashforge] database was unreadable and could not be backed up");
           }
+        }
+        try {
+          const fallbackText = await fsp.readFile(backupFile, "utf8");
+          loaded = mergeDb(JSON.parse(fallbackText) as unknown);
+          console.error(`[mashforge] recovered database from ${backupFile}`);
+        } catch {
+          // No valid .bak fallback available
         }
       }
     }
@@ -472,11 +480,33 @@ export class Store {
   private async writeSnapshot(snapshot: string): Promise<void> {
     await fsp.mkdir(this.dataDir, { recursive: true });
     const tmp = `${this.file}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2, 8)}.tmp`;
+    const backupFile = `${this.file}.bak`;
     await fsp.writeFile(tmp, snapshot, "utf8");
     try {
-      await fsp.rename(tmp, this.file);
-    } catch {
-      await fsp.copyFile(tmp, this.file);
+      // Preserve last known-good snapshot as .bak before replacing the primary file
+      await fsp.copyFile(this.file, backupFile).catch(() => undefined);
+      let renamed = false;
+      let lastErr: unknown = null;
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        try {
+          await fsp.rename(tmp, this.file);
+          renamed = true;
+          break;
+        } catch (err) {
+          lastErr = err;
+          const code = (err as NodeJS.ErrnoException)?.code;
+          if (code !== "EPERM" && code !== "EACCES" && code !== "EBUSY") break;
+          await new Promise((resolve) => setTimeout(resolve, 25 * (attempt + 1)));
+        }
+      }
+      if (!renamed) {
+        try {
+          await fsp.copyFile(tmp, this.file);
+        } catch {
+          throw lastErr;
+        }
+      }
+    } finally {
       await fsp.unlink(tmp).catch(() => undefined);
     }
   }
@@ -519,7 +549,11 @@ export class Store {
       clearTimeout(this.saveTimer);
       this.saveTimer = null;
     }
-    await this.flush();
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      await this.flush();
+      if (!this.dirty) break;
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    }
   }
 
   // ---- profiles ----

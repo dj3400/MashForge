@@ -67,7 +67,8 @@ export function safeJoin(root: string, relative: string): string {
   const cleaned = relative.replace(/\\/g, "/").replace(/^\/+/, "");
   const resolved = path.resolve(root, cleaned);
   const rootResolved = path.resolve(root);
-  if (resolved !== rootResolved && !resolved.startsWith(rootResolved + path.sep)) {
+  const rel = path.relative(normalizeForCompare(rootResolved), normalizeForCompare(resolved));
+  if (rel !== "" && (rel.startsWith("..") || path.isAbsolute(rel))) {
     throw new Error(`Path escapes allowed root: ${relative}`);
   }
   const rootReal = realpathOrNull(rootResolved);
@@ -250,6 +251,15 @@ export async function disableOverlay(install: ModInstallRecord, sourceDir?: stri
       await fsp.copyFile(target, disabled);
     } else {
       continue;
+    }
+    if (file.existed && file.backupPath) {
+      const backup = safeJoin(install.backupDir, file.backupPath);
+      if (await pathExists(backup)) {
+        await fsp.mkdir(path.dirname(target), { recursive: true });
+        await fsp.copyFile(backup, target);
+        file.enabled = false;
+        continue;
+      }
     }
     await fsp.rm(target, { force: true });
     file.enabled = false;

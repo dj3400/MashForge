@@ -145,7 +145,16 @@ export function CopyToAgentPanel({ fixedProjectId, initialTaskId }: { fixedProje
   }, [fileFilter, projectTasks]);
 
   const loadProjects = useCallback(async () => {
-    if (fixedProjectId) return;
+    if (fixedProjectId) {
+      try {
+        const res = await apiClient.project(fixedProjectId);
+        setProjects(res.project ? [res.project] : []);
+        setProjectId(fixedProjectId);
+      } catch {
+        setProjects([]);
+      }
+      return;
+    }
     try {
       const res = await apiClient.projects();
       setProjects(res.projects || []);

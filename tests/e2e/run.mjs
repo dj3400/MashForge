@@ -21,9 +21,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.resolve(__dirname, "..", "..");
 const PORT = 8799;
 const BASE = `http://127.0.0.1:${PORT}`;
-const CHROME_PATH = "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
+const CHROME_PATH = [
+  process.env.MASHFORGE_CHROME_PATH,
+  "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+  "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+  path.join(process.env.LOCALAPPDATA || "", "Google", "Chrome", "Application", "chrome.exe"),
+  "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+].find((p) => p && fs.existsSync(p)) || "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe";
 const SHOTS_DIR = path.join(__dirname, "screenshots");
-const QA_ROOT = path.join(os.homedir(), ".capy", "work", "mashforge-qa");
+const QA_ROOT = path.join(os.tmpdir(), "mashforge-qa");
 const DATA_DIR = path.join(QA_ROOT, `data-${new Date().toISOString().replace(/[:.]/g, "-")}`);
 const IS_WIN = process.platform === "win32";
 const DEFAULT_TIMEOUT = 10000;

@@ -202,6 +202,9 @@ export function Project() {
   const openFile = useCallback(
     async (filePath: string) => {
       if (!project) return;
+      if (filePath !== selectedPath && fileContent !== originalContent) {
+        if (!window.confirm("You have unsaved edits in the current file. Discard changes?")) return;
+      }
       setFileLoading(true);
       try {
         const res = await apiClient.projectFile(project.id, filePath);
@@ -214,7 +217,7 @@ export function Project() {
         setFileLoading(false);
       }
     },
-    [project, toast],
+    [fileContent, originalContent, project, selectedPath, toast],
   );
 
   const saveFile = async () => {
@@ -578,44 +581,50 @@ export function Project() {
           <button className="btn btn-secondary btn-sm" onClick={openMetadata}>
             <Pencil size={14} /> Edit details
           </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => navigate(`/agent-bridge?project=${encodeURIComponent(project.id)}`)}>
-            <ClipboardCopy size={14} /> Copy to Agent
-          </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => navigate(`/upload?project=${encodeURIComponent(project.id)}&game=${encodeURIComponent(project.gameSlug)}`)}>
-            <UploadCloud size={14} /> Upload files
-          </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => void validate()} disabled={busy !== null}>
-            {busy === "Validate" ? <LoaderCircle size={14} className="spin" /> : <ShieldCheck size={14} />} Validate
-          </button>
-          <button className="btn btn-secondary btn-sm" onClick={() => void build()} disabled={busy !== null}>
-            {busy === "Build" ? <LoaderCircle size={14} className="spin" /> : <Hammer size={14} />} Build
-          </button>
-          {install ? (
+          {isOwner && (
             <>
-              <button className="btn btn-secondary btn-sm" onClick={() => void toggleEnabled()} disabled={busy !== null}>
-                <Wrench size={14} /> {install.status === "disabled" ? "Enable" : "Disable"}
+              <button className="btn btn-secondary btn-sm" onClick={() => navigate(`/agent-bridge?project=${encodeURIComponent(project.id)}`)}>
+                <ClipboardCopy size={14} /> Copy to Agent
               </button>
-              <button className="btn btn-secondary btn-sm" onClick={() => void uninstallProject()} disabled={busy !== null}>
-                <Trash2 size={14} /> Uninstall
+              <button className="btn btn-secondary btn-sm" onClick={() => navigate(`/upload?project=${encodeURIComponent(project.id)}&game=${encodeURIComponent(project.gameSlug)}`)}>
+                <UploadCloud size={14} /> Upload files
+              </button>
+              <button className="btn btn-secondary btn-sm" onClick={() => void validate()} disabled={busy !== null}>
+                {busy === "Validate" ? <LoaderCircle size={14} className="spin" /> : <ShieldCheck size={14} />} Validate
+              </button>
+              <button className="btn btn-secondary btn-sm" onClick={() => void build()} disabled={busy !== null}>
+                {busy === "Build" ? <LoaderCircle size={14} className="spin" /> : <Hammer size={14} />} Build
+              </button>
+              {install ? (
+                <>
+                  <button className="btn btn-secondary btn-sm" onClick={() => void toggleEnabled()} disabled={busy !== null}>
+                    <Wrench size={14} /> {install.status === "disabled" ? "Enable" : "Disable"}
+                  </button>
+                  <button className="btn btn-secondary btn-sm" onClick={() => void uninstallProject()} disabled={busy !== null}>
+                    <Trash2 size={14} /> Uninstall
+                  </button>
+                </>
+              ) : (
+                <button className="btn btn-secondary btn-sm" onClick={() => void installProject()} disabled={busy !== null}>
+                  {busy === "Install" ? <LoaderCircle size={14} className="spin" /> : <Download size={14} />} Install
+                </button>
+              )}
+              <button className="btn btn-primary btn-sm" onClick={() => void launch()} disabled={busy !== null}>
+                {busy === "Launch" ? <LoaderCircle size={14} className="spin" /> : <Play size={14} />} Launch game
+              </button>
+              <button className="btn btn-primary btn-sm" onClick={() => void publish()} disabled={busy !== null}>
+                {busy === "Publish" ? <LoaderCircle size={14} className="spin" /> : <Rocket size={14} />} Publish
               </button>
             </>
-          ) : (
-            <button className="btn btn-secondary btn-sm" onClick={() => void installProject()} disabled={busy !== null}>
-              {busy === "Install" ? <LoaderCircle size={14} className="spin" /> : <Download size={14} />} Install
-            </button>
           )}
-          <button className="btn btn-primary btn-sm" onClick={() => void launch()} disabled={busy !== null}>
-            {busy === "Launch" ? <LoaderCircle size={14} className="spin" /> : <Play size={14} />} Launch game
-          </button>
-          <button className="btn btn-primary btn-sm" onClick={() => void publish()} disabled={busy !== null}>
-            {busy === "Publish" ? <LoaderCircle size={14} className="spin" /> : <Rocket size={14} />} Publish
-          </button>
           <button className="btn btn-secondary btn-sm" onClick={() => void exportProject()}>
             <UploadCloud size={14} /> Export
           </button>
-          <button className="btn btn-ghost btn-sm btn-icon" onClick={() => void deleteProject()} title="Delete project" aria-label="Delete project">
-            <Trash2 size={15} />
-          </button>
+          {isOwner && (
+            <button className="btn btn-ghost btn-sm btn-icon" onClick={() => void deleteProject()} title="Delete project" aria-label="Delete project">
+              <Trash2 size={15} />
+            </button>
+          )}
         </div>
       </div>
 

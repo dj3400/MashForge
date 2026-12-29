@@ -45,6 +45,7 @@ export function Play() {
   }, []);
 
   useEffect(() => {
+    if (arenaIdParam && arenaIdParam === arenaIdRef.current && state) return;
     let cancelled = false;
     setLoading(true);
     setError(null);
@@ -65,6 +66,8 @@ export function Play() {
           next.set("arena", id);
           setSearchParams(next, { replace: true });
         } else {
+          setArenaId(id);
+          arenaIdRef.current = id;
           const res = await apiClient.arena(id);
           if (cancelled) return;
           setState(res.state);
@@ -141,12 +144,23 @@ export function Play() {
     };
   }, [lobbyId]);
 
-  // Register with the arena loop once WS is open
+  // Register with the arena loop once WS is open and re-subscribe lobby chat on reconnect
   useEffect(() => {
-    if (!arenaId || wsStatus !== "open" || registeredRef.current) return;
+    if (!arenaId || wsStatus !== "open") return;
+    if (lobbyId) socket.send({ type: "lobby:subscribe", lobbyId });
+    if (registeredRef.current) return;
     registeredRef.current = true;
     registerInput({ up: false, down: false, left: false, right: false });
-  }, [arenaId, registerInput, wsStatus]);
+  }, [arenaId, lobbyId, registerInput, wsStatus]);
+
+  // Leave arena cleanly if user navigates away without clicking Leave
+  useEffect(() => {
+    return () => {
+      if (!leavingRef.current && arenaIdRef.current) {
+        socket.send({ type: "arena:leave", arenaId: arenaIdRef.current });
+      }
+    };
+  }, []);
 
   // Re-register on reconnect
   useEffect(() => {

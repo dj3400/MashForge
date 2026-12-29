@@ -7,6 +7,7 @@ import { Modal } from "./Modal";
 import { REGIONS } from "../lib/constants";
 import { classNames } from "../lib/format";
 import { GamePair } from "./Brand";
+import { useApp } from "../state/AppContext";
 
 export function CreateLobbyModal({
   open,
@@ -22,13 +23,14 @@ export function CreateLobbyModal({
   onCreated: (lobby: Lobby) => void;
 }) {
   const navigate = useNavigate();
+  const { settings } = useApp();
   const [options, setOptions] = useState<Mashup[]>(mashups || []);
   const [loaded, setLoaded] = useState(false);
   const [slug, setSlug] = useState(defaultMashupSlug || "");
   const [name, setName] = useState("");
   const [visibility, setVisibility] = useState<"private" | "public">("private");
-  const [maxPlayers, setMaxPlayers] = useState(16);
-  const [region, setRegion] = useState("auto");
+  const [maxPlayers, setMaxPlayers] = useState(settings.defaultMaxPlayers || 16);
+  const [region, setRegion] = useState(settings.region || "auto");
   const [voice, setVoice] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -40,7 +42,8 @@ export function CreateLobbyModal({
     setName("");
     setVisibility("private");
     setVoice(true);
-    setRegion("auto");
+    setMaxPlayers(settings.defaultMaxPlayers || 16);
+    setRegion(settings.region || "auto");
     setLoaded(false);
     if (mashups?.length) {
       setOptions(mashups);

@@ -169,7 +169,8 @@ export function MashupDetail() {
 
   const joinByCode = async (e: React.FormEvent) => {
     e.preventDefault();
-    const code = joinCode.trim().split("/").pop() || "";
+    const raw = joinCode.trim();
+    const code = raw.split(/[/?#]/).filter(Boolean).pop() || "";
     if (!code) return;
     setJoining(true);
     try {
@@ -474,7 +475,10 @@ export function MashupDetail() {
                         {g.storeUrl && (
                           <button
                             className="btn btn-ghost btn-sm"
-                            onClick={() => window.mashforge?.openExternal(g.storeUrl!) || window.open(g.storeUrl!, "_blank")}
+                            onClick={() => {
+                              if (window.mashforge?.openExternal) window.mashforge.openExternal(g.storeUrl!);
+                              else window.open(g.storeUrl!, "_blank", "noopener,noreferrer");
+                            }}
                             title="Open store page"
                           >
                             <ExternalLink size={13} />

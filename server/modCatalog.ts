@@ -375,7 +375,6 @@ export class ModCatalogManager {
     if (actual !== listing.sha256) fail(500, "ARCHIVE_HASH_MISMATCH", "The listing archive failed SHA-256 verification");
     listing.verified = true;
     listing.downloads += 1;
-    listing.updatedAt = nowIso();
     if (profile) {
       const record: ModDownloadRecord = {
         id: crypto.randomUUID(),

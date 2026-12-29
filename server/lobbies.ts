@@ -131,6 +131,13 @@ export class LobbyManager {
       };
       if (this.lobbies.has(lobby.id)) continue;
       this.lobbies.set(lobby.id, lobby);
+      for (const member of cleanedPlayers) {
+        const profile = this.store.findProfile(member.id);
+        if (profile && !profile.isBot) {
+          profile.currentLobbyId = lobby.id;
+          if (this.hub.isOnline(profile.id)) profile.status = "in-lobby";
+        }
+      }
     }
   }
 
@@ -303,7 +310,16 @@ export class LobbyManager {
   }
 
   private broadcastLobbyList(): void {
-    this.hub.broadcast({ type: "lobby:list", lobbies: this.listSummaries({}) });
+    const publicList = this.listSummaries({});
+    const connected = this.hub.connectedProfileIds();
+    const sentTo = new Set<string>();
+    for (const profileId of connected) {
+      sentTo.add(profileId);
+      this.hub.sendToProfile(profileId, { type: "lobby:list", lobbies: this.listSummaries({ profileId }) });
+    }
+    if (sentTo.size === 0) {
+      this.hub.broadcast({ type: "lobby:list", lobbies: publicList });
+    }
   }
 
   private broadcastVoiceState(lobby: Lobby, player: LobbyPlayer): void {
@@ -334,9 +350,28 @@ export class LobbyManager {
   private setProfileLobby(profile: Profile | undefined, lobbyId: string | null): void {
     if (!profile || profile.isBot) return;
     profile.currentLobbyId = lobbyId;
-    profile.status = lobbyId ? "in-lobby" : "online";
+    profile.status = !this.hub.isOnline(profile.id) ? "offline" : lobbyId ? "in-lobby" : "online";
     this.store.scheduleSave();
     this.hub.broadcastPresence(profile.id);
+  }
+
+  syncProfile(profile: Profile): void {
+    let changed = false;
+    for (const lobby of this.lobbies.values()) {
+      const member = lobby.players.find((p) => p.id === profile.id);
+      if (!member) continue;
+      member.name = profile.name;
+      member.handle = profile.handle;
+      member.avatarColor = profile.avatarColor;
+      member.avatarEmoji = profile.avatarEmoji;
+      lobby.updatedAt = nowIso();
+      this.broadcastLobbyUpdate(lobby);
+      changed = true;
+    }
+    if (changed) {
+      this.broadcastLobbyList();
+      this.persist();
+    }
   }
 
   private clearLobbyTimer(lobbyId: string): void {
@@ -465,7 +500,12 @@ export class LobbyManager {
     if (!key) fail(400, "INVALID_INPUT", "Provide a lobby code or lobbyId");
     const lobby = this.getLobby(key);
     if (!lobby) fail(404, "LOBBY_NOT_FOUND", "Lobby not found");
-    if (lobby.players.some((player) => player.id === profile.id)) return lobby;
+    const existing = lobby.players.find((player) => player.id === profile.id);
+    if (existing) {
+      existing.connected = this.hub.isOnline(profile.id);
+      if (profile.currentLobbyId !== lobby.id) this.setProfileLobby(profile, lobby.id);
+      return lobby;
+    }
     if (lobby.locked) fail(403, "LOBBY_LOCKED", "This lobby is locked");
     if (lobby.status === "playing") fail(409, "LOBBY_PLAYING", "This lobby is already in a match");
     if (lobby.players.length >= lobby.maxPlayers) fail(409, "LOBBY_FULL", "This lobby is full");
@@ -595,6 +635,22 @@ export class LobbyManager {
     this.broadcastLobbyList();
     this.persist();
     return { lobby };
+  }
+
+  resetToWaiting(profileId: string, lobbyIdOrCode: string): Lobby {
+    const lobby = this.getLobby(lobbyIdOrCode);
+    if (!lobby) fail(404, "LOBBY_NOT_FOUND", "Lobby not found");
+    if (lobby.hostId !== profileId) fail(403, "NOT_HOST", "Only the host can reset the lobby");
+    if (lobby.arenaId) {
+      this.arena.closeArena(lobby.arenaId);
+    }
+    lobby.status = "waiting";
+    lobby.arenaId = null;
+    lobby.updatedAt = nowIso();
+    this.broadcastLobbyUpdate(lobby);
+    this.broadcastLobbyList();
+    this.persist();
+    return lobby;
   }
 
   launchArena(lobby: Lobby): string {
@@ -754,6 +810,9 @@ export class LobbyManager {
     if (!lobby) fail(404, "LOBBY_NOT_FOUND", "Lobby not found");
     const player = lobby.players.find((p) => p.id === profileId);
     if (!player) fail(403, "NOT_IN_LOBBY", "You are not in this lobby");
+    if (input.inVoice && !lobby.voiceEnabled) {
+      fail(403, "VOICE_DISABLED", "Voice chat is disabled in this lobby");
+    }
     player.inVoice = Boolean(input.inVoice);
     if (input.muted !== undefined) player.muted = Boolean(input.muted);
     if (input.deafened !== undefined) player.deafened = Boolean(input.deafened);
@@ -779,7 +838,7 @@ export class LobbyManager {
 
   voiceJoin(profileId: string, lobbyIdOrCode: string): string[] | null {
     const lobby = this.getLobby(lobbyIdOrCode);
-    if (!lobby) return null;
+    if (!lobby || !lobby.voiceEnabled) return null;
     const player = lobby.players.find((p) => p.id === profileId);
     if (!player) return null;
     let set = this.voice.get(lobby.id);
@@ -818,6 +877,14 @@ export class LobbyManager {
     }
     this.broadcastVoicePeers(lobby);
     this.persist();
+  }
+
+  canSignalVoice(fromProfileId: string, toProfileId: string): boolean {
+    if (!fromProfileId || !toProfileId || fromProfileId === toProfileId) return false;
+    for (const set of this.voice.values()) {
+      if (set.has(fromProfileId) && set.has(toProfileId)) return true;
+    }
+    return false;
   }
 
   setSpeaking(profileId: string, lobbyIdOrCode: string, speaking: boolean): void {
@@ -871,6 +938,8 @@ export class LobbyManager {
     const target = this.store.findProfile(friendId);
     if (!target) fail(404, "PROFILE_NOT_FOUND", "Player not found");
     if (target.id === profileId) fail(400, "INVALID_INPUT", "You cannot invite yourself");
+    if (lobby.locked) fail(403, "LOBBY_LOCKED", "Unlock the lobby before inviting players");
+    if (lobby.players.length >= lobby.maxPlayers) fail(409, "LOBBY_FULL", "This lobby is full");
     const notification = this.store.addNotification(target.id, {
       type: "lobby",
       title: `${from.name} invited you to ${lobby.name}`,
@@ -882,6 +951,24 @@ export class LobbyManager {
   }
 
   // ---- arena callbacks ----
+
+  handleArenaRestarted(state: ArenaState): void {
+    if (!state.lobbyId) return;
+    const lobby = this.lobbies.get(state.lobbyId);
+    if (!lobby) return;
+    lobby.arenaId = state.id;
+    lobby.status = "playing";
+    lobby.updatedAt = nowIso();
+    this.broadcastLobbyUpdate(lobby);
+    this.hub.sendToLobby(lobby.id, this.playerIds(lobby), {
+      type: "lobby:started",
+      lobbyId: lobby.id,
+      arenaId: state.id,
+      mashupSlug: lobby.mashupSlug,
+    });
+    this.broadcastLobbyList();
+    this.persist();
+  }
 
   handleArenaEnded(state: ArenaState): void {
     if (!state.lobbyId) return;
