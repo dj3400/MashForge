@@ -31,6 +31,12 @@ const isDev =
   (!app.isPackaged && Boolean(process.env.MASHFORGE_DEV_URL || process.env.VITE_DEV_URL));
 const devUrl = process.env.MASHFORGE_DEV_URL || process.env.VITE_DEV_URL || DEFAULT_DEV_URL;
 const remoteServerUrl = (process.env.MASHFORGE_SERVER_URL || "").trim().replace(/\/+$/, "");
+const discoveryUrl = (
+  process.env.MASHFORGE_DISCOVERY_URL ||
+  "https://raw.githubusercontent.com/dj3400/MashForge/main/public-server.json"
+).trim();
+const DISCOVERY_TIMEOUT_MS = 4000;
+const LOCAL_PROBE_TIMEOUT_MS = 1500;
 
 let mainWindow = null;
 let serverHandle = null;
@@ -545,26 +551,78 @@ async function startBundledServer() {
   }
 }
 
+function normalizeHttpUrl(raw) {
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim().replace(/\/+$/, "");
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return trimmed;
+  } catch {
+    return null;
+  }
+}
+
+async function probeLocalServer(localUrl) {
+  const normalized = normalizeHttpUrl(localUrl);
+  if (!normalized) return null;
+  try {
+    const res = await fetch(`${normalized}/api/health`, { signal: AbortSignal.timeout(LOCAL_PROBE_TIMEOUT_MS) });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && data.ok === true ? normalized : null;
+  } catch {
+    return null;
+  }
+}
+
+async function discoverRemoteServer() {
+  if (process.env.MASHFORGE_LOCAL_ONLY === "1") return null;
+  if (remoteServerUrl) return remoteServerUrl;
+  if (isDev) return null;
+  try {
+    const separator = discoveryUrl.includes("?") ? "&" : "?";
+    const res = await fetch(`${discoveryUrl}${separator}t=${Date.now()}`, { signal: AbortSignal.timeout(DISCOVERY_TIMEOUT_MS) });
+    if (!res.ok) return null;
+    const data = await res.json();
+    const local = await probeLocalServer(data && data.localUrl);
+    if (local) {
+      log(`Discovered local shared server: ${local}`);
+      return local;
+    }
+    const remote = normalizeHttpUrl(data && data.url);
+    if (remote) {
+      log(`Discovered shared server: ${remote}`);
+      return remote;
+    }
+  } catch (err) {
+    log("Shared server discovery unavailable:", err && err.message ? err.message : String(err));
+  }
+  return null;
+}
+
 async function onReady() {
   registerIpc();
   configureSessionPermissions();
   Menu.setApplicationMenu(null);
 
   let targetUrl;
+  const effectiveRemoteUrl = await discoverRemoteServer();
 
-  if (remoteServerUrl) {
+  if (effectiveRemoteUrl) {
     try {
-      const parsed = new URL(remoteServerUrl);
+      const parsed = new URL(effectiveRemoteUrl);
       if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error("URL must start with http:// or https://");
     } catch (err) {
-      const message = `MASHFORGE_SERVER_URL is not a valid http(s) URL:\n${remoteServerUrl}\n\n${err && err.message ? err.message : String(err)}`;
+      const message = `MASHFORGE_SERVER_URL is not a valid http(s) URL:\n${effectiveRemoteUrl}\n\n${err && err.message ? err.message : String(err)}`;
       logError(message);
       dialog.showErrorBox("MashForge could not start", message);
       app.quit();
       return;
     }
-    targetUrl = remoteServerUrl;
-    activeServerUrl = remoteServerUrl;
+    targetUrl = effectiveRemoteUrl;
+    activeServerUrl = effectiveRemoteUrl;
     addTrustedOrigin(targetUrl);
     log(`Remote server mode: loading ${targetUrl}`);
   } else if (isDev) {

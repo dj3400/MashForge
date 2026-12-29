@@ -485,7 +485,7 @@ export function Settings() {
       <div className="page-head">
         <div className="page-head-left">
           <h1 className="page-title">Settings</h1>
-          <p className="page-sub">Profile, game library, downloads, voice, MashForge Net, and appearance — all stored locally on this PC.</p>
+          <p className="page-sub">Profile, game library, downloads, voice, MashForge Net, and appearance — all stored on your MashForge server.</p>
         </div>
       </div>
 
@@ -633,7 +633,7 @@ export function Settings() {
               <section className="panel">
                 <div className="panel-head">
                   <h2 className="panel-title">
-                    <Users size={18} /> Profiles on this PC
+                    <Users size={18} /> Profiles on this server
                   </h2>
                   <button
                     className="btn btn-secondary btn-sm"
@@ -1673,11 +1673,11 @@ export function Settings() {
                   <MashForgeMark size={54} />
                   <div>
                     <div className="about-title">MashForge</div>
-                    <div className="muted">Mashups and Mods · v1.4.9</div>
+                    <div className="muted">Mashups and Mods · v1.5.0</div>
                   </div>
                 </div>
                 <p className="about-copy">
-                  MashForge is a local-first desktop workspace for game mashups and mods. Discover and play mashups, keep your games
+                  MashForge is a desktop workspace for game mashups and mods. Discover and play mashups, keep your games
                   and projects in one place, create real mods with AI, and play with friends through invite-link lobbies and voice chat.
                 </p>
                 <div className="about-pills">

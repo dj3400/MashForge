@@ -127,7 +127,7 @@ export function Onboarding() {
             Invite friends.
           </h1>
           <p className="onboarding-lede">
-            Add your games, create mashups with AI, and play with friends. Everything runs locally on this PC.
+            Add your games, create mashups with AI, and play with friends. Everything runs through your MashForge server.
           </p>
           <div className="onboarding-steps">
             {LAUNCH_FEATURES.map((f, i) => {
@@ -146,7 +146,7 @@ export function Onboarding() {
             })}
           </div>
           <div className="onboarding-trust">
-            <ShieldCheck size={14} /> Local-first. No account required. Your data stays on this PC.
+            <ShieldCheck size={14} /> No account required. Your data stays on your MashForge server.
           </div>
         </section>
         <section className="onboarding-card">
@@ -266,7 +266,7 @@ export function Onboarding() {
           {existingProfiles.length > 0 && (
             <div className="onboarding-existing">
               <div className="onboarding-existing-title">
-                <Users size={14} /> Profiles on this PC
+                <Users size={14} /> Profiles on this server
               </div>
               <div className="onboarding-existing-list">
                 {existingProfiles.slice(0, 6).map((p) => (
@@ -337,7 +337,7 @@ export function Onboarding() {
           </div>
           <div className="onboarding-legal">
             <ShieldCheck size={14} />
-            <span>Your profile and data stay on this PC. Built-in Arena sessions are playable previews.</span>
+            <span>Your profile and data stay on your MashForge server. Built-in Arena sessions are playable previews.</span>
           </div>
         </section>
       </div>

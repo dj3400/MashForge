@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.5.0 — automatic shared server (2026-12-29)
+
+### Added
+
+- The desktop app now discovers the current shared server in the background from `public-server.json` and connects automatically. On the host PC it probes `localUrl` first (`http://127.0.0.1:8787`) so local auto sign-in still works; other PCs use the public `url`. No URL entry is needed.
+- `MASHFORGE_LOCAL_ONLY=1` forces the bundled local backend; `MASHFORGE_SERVER_URL` still overrides discovery; `MASHFORGE_DISCOVERY_URL` overrides the discovery file location.
+- Onboarding and Settings copy now says "MashForge server" instead of "this PC" so remote and local modes are both accurate.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, and `npm run test:server` (82/82) pass.
+- `npm run test:e2e` passes 66/66.
+- Packaged 1.5.0 smoke: `release/1.5.0/win-unpacked/MashForge.exe` launched with `MASHFORGE_LOCAL_ONLY=1` and isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.5.0"`, catalog total 1 (`mashforge-test-lab`), 0 public lobbies; player search by friend code, display name, and `@handle`, the no-match message, clicking a password-protected profile, and boot auto sign-in all verified; real MashForge data hash unchanged.
+- Discovery smoke: packaged 1.5.0 launched without `MASHFORGE_SERVER_URL` and loaded the shared server from `public-server.json` automatically.
+- Installer 1.5.0 smoke: silent install exited 0, installed version `1.5.0`, registered `mashforge://`, launched with preload `appVersion: "1.5.0"` and health `1.5.0`, catalog total 1, 0 public lobbies; silent uninstall exited 0, removed the executable and protocol key, and left the reference app and real MashForge data unchanged.
+- Packaging: `MashForge-Setup-1.5.0.exe` (159,689,284 bytes, SHA-256 `F7790C84E2E8922F552724C918215BF1C710C360D80280307BB90DBFDB733962`) and `MashForge-Portable-1.5.0.exe` (147,000,609 bytes, SHA-256 `55A95174F28C3CAC9C08A6EA255CA9F571EE36A8D0FE559F27ACC33F7684B13F`), unsigned. The frozen `v1.4.9-rc` and earlier assets were not rebuilt or modified.
+
 ## 1.4.9 — search by @handle (2026-12-28)
 
 ### Fixed
