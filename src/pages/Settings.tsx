@@ -76,6 +76,7 @@ export function Settings() {
     networkInfo,
     refreshLibrary,
   } = useApp();
+  const canLocalSwitch = Boolean(window.mashforge && !window.mashforge.isRemoteServer);
 
   const [name, setName] = useState(profile?.name || "");
   const [handle, setHandle] = useState(profile?.handle || "");
@@ -646,8 +647,8 @@ export function Settings() {
                   </button>
                 </div>
                 <p className="hint" style={{ marginBottom: 12 }}>
-                  Profiles are local and great for testing multiplayer: switch to a second profile, open a lobby, then switch back
-                  and join with the invite link.
+                  Profiles on this server are great for testing multiplayer: switch to a second profile on the host PC, open a lobby,
+                  then switch back and join with the invite link.
                 </p>
                 <div className="settings-profiles-list">
                   {profiles.map((p) => (
@@ -661,7 +662,7 @@ export function Settings() {
                         <span className="pill pill-green">
                           <Check size={12} /> Current
                         </span>
-                      ) : (
+                      ) : canLocalSwitch ? (
                         <button
                           className="btn btn-secondary btn-sm"
                           onClick={async () => {
@@ -671,7 +672,7 @@ export function Settings() {
                         >
                           Switch
                         </button>
-                      )}
+                      ) : null}
                     </div>
                   ))}
                 </div>
@@ -1673,7 +1674,7 @@ export function Settings() {
                   <MashForgeMark size={54} />
                   <div>
                     <div className="about-title">MashForge</div>
-                    <div className="muted">Mashups and Mods · v1.5.0</div>
+                    <div className="muted">Mashups and Mods · v1.5.1</div>
                   </div>
                 </div>
                 <p className="about-copy">

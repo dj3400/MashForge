@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.5.1 — remote onboarding cleanup (2026-12-29)
+
+### Fixed
+
+- On a remote server, the onboarding page now lists existing profiles as plain text with "Sign in below with your password, or create a new profile" instead of clickable local-only profile buttons that would fail with `LOCAL_ONLY`.
+- The Settings profile switcher is hidden on remote servers; the host PC still shows it and still auto signs in locally.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, and `npm run test:server` (82/82) pass.
+- `npm run test:e2e` passes 66/66.
+- Packaged 1.5.1 local smoke: `release/1.5.1/win-unpacked/MashForge.exe` launched with `MASHFORGE_LOCAL_ONLY=1` and isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, preload `appVersion: "1.5.1"`, catalog total 1 (`mashforge-test-lab`), 0 public lobbies; player search by friend code, display name, and `@handle`, the no-match message, clicking a password-protected profile, and boot auto sign-in all verified; real MashForge data hash unchanged.
+- Discovery smoke (host): packaged 1.5.1 launched without `MASHFORGE_SERVER_URL` and loaded the local shared server `http://127.0.0.1:8787` automatically, showed the existing `Dj3400` profile, and auto-signed in to it.
+- Discovery smoke (remote): packaged 1.5.1 with an unreachable `localUrl` loaded the public shared server automatically, showed existing profiles as non-clickable text, and did not offer the local-only profile switcher.
+- Installer 1.5.1 smoke: silent install exited 0, installed version `1.5.1`, registered `mashforge://`, launched with preload `appVersion: "1.5.1"` and health `1.5.1`, catalog total 1, 0 public lobbies; silent uninstall exited 0, removed the executable and protocol key, and left the reference app and real MashForge data unchanged.
+- Packaging: `MashForge-Setup-1.5.1.exe` (159,688,800 bytes, SHA-256 `5CACF764559764BADD4963B5F006754F7CD744FD8793BCCD4F7283D04DE7729F`) and `MashForge-Portable-1.5.1.exe` (146,999,247 bytes, SHA-256 `7C6132BE48EA6F7ADDB86F19A575D61C8F6B93654B1D03ECF02E539989961E54`), unsigned. The frozen `v1.5.0-rc` and earlier assets were not rebuilt or modified.
+
 ## 1.5.0 — automatic shared server (2026-12-29)
 
 ### Added

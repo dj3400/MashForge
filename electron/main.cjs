@@ -564,6 +564,15 @@ function normalizeHttpUrl(raw) {
   }
 }
 
+function isLoopbackUrl(raw) {
+  try {
+    const host = new URL(raw).hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    return host === "127.0.0.1" || host === "localhost" || host === "::1";
+  } catch {
+    return false;
+  }
+}
+
 async function probeLocalServer(localUrl) {
   const normalized = normalizeHttpUrl(localUrl);
   if (!normalized) return null;
@@ -609,6 +618,7 @@ async function onReady() {
 
   let targetUrl;
   const effectiveRemoteUrl = await discoverRemoteServer();
+  process.env.MASHFORGE_REMOTE_MODE = effectiveRemoteUrl && !isLoopbackUrl(effectiveRemoteUrl) ? "1" : "0";
 
   if (effectiveRemoteUrl) {
     try {

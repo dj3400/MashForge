@@ -13,6 +13,7 @@ declare global {
       openExternal: (url: string) => void;
       onDeepLink: (cb: (path: string) => void) => () => void;
       appVersion: string;
+      isRemoteServer: boolean;
     };
   }
 }

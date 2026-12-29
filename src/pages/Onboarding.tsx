@@ -29,6 +29,7 @@ export function Onboarding() {
     [color, emoji, name],
   );
   const existingProfiles = useMemo(() => profiles.filter((p) => !p.id.startsWith("bot-")), [profiles]);
+  const isRemoteServer = !window.mashforge || window.mashforge.isRemoteServer;
 
   if (booting) {
     return (
@@ -268,31 +269,37 @@ export function Onboarding() {
               <div className="onboarding-existing-title">
                 <Users size={14} /> Profiles on this server
               </div>
-              <div className="onboarding-existing-list">
-                {existingProfiles.slice(0, 6).map((p) => (
-                  <button
-                    key={p.id}
-                    className="onboarding-existing-item"
-                    onClick={async () => {
-                      setBusy(true);
-                      setError(null);
-                      try {
-                        await switchProfile(p.id);
-                        navigate(from, { replace: true });
-                      } catch (err) {
-                        setError(err instanceof Error ? err.message : "Could not switch profile.");
-                      } finally {
-                        setBusy(false);
-                      }
-                    }}
-                    disabled={busy}
-                  >
-                    <Avatar profile={p} size="sm" />
-                    <span>{p.name}</span>
-                    <ArrowRight size={13} />
-                  </button>
-                ))}
-              </div>
+              {isRemoteServer ? (
+                <div className="muted small" style={{ padding: "4px 2px" }}>
+                  {existingProfiles.slice(0, 6).map((p) => p.name).join(", ")}. Sign in below with your password, or create a new profile.
+                </div>
+              ) : (
+                <div className="onboarding-existing-list">
+                  {existingProfiles.slice(0, 6).map((p) => (
+                    <button
+                      key={p.id}
+                      className="onboarding-existing-item"
+                      onClick={async () => {
+                        setBusy(true);
+                        setError(null);
+                        try {
+                          await switchProfile(p.id);
+                          navigate(from, { replace: true });
+                        } catch (err) {
+                          setError(err instanceof Error ? err.message : "Could not switch profile.");
+                        } finally {
+                          setBusy(false);
+                        }
+                      }}
+                      disabled={busy}
+                    >
+                      <Avatar profile={p} size="sm" />
+                      <span>{p.name}</span>
+                      <ArrowRight size={13} />
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
           )}
           <div className="onboarding-signin">
