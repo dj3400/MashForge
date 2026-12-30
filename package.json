@@ -1,7 +1,7 @@
 {
   "name": "mashforge",
-  "version": "1.5.5",
-  "description": "MashForge — a universal, agent-independent PC game modding workspace with Copy to Agent, real mod projects, verification, and optional provider connections.",
+  "version": "1.5.6",
+  "description": "MashForge \u2014 a universal, agent-independent PC game modding workspace with Copy to Agent, real mod projects, verification, and optional provider connections.",
   "author": "MashForge",
   "license": "UNLICENSED",
   "private": true,
@@ -22,7 +22,7 @@
     "online:host": "node scripts/online-host.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
     "typecheck": "tsc --noEmit",
-    "test:server": "tsx --test server/__tests__/api.test.ts server/__tests__/mods.test.ts server/__tests__/v11.test.ts server/__tests__/v12.test.ts server/__tests__/v13.test.ts server/__tests__/v14.test.ts server/__tests__/v141.test.ts server/__tests__/v155.test.ts",
+    "test:server": "tsx --test server/__tests__/api.test.ts server/__tests__/mods.test.ts server/__tests__/v11.test.ts server/__tests__/v12.test.ts server/__tests__/v13.test.ts server/__tests__/v14.test.ts server/__tests__/v141.test.ts server/__tests__/v155.test.ts server/__tests__/v156.test.ts",
     "test:arena": "tsx --test src/game/__tests__/arenaMath.test.ts",
     "test:audits": "node --test scripts/audits/__tests__/audit.test.mjs",
     "test:e2e": "node tests/e2e/run.mjs",

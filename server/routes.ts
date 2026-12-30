@@ -834,6 +834,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     wrap(async (req, res) => {
       if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Scanning Steam libraries is only available on the host PC");
       const profile = req.profile!;
+      store.getLibrary(profile.id).removed = [];
       const scanned = await scanLibrary(store, profile, ctx.scanRoots);
       res.json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
     }),
@@ -894,6 +895,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     wrap(async (req, res) => {
       if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Scanning Epic libraries is only available on the host PC");
       const profile = req.profile!;
+      store.getLibrary(profile.id).removed = [];
       const scanned = await scanLibrary(store, profile, ctx.scanRoots);
       res.json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
     }),
@@ -915,6 +917,7 @@ export function createApiRouter(ctx: ApiContext): Router {
       const extras = lib.epicExtraManifests ?? [];
       if (!extras.some((item) => item.toLowerCase() === normalized.toLowerCase())) extras.push(normalized);
       lib.epicExtraManifests = extras;
+      lib.removed = [];
       store.scheduleSave();
       const scanned = await scanLibrary(store, profile, ctx.scanRoots);
       res.status(201).json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
@@ -934,6 +937,7 @@ export function createApiRouter(ctx: ApiContext): Router {
       lib.epicExtraManifests = (lib.epicExtraManifests ?? []).filter(
         (item) => item.replace(/\//g, "\\").toLowerCase() !== rawPath,
       );
+      lib.removed = [];
       store.scheduleSave();
       const scanned = await scanLibrary(store, profile, ctx.scanRoots);
       res.json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });

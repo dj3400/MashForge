@@ -418,6 +418,56 @@ export function launchViaSteam(steamAppId: string): LaunchResult {
   return spawnDetached(opener, [`steam://rungameid/${appId}`]);
 }
 
+export function epicLaunchUri(appName: string): string | null {
+  const id = String(appName ?? "").trim();
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(id) || /\.\./.test(id)) return null;
+  return `com.epicgames.launcher://apps/${encodeURIComponent(id)}?action=launch&silent=true`;
+}
+
+export function launchViaEpic(appName: string): LaunchResult {
+  const uri = epicLaunchUri(appName);
+  if (!uri) {
+    return {
+      ok: false,
+      method: "none",
+      command: "com.epicgames.launcher://apps/",
+      message: `Invalid Epic AppName "${appName}". Rescan the Epic library or set the game executable in Settings.`,
+      launchedAt: new Date().toISOString(),
+    };
+  }
+  if (process.platform === "win32") {
+    try {
+      const child = spawn("cmd.exe", ["/d", "/s", "/c", `start "" "${uri}"`], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true,
+        windowsVerbatimArguments: true,
+      });
+      child.unref();
+      return {
+        ok: true,
+        method: "launcher",
+        command: uri,
+        pid: child.pid ?? null,
+        message: `Asked Epic Games Launcher to launch ${appName}`,
+        launchedAt: new Date().toISOString(),
+      };
+    } catch (err) {
+      return {
+        ok: false,
+        method: "none",
+        command: uri,
+        message: err instanceof Error ? err.message : String(err),
+        launchedAt: new Date().toISOString(),
+      };
+    }
+  }
+  const opener = process.platform === "darwin" ? "open" : "xdg-open";
+  const result = spawnDetached(opener, [uri]);
+  if (result.ok) result.method = "launcher";
+  return result;
+}
+
 export function launchGenericGame(game: Game): LaunchResult {
   if (game.executablePath && pathExistsSync(game.executablePath)) {
     return spawnDetached(game.executablePath, [], path.dirname(game.executablePath));
@@ -431,11 +481,16 @@ export function launchGenericGame(game: Game): LaunchResult {
     ]);
     if (exe) return spawnDetached(exe, [], path.dirname(exe));
   }
+  const isEpic = game.source === "epic" || game.launcher === "epic";
+  if (isEpic && game.launcherGameId) {
+    const viaEpic = launchViaEpic(game.launcherGameId);
+    if (viaEpic.ok) return viaEpic;
+  }
   if (game.steamAppId) return launchViaSteam(game.steamAppId);
   return {
     ok: false,
     method: "none",
-    message: `No launch target for ${game.name}. Set an executable path in Settings → Library & games or add a Steam App ID.`,
+    message: isEpic ? `No launch target for ${game.name}. Rescan the Epic library, install/start Epic Games Launcher, or set the game executable in Settings — Library & games.` : `No launch target for ${game.name}. Set an executable path in Settings — Library & games or add a Steam App ID.`,
     launchedAt: new Date().toISOString(),
   };
 }

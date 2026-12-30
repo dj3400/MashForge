@@ -108,6 +108,7 @@ export interface EpicManifest {
   displayName: string;
   installLocation: string;
   catalogItemId: string | null;
+  namespace: string | null;
   appVersion: string | null;
   installSize: number | null;
   launchExecutable: string | null;
@@ -136,6 +137,7 @@ export function parseEpicManifest(text: string): EpicManifest | null {
     displayName,
     installLocation,
     catalogItemId: typeof data.CatalogItemId === "string" ? data.CatalogItemId : null,
+    namespace: typeof data.Namespace === "string" ? data.Namespace : null,
     appVersion: typeof data.AppVersion === "string" ? data.AppVersion : null,
     installSize,
     launchExecutable: typeof data.LaunchExecutable === "string" ? data.LaunchExecutable : null,
@@ -190,6 +192,8 @@ export async function scanEpic(options: LauncherScanOptions = {}): Promise<Launc
       seen.add(key);
       appCount += 1;
       const installed = existsSync(manifest.installLocation) && !manifest.incomplete;
+      const appNameValid = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(manifest.appName) && !manifest.appName.includes("..");
+      if (!appNameValid) errors.push(`Epic manifest has an invalid AppName and cannot be launched via Epic: ${manifestPath}`);
       const executablePath = manifest.launchExecutable
         ? path.join(manifest.installLocation, manifest.launchExecutable.replace(/\//g, "\\"))
         : null;
@@ -209,6 +213,8 @@ export async function scanEpic(options: LauncherScanOptions = {}): Promise<Launc
         executablePath: executablePath && existsSync(executablePath) ? executablePath : null,
         metadata: {
           catalogItemId: manifest.catalogItemId,
+          namespace: manifest.namespace,
+          appNameValid,
           appVersion: manifest.appVersion,
           launchExecutable: manifest.launchExecutable,
           incomplete: manifest.incomplete,

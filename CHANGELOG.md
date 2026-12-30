@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.6 - Epic launch + rescan fixes (2026-12-30)
+
+### Fixed
+- **Epic games now launch through Epic.** `launchGenericGame` gains an Epic fallback: when a game is from Epic (source/launcher = epic) and has no usable direct executable, it asks the Epic Games Launcher to run it via `com.epicgames.launcher://apps/<AppName>?action=launch&silent=true` (method `launcher`), instead of failing with Steam-only guidance. Direct-exe launch still takes priority when the exe exists (mods/anti-cheat safe). Invalid AppNames are rejected with Epic-specific rescan guidance.
+- **Epic manifest hygiene.** Scans validate `AppName`, report invalid ones in the launcher errors, and surface the manifest `Namespace` in game metadata.
+- **Rescan actually rescans.** Per-launcher rescans (Epic/Steam) and Epic manifest add/remove now clear the user's removed-games list before scanning, matching full "Rescan libraries" behavior — a game removed earlier reappears after a rescan instead of staying hidden.
+
+### Verification
+- `npm run typecheck`, `npm run build`, `npm run test:server` (incl. new v156 Epic tests), `npm run test:arena`, `npm run test:audits`.
+- Live local backend re-test (auth, uploads, scan, launch dispatch, restart persistence).
+- ONLINE / TWO-PC: not re-verified (no live tunnel host or second PC);
+
+
 ## 1.5.5 - durable uploads, Windows-safe host shutdown, dead-tunnel fallback removed (2026-12-30)
 
 ### Fixed
