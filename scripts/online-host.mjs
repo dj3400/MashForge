@@ -50,10 +50,27 @@ function killTree(proc) {
 
 async function stopServerGracefully(proc) {
   if (!proc || !proc.pid || proc.exitCode !== null) return;
-  try { proc.kill("SIGTERM"); } catch {}
-  const deadline = Date.now() + 2000;
+  // Preferred: ask the server itself to flush its DB and exit cleanly.
+  // On Windows, SIGTERM delivered via proc.kill() does not run Node
+  // signal handlers, and a hard taskkill /F can lose writes that have
+  // not been flushed yet - the HTTP shutdown endpoint avoids both.
+  try {
+    await fetch(`${localUrl}/api/host-shutdown`, {
+      method: "POST",
+      headers: { "x-mashforge-host-token": process.env.MASHFORGE_HOST_TOKEN || "" },
+      signal: AbortSignal.timeout(3000),
+    });
+  } catch {}
+  let deadline = Date.now() + 8000;
   while (proc.exitCode === null && Date.now() < deadline) {
     await new Promise((r) => setTimeout(r, 100));
+  }
+  if (proc.exitCode === null) {
+    try { proc.kill("SIGTERM"); } catch {}
+    deadline = Date.now() + 3000;
+    while (proc.exitCode === null && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
   }
   if (proc.exitCode === null) killTree(proc);
 }

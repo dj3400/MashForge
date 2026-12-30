@@ -35,7 +35,7 @@ const discoveryUrl = (
   process.env.MASHFORGE_DISCOVERY_URL ||
   "https://raw.githubusercontent.com/dj3400/MashForge/main/public-server.json"
 ).trim();
-const DEFAULT_SHARED_SERVER_URL = "https://myspace-direct-proposal-mpeg.trycloudflare.com";
+const DEFAULT_SHARED_SERVER_URL = ""; // trycloudflare quick-tunnel hosts are ephemeral; never hard-code one as a fallback
 const DEFAULT_LOCAL_SHARED_URL = "http://127.0.0.1:8787";
 const DISCOVERY_TIMEOUT_MS = 4000;
 const LOCAL_PROBE_TIMEOUT_MS = 1500;
@@ -356,7 +356,7 @@ async function promptUnreachableServer(url, detail) {
     type: "warning",
     title: APP_NAME,
     message: "Could not reach the shared MashForge server",
-    detail: `${detail}\n\nURL: ${url}\n\nIf your host PC restarted its tunnel, click Retry to discover the latest address, or start offline on this PC.`,
+    detail: `${detail}\n\nURL: ${url || "(none discovered)"}\n\nThe shared server may be offline, or the host PC restarted its tunnel and published a new address. Click Retry to re-discover, or Start offline to use a local-only copy on this PC. Uploads to the shared server will not work until it is reachable again.`,
     buttons: ["Retry shared server", "Start offline (local only)", "Quit"],
     defaultId: 0,
     cancelId: 2,
@@ -720,11 +720,19 @@ async function discoverRemoteServer() {
     return local;
   }
   if (discoveredRemote) {
-    log(`Discovered shared server: ${discoveredRemote}`);
-    return discoveredRemote;
+    const healthy = await probeRemoteHealth(discoveredRemote);
+    if (healthy) {
+      log(`Discovered shared server: ${discoveredRemote}`);
+      return discoveredRemote;
+    }
+    logError(`Discovered shared server ${discoveredRemote} did not pass its health check; the host tunnel may be offline or restarting.`);
   }
-  log("Using built-in shared server URL:", DEFAULT_SHARED_SERVER_URL);
-  return DEFAULT_SHARED_SERVER_URL;
+  if (DEFAULT_SHARED_SERVER_URL) {
+    const healthy = await probeRemoteHealth(DEFAULT_SHARED_SERVER_URL);
+    if (healthy) return DEFAULT_SHARED_SERVER_URL;
+  }
+  log("No reachable shared server found via discovery; falling back to bundled local server.");
+  return null;
 }
 
 async function onReady() {

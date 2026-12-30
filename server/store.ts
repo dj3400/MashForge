@@ -255,6 +255,7 @@ export class Store {
 
   private saveTimer: NodeJS.Timeout | null = null;
   private dirty = false;
+  private flushing = false;
   private closing = false;
   private chain: Promise<void> = Promise.resolve();
 
@@ -474,7 +475,21 @@ export class Store {
     this.saveTimer = setTimeout(() => {
       this.saveTimer = null;
       void this.flush();
-    }, 120);
+    }, 25);
+    this.saveTimer.unref?.();
+  }
+
+  /**
+   * Persist immediately and wait until the snapshot is on disk.
+   * Used after durable user actions (profile create, upload commit,
+   * project import) so a kill/restart right after a 2xx can never
+   * lose the record whose files are already on disk.
+   */
+  async flushNow(): Promise<void> {
+    await this.flush();
+    // flush() snapshots at call time; if mutations landed while a
+    // previous write was in flight, dirty is set again - loop once.
+    if (this.dirty) await this.flush();
   }
 
   private async writeSnapshot(snapshot: string): Promise<void> {
@@ -521,6 +536,7 @@ export class Store {
       return;
     }
     this.dirty = false;
+    this.flushing = true;
     let snapshot: string;
     try {
       snapshot = JSON.stringify(this.db, null, 2);
@@ -528,8 +544,8 @@ export class Store {
       console.error("[mashforge] failed to serialize db", err);
       return;
     }
-    this.chain = this.chain
-      .then(() => this.writeSnapshot(snapshot))
+    const write = this.chain.then(() => this.writeSnapshot(snapshot));
+    this.chain = write
       .catch((err) => {
         console.error("[mashforge] failed to persist db", err);
         this.dirty = true;
@@ -538,6 +554,16 @@ export class Store {
             this.saveTimer = null;
             void this.flush();
           }, 5000);
+        }
+      })
+      .finally(() => {
+        this.flushing = false;
+        if (this.dirty && !this.closing && !this.saveTimer) {
+          this.saveTimer = setTimeout(() => {
+            this.saveTimer = null;
+            void this.flush();
+          }, 25);
+          this.saveTimer.unref?.();
         }
       });
     await this.chain;
@@ -549,9 +575,10 @@ export class Store {
       clearTimeout(this.saveTimer);
       this.saveTimer = null;
     }
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    for (let attempt = 0; attempt < 10; attempt += 1) {
       await this.flush();
-      if (!this.dirty) break;
+      await this.chain;
+      if (!this.dirty && !this.flushing) break;
       await new Promise((resolve) => setTimeout(resolve, 50));
     }
   }

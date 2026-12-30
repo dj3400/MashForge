@@ -317,9 +317,30 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
       network,
     }),
   );
+  // Host-only graceful shutdown used by scripts/online-host.mjs so the
+  // shared server flushes its DB before exiting (Windows SIGTERM and
+  // taskkill /F cannot guarantee that). Loopback only; if
+  // MASHFORGE_HOST_TOKEN is set, the caller must send it as
+  // x-mashforge-host-token.
+  app.post("/api/host-shutdown", (req, res) => {
+    const expected = (process.env.MASHFORGE_HOST_TOKEN || "").trim();
+    const provided = String(req.header("x-mashforge-host-token") || "");
+    const remote = String(req.socket?.remoteAddress || "");
+    const loopback = remote === "127.0.0.1" || remote === "::1" || remote === "::ffff:127.0.0.1";
+    if (!loopback || (expected && provided !== expected)) {
+      res.status(403).json({ error: { code: "FORBIDDEN", message: "Host shutdown is only available to the local host process" } });
+      return;
+    }
+    res.json({ ok: true, shuttingDown: true });
+    setTimeout(() => {
+      void (closeImpl ? closeImpl() : Promise.resolve()).finally(() => process.exit(0));
+    }, 10).unref?.();
+  });
+
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: { code: "NOT_FOUND", message: "Endpoint not found" } });
   });
+  let closeImpl: (() => Promise<void>) | null = null;
 
   const staticDir = options.staticDir ? path.resolve(options.staticDir) : null;
   if (staticDir && fs.existsSync(staticDir)) {
@@ -391,6 +412,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
     return closing;
   };
 
+  closeImpl = close;
   return { port, host, url, close };
 }
 

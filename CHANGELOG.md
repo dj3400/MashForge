@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.5.5 - durable uploads, Windows-safe host shutdown, dead-tunnel fallback removed (2026-12-30)
+
+### Fixed
+- **Upload commit durability.** The DB is now flushed to disk before an upload commit (and profile create / project create / project import) returns success. Previously the record was saved on a 120 ms debounce, so killing or restarting the server right after a 201 lost the committed project even though its files were on disk. Background saves now coalesce at 25 ms and re-flush if mutations land mid-write.
+- **Windows host shutdown.** `scripts/online-host.mjs` now asks the server to flush and exit via `POST /api/host-shutdown` (loopback-only, optional `MASHFORGE_HOST_TOKEN`) and waits up to 8s before SIGTERM / `taskkill /F` as a last resort. On Windows, `proc.kill("SIGTERM")` does not run Node signal handlers, so the previous 2s force-kill could lose unflushed writes.
+- **Dead shared-server fallback.** Removed the hard-coded `trycloudflare.com` quick-tunnel URL (ephemeral; it stopped resolving, leaving fresh installs with nowhere to upload). Discovery now health-probes the published URL before using it, falls back to the bundled local server when nothing reachable is found, and the unreachable-server dialog explains that uploads to the shared server are unavailable until the host is back.
+- **Upload hardening.** Inspect uploads now retry twice on transient network / 502 / 503 / 504 failures, have a 10-minute timeout, and report offline-server guidance instead of a bare "Network error".
+
+### Verification
+- `npm run typecheck`, `npm run build`, `npm run test:server` (incl. new v155 flush-on-commit + host-shutdown tests), `npm run test:arena`, `npm run test:audits`.
+- Local live re-test: real built server, upload commit followed immediately by SIGKILL, project present after restart.
+- ONLINE / TWO-PC: not re-verified in the fix environment (no live tunnel host or second PC available); see TEST-REPORT-v1.5.4-rc.md.
+
+
 ## 1.5.4 — live shared server sync and onboarding handle fix (2026-12-29)
 
 ### Fixed

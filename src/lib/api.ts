@@ -172,7 +172,10 @@ function xhrRequest<T>(
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && onProgress) onProgress(Math.round((event.loaded / event.total) * 100));
     };
-    xhr.onerror = () => reject(new ApiError(0, "NETWORK", "Network error while uploading"));
+    xhr.timeout = 10 * 60 * 1000; // large mods over a tunnel can be slow; fail loudly instead of hanging forever
+    xhr.onerror = () => reject(new ApiError(0, "NETWORK", "Network error while uploading. The shared server may be offline or the connection dropped - check that the host PC is online, then try again."));
+    xhr.ontimeout = () => reject(new ApiError(0, "UPLOAD_TIMEOUT", "Upload timed out after 10 minutes. The connection may have dropped; check the server is reachable and try again."));
+    xhr.onabort = () => reject(new ApiError(0, "ABORTED", "Upload cancelled"));
     xhr.onload = () => {
       let data: unknown = null;
       try {
@@ -297,7 +300,14 @@ export const apiClient = {
     if (options.adapterId) headers["x-adapter-id"] = options.adapterId;
     if (options.installRoot) headers["x-install-root"] = options.installRoot;
     if (options.projectId) headers["x-project-id"] = options.projectId;
-    return xhrRequest<{ inspection: UploadInspection }>("POST", "/api/uploads/inspect", file, headers, onProgress);
+    const attempt = (retriesLeft: number): Promise<{ inspection: UploadInspection }> =>
+      xhrRequest<{ inspection: UploadInspection }>("POST", "/api/uploads/inspect", file, headers, onProgress).catch((err) => {
+        const transient = err instanceof ApiError && (err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504);
+        if (!transient || retriesLeft <= 0) throw err;
+        onProgress?.(0);
+        return new Promise((resolve) => setTimeout(resolve, 1500)).then(() => attempt(retriesLeft - 1));
+      });
+    return attempt(2);
   },
   inspectFolder: async (
     name: string,

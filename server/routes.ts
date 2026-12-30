@@ -472,7 +472,7 @@ export function createApiRouter(ctx: ApiContext): Router {
 
   router.post(
     "/profiles",
-    wrap((req, res) => {
+    wrap(async (req, res) => {
       const body = bodyOf(req);
       const name = requireString(body.name, "name", { min: 1, max: 32 });
       let handle: string;
@@ -506,6 +506,7 @@ export function createApiRouter(ctx: ApiContext): Router {
         ...sessionMeta(req),
         deviceName: optionalString(body.deviceName, 120),
       });
+      await store.flushNow();
       res.status(201).json({
         profile,
         sessionToken: created.token,
@@ -1334,6 +1335,7 @@ export function createApiRouter(ctx: ApiContext): Router {
       const templateId = typeof body.templateId === "string" ? body.templateId.trim().slice(0, 120) : undefined;
       const modType = typeof body.modType === "string" ? body.modType.trim().slice(0, 120) : undefined;
       const project = await mods.createProject(req.profile!, { name, gameSlug, description, brief, version, templateId, modType });
+      await store.flushNow();
       res.status(201).json({ project });
     }),
   );
@@ -1357,6 +1359,7 @@ export function createApiRouter(ctx: ApiContext): Router {
         installRoot: typeof body.installRoot === "string" ? body.installRoot.trim().slice(0, 200) : undefined,
         adapterId: typeof body.adapterId === "string" ? body.adapterId.trim() : undefined,
       });
+      await store.flushNow();
       res.status(201).json({ project });
     }),
   );

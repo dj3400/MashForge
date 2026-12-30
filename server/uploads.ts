@@ -903,6 +903,7 @@ export class UploadManager {
         adapterId,
         installRoot,
       });
+      await this.store.flushNow();
       await this.cleanup(staged);
       return { project: result.project, addedFiles: result.addedFiles, mode: "add-to-project" };
     }
@@ -949,6 +950,7 @@ export class UploadManager {
     } else {
       fail(400, "UPLOAD_NOT_IMPORTABLE", "The staged upload has no file data");
     }
+    await this.store.flushNow();
     await this.cleanup(staged);
     return { project, mode: "new-project" };
   }
