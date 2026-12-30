@@ -72,8 +72,8 @@ export function GameLibrary() {
   const [libraryModal, setLibraryModal] = useState<"steam" | "epic" | null>(null);
   const [libraryPath, setLibraryPath] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (opts: { silent?: boolean } = {}) => {
+    if (!opts.silent) setLoading(true);
     try {
       const res = await apiClient.libraryGames();
       setData(res);
@@ -101,7 +101,7 @@ export function GameLibrary() {
     setBusy("scan");
     try {
       await apiClient.scanGames();
-      await load();
+      await load({ silent: true });
       toast({ kind: "success", title: "Game library refreshed", text: "Steam, Epic, and manual libraries were rescanned." });
     } catch (err) {
       toast({ kind: "error", title: "Scan failed", text: err instanceof Error ? err.message : undefined });
@@ -115,7 +115,7 @@ export function GameLibrary() {
     try {
       if (launcher === "steam") await apiClient.scanSteam();
       else await apiClient.scanEpic();
-      await load();
+      await load({ silent: true });
       toast({ kind: "success", title: `${launcher === "steam" ? "Steam" : "Epic"} rescanned` });
     } catch (err) {
       toast({ kind: "error", title: "Launcher scan failed", text: err instanceof Error ? err.message : undefined });
@@ -132,7 +132,7 @@ export function GameLibrary() {
       else await apiClient.addEpicManifests(libraryPath.trim());
       setLibraryModal(null);
       setLibraryPath("");
-      await load();
+      await load({ silent: true });
       toast({ kind: "success", title: "Folder added", text: "The library was rescanned." });
     } catch (err) {
       toast({ kind: "error", title: "Could not add folder", text: err instanceof Error ? err.message : undefined });
@@ -146,7 +146,7 @@ export function GameLibrary() {
     try {
       if (launcher === "steam") await apiClient.removeSteamLibrary(path);
       else await apiClient.removeEpicManifests(path);
-      await load();
+      await load({ silent: true });
       toast({ kind: "success", title: "Manual folder removed" });
     } catch (err) {
       toast({ kind: "error", title: "Could not remove folder", text: err instanceof Error ? err.message : undefined });
@@ -163,7 +163,7 @@ export function GameLibrary() {
       setAddGameOpen(false);
       setManualName("");
       setManualPath("");
-      await load();
+      await load({ silent: true });
       toast({ kind: "success", title: "Game added to your library" });
     } catch (err) {
       toast({ kind: "error", title: "Could not add game", text: err instanceof Error ? err.message : undefined });
@@ -211,7 +211,7 @@ export function GameLibrary() {
         steamAppId: configSteamAppId.trim() || null,
       });
       setConfigGame(null);
-      await load();
+      await load({ silent: true });
       toast({ kind: "success", title: "Game paths saved", text: configGame.name });
     } catch (err) {
       toast({ kind: "error", title: "Could not save paths", text: err instanceof Error ? err.message : undefined });
@@ -225,7 +225,7 @@ export function GameLibrary() {
     setBusy(`remove-game-${game.slug}`);
     try {
       await apiClient.removeGame(game.slug);
-      await load();
+      await load({ silent: true });
       toast({ kind: "success", title: "Game removed", text: game.name });
     } catch (err) {
       toast({ kind: "error", title: "Could not remove game", text: err instanceof Error ? err.message : undefined });

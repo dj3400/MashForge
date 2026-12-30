@@ -62,7 +62,6 @@ export function SearchPalette({ open, onClose }: { open: boolean; onClose: () =>
       setLoading(false);
       return;
     }
-    setLoading(true);
     const t = window.setTimeout(async () => {
       try {
         const res = await apiClient.catalog({ search: q, limit: 8 });

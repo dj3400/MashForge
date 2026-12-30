@@ -89,6 +89,11 @@ export function detectEpicLauncherExecutable(env: NodeJS.ProcessEnv = process.en
   if (process.platform === "win32") {
     const programFiles = env.ProgramFiles || "C:\\Program Files";
     const programFilesX86 = env["ProgramFiles(x86)"] || "C:\\Program Files (x86)";
+    const localAppData = env.LOCALAPPDATA;
+    if (localAppData) {
+      candidates.push(path.join(localAppData, "Epic Games", "Launcher", "EpicGamesLauncher.exe"));
+      candidates.push(path.join(localAppData, "Epic Games", "Launcher", "Portal", "Binaries", "Win32", "EpicGamesLauncher.exe"));
+    }
     candidates.push(path.join(programFilesX86, "Epic Games", "Launcher", "Portal", "Binaries", "Win32", "EpicGamesLauncher.exe"));
     candidates.push(path.join(programFiles, "Epic Games", "Launcher", "Portal", "Binaries", "Win32", "EpicGamesLauncher.exe"));
     for (const drive of DRIVE_LETTERS) {
@@ -146,10 +151,74 @@ export function parseEpicManifest(text: string): EpicManifest | null {
   };
 }
 
+export interface EpicEglv2Install {
+  installationId: string;
+  complete: boolean;
+  dir: string;
+  namespace: string | null;
+  artifactId: string | null;
+  itemId: string | null;
+  launchExecutable: string | null;
+  version: string | null;
+}
+
+export function detectEpicEglv2Dirs(env: NodeJS.ProcessEnv = process.env, explicitRoots?: string[]): string[] {
+  if (explicitRoots && explicitRoots.length > 0 && !env.EPIC_STATE_DIR) return [];
+  const dirs: string[] = [];
+  const add = (value: string | undefined | null) => {
+    if (!value) return;
+    const normalized = normalizePath(value);
+    if (!normalized) return;
+    if (!dirs.some((item) => pathKey(item) === pathKey(normalized))) dirs.push(normalized);
+  };
+  if (env.EPIC_STATE_DIR) add(env.EPIC_STATE_DIR);
+  const localAppData = env.LOCALAPPDATA;
+  if (localAppData) add(path.join(localAppData, "com.epicgames.eglv2"));
+  const appData = env.LOCALAPPDATA === undefined ? registryEpicLauncher() : null;
+  if (appData) add(appData);
+  return dirs;
+}
+
+export function parseEpicEglv2Installations(text: string): EpicEglv2Install[] {
+  const byId = new Map<string, EpicEglv2Install>();
+  for (const line of text.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    let data: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) continue;
+      data = parsed as Record<string, unknown>;
+    } catch { continue; }
+    const id = typeof data.installationId === "string" ? data.installationId.trim() : "";
+    const dir = typeof data.dir === "string" ? normalizePath(data.dir) : "";
+    if (!id || !dir) continue;
+    byId.set(id, {
+      installationId: id,
+      complete: data.complete === true,
+      dir,
+      namespace: typeof data.namespace === "string" ? data.namespace : null,
+      artifactId: typeof data.artifactId === "string" ? data.artifactId : null,
+      itemId: typeof data.itemId === "string" ? data.itemId : null,
+      launchExecutable: typeof data.launchExecutable === "string" ? data.launchExecutable : null,
+      version: typeof data.version === "string" ? data.version : null,
+    });
+  }
+  return [...byId.values()];
+}
+
+async function readJsonSafe(file: string): Promise<Record<string, unknown> | null> {
+  try {
+    const parsed = JSON.parse(await fsp.readFile(file, "utf8")) as unknown;
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    return parsed as Record<string, unknown>;
+  } catch { return null; }
+}
+
 export async function scanEpic(options: LauncherScanOptions = {}): Promise<LauncherScanResult> {
   const env = options.env ?? process.env;
   const errors: string[] = [];
-  const notes: string[] = ["Epic discovery reads local .item manifests and never contacts Epic online services or modifies game files."];
+  const notes: string[] = ["Epic discovery reads local manifests (legacy .item and the new launcher installations.jsonl) and never contacts Epic online services or modifies game files."];
   const manifestDirs = options.roots ?? detectEpicManifestDirs(env).filter((dir) => existsSync(dir));
   const launcherExe = detectEpicLauncherExecutable(env);
 
@@ -223,6 +292,55 @@ export async function scanEpic(options: LauncherScanOptions = {}): Promise<Launc
       });
     }
     library.appCount = appCount;
+  }
+
+  // New Epic launcher (eglv2) stores installs in installations.jsonl instead
+  // of ProgramData .item manifests. Merge both sources; legacy wins on dupe.
+  const eglv2Dirs = detectEpicEglv2Dirs(env, options.roots);
+  for (const stateDir of eglv2Dirs) {
+    const file = path.join(stateDir, "installations.jsonl");
+    if (!existsSync(file)) continue;
+    const text = await readTextSafe(file);
+    if (!text) continue;
+    const seenDirs = new Set(games.map((g) => pathKey(g.installPath)));
+    for (const inst of parseEpicEglv2Installations(text)) {
+      if (seenDirs.has(pathKey(inst.dir))) continue;
+      seenDirs.add(pathKey(inst.dir));
+      const installed = existsSync(inst.dir) && inst.complete;
+      const summary = await readJsonSafe(path.join(stateDir, "cache", "manifest-summaries", `${inst.installationId}.json`));
+      const installSize = summary && typeof summary.installSize === "number" && Number.isFinite(summary.installSize) ? summary.installSize : null;
+      const executablePath = inst.launchExecutable
+        ? path.join(inst.dir, inst.launchExecutable.replace(/\//g, "\\"))
+        : null;
+      const appNameValid = inst.artifactId ? /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/.test(inst.artifactId) && !inst.artifactId.includes("..") : false;
+      games.push({
+        name: inst.artifactId || path.basename(inst.dir),
+        installPath: inst.dir,
+        source: "epic",
+        launcher: "epic",
+        launcherGameId: inst.artifactId || inst.installationId,
+        steamAppId: null,
+        installDir: path.basename(inst.dir),
+        libraryPath: stateDir,
+        manifestPath: file,
+        sizeBytes: installSize,
+        lastUpdatedAt: null,
+        installed,
+        executablePath: executablePath && existsSync(executablePath) ? executablePath : null,
+        metadata: {
+          catalogItemId: inst.itemId,
+          namespace: inst.namespace,
+          artifactId: inst.artifactId,
+          installationId: inst.installationId,
+          appNameValid,
+          appVersion: inst.version,
+          launchExecutable: inst.launchExecutable,
+          incomplete: !inst.complete,
+          source: "eglv2",
+        },
+      });
+    }
+    notes.push("Epic new launcher (eglv2) installs were also read from installations.jsonl.");
   }
 
   const libraries = [...libraryMap.values()].sort((a, b) => Number(b.exists) - Number(a.exists) || a.path.localeCompare(b.path));

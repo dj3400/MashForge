@@ -270,7 +270,7 @@ console.log("v12 fake agent done");
     host: "127.0.0.1",
     dataDir: path.join(tempDir, "data"),
     seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
-    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
+    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] }, env: { ...process.env, EPIC_STATE_DIR: "", LOCALAPPDATA: "" },
     quiet: true,
   });
   baseUrl = server.url;

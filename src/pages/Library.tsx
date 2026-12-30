@@ -44,7 +44,6 @@ export function Library() {
   const [confirmUninstall, setConfirmUninstall] = useState<InstallRecord | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       await refreshLibrary();
       const res = await apiClient.catalog({ limit: 200 });

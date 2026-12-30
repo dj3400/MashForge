@@ -28,6 +28,8 @@ let serverPublicUrl = null;
 let lastPublishedUrl = null;
 let lastBackupHash = null;
 let consecutiveTunnelFailures = 0;
+let tunnelStartedAt = 0;
+let lastVerifiedUrl = null;
 let busy = false;
 let stopping = false;
 
@@ -75,6 +77,23 @@ async function stopServerGracefully(proc) {
   if (proc.exitCode === null) killTree(proc);
 }
 
+async function waitForPublicHealth(url, timeoutMs = 240000) {
+  // trycloudflare quick-tunnel DNS can take minutes to publish. Publishing
+  // (or restarting) before the name resolves sends clients to a dead URL.
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const res = await fetch(`${url}/api/health`, { signal: AbortSignal.timeout(5000) });
+      if (res.ok) {
+        const data = await res.json().catch(() => null);
+        if (data && data.ok === true) return true;
+      }
+    } catch {}
+    await new Promise((r) => setTimeout(r, 2000));
+  }
+  return false;
+}
+
 async function waitForHealth(url, timeoutMs = 15000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
@@ -110,6 +129,7 @@ function startTunnel() {
         if (timer) clearTimeout(timer);
         buffer = "";
         tunnelUrl = match[0];
+        tunnelStartedAt = Date.now();
         consecutiveTunnelFailures = 0;
         log("Tunnel URL:", tunnelUrl);
         resolve(tunnelUrl);
@@ -153,6 +173,7 @@ function startServer(publicUrl) {
     ...process.env,
     MASHFORGE_DATA_DIR: dataDir,
     MASHFORGE_PUBLIC_URL: publicUrl,
+    MASHFORGE_HOST_TOKEN: process.env.MASHFORGE_HOST_TOKEN || "",
     MASHFORGE_HOST: "127.0.0.1",
     PORT: String(port),
   };
@@ -234,6 +255,9 @@ function backupDatabase() {
 
 async function probeTunnelHealth() {
   if (!tunnelUrl || !serverProc || stopping || busy) return;
+  // DNS for a fresh quick tunnel may take ~3 minutes to publish; do not
+  // count failures (or restart) during that window.
+  if (tunnelStartedAt && Date.now() - tunnelStartedAt < 300000) return;
   try {
     const res = await fetch(`${tunnelUrl}/api/health`, { signal: AbortSignal.timeout(5000) });
     if (res.ok) {
@@ -274,6 +298,19 @@ async function ensureHost() {
         throw new Error(`Local MashForge server on ${localUrl} failed to become healthy`);
       }
     }
+    const publicHealthy = await waitForPublicHealth(tunnelUrl, 180000);
+    if (!publicHealthy) {
+      // This hostname never published (seen repeatedly with quick tunnels:
+      // ~1 in 6 publishes). Restarting gives a fresh name a chance to
+      // publish, while discovery keeps pointing at the last verified URL.
+      log(`Public tunnel URL ${tunnelUrl} never published within 180s; restarting tunnel for a fresh hostname. Last verified URL remains published: ${lastVerifiedUrl || '(none)'}`);
+      killTree(tunnelProc);
+      tunnelProc = null;
+      tunnelUrl = null;
+      tunnelStartedAt = 0;
+      return;
+    }
+    lastVerifiedUrl = tunnelUrl;
     publishDiscovery(tunnelUrl);
   } catch (err) {
     log("Host error:", err && err.message ? err.message : String(err));

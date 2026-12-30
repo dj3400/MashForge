@@ -55,7 +55,6 @@ export function ModCatalog() {
   const [verification, setVerification] = useState<{ slug: string; ok: boolean; expectedSha256: string; actualSha256: string; fileCount: number; warnings: string[]; checkedAt: string } | null>(null);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const res = await apiClient.modCatalog({ search: search.trim() || undefined, game: game || undefined, loader: loader || undefined, sort });
       setData(res);

@@ -40,7 +40,6 @@ export function ModManager() {
   const [orderDraft, setOrderDraft] = useState<string[]>([]);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const [statusRes, libraryRes, projectsRes] = await Promise.all([
         apiClient.modStatus(),

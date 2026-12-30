@@ -12,9 +12,11 @@ export async function scanLibrary(
   store: Store,
   profile: Profile,
   scanRoots?: ScanRoots,
+  env?: NodeJS.ProcessEnv,
 ): Promise<{ detected: DetectedGame[]; launchers: LauncherInfo[] }> {
   const lib = store.getLibrary(profile.id);
   const result = await scanGamesDetailed({
+    env,
     roots: scanRoots,
     steamExtraLibraries: lib.steamExtraLibraries ?? [],
     epicExtraManifests: lib.epicExtraManifests ?? [],
@@ -31,12 +33,13 @@ export async function ensureLibrary(
   profile: Profile,
   scanRoots?: ScanRoots,
   options: EnsureLibraryOptions = {},
+  env?: NodeJS.ProcessEnv,
 ): Promise<Game[]> {
   const lib = store.getLibrary(profile.id);
   const maxAge = options.maxAgeMs ?? 30_000;
   const stale = !lib.scannedAt || Date.now() - Date.parse(lib.scannedAt) > maxAge;
   if (options.force || stale) {
-    await scanLibrary(store, profile, scanRoots);
+    await scanLibrary(store, profile, scanRoots, env);
   }
   return mergeLibrary({
     catalogGames: store.db.seedGames,

@@ -72,7 +72,6 @@ export function MashupDetail() {
   const autoPlayed = useRef(false);
 
   const load = useCallback(async () => {
-    setLoading(true);
     setError(null);
     try {
       const res = await apiClient.mashup(slug);

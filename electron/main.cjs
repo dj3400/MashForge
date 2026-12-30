@@ -40,6 +40,7 @@ const DEFAULT_LOCAL_SHARED_URL = "http://127.0.0.1:8787";
 const DISCOVERY_TIMEOUT_MS = 4000;
 const LOCAL_PROBE_TIMEOUT_MS = 1500;
 const REMOTE_PROBE_TIMEOUT_MS = 4500;
+const REMOTE_PROBE_DEADLINE_MS = 180000;
 
 let mainWindow = null;
 let serverHandle = null;
@@ -682,7 +683,7 @@ async function probeLocalServer(localUrl, expectedPublicUrl) {
   }
 }
 
-async function probeRemoteHealth(url) {
+async function probeRemoteHealthOnce(url) {
   const normalized = normalizeHttpUrl(url);
   if (!normalized) return false;
   try {
@@ -692,6 +693,18 @@ async function probeRemoteHealth(url) {
     return Boolean(data && data.ok === true);
   } catch {
     return false;
+  }
+}
+
+async function probeRemoteHealth(url) {
+  // A freshly published tunnel hostname can take minutes to appear in DNS.
+  // Retry until the deadline instead of falling back to local on first miss.
+  const deadline = Date.now() + REMOTE_PROBE_DEADLINE_MS;
+  for (;;) {
+    const ok = await probeRemoteHealthOnce(url);
+    if (ok) return true;
+    if (Date.now() >= deadline) return false;
+    await new Promise((r) => setTimeout(r, 2000));
   }
 }
 

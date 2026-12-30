@@ -223,7 +223,6 @@ export function Agents() {
   const [acceptNotes, setAcceptNotes] = useState("");
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const [stateRes, projectsRes, runsRes] = await Promise.all([
         apiClient.agents(),

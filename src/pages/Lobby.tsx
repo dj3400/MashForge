@@ -111,7 +111,6 @@ export function Lobby() {
   useEffect(() => {
     let cancelled = false;
     navigatedRef.current = false;
-    setLoading(true);
     setError(null);
     (async () => {
       if (!profile) return;

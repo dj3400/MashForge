@@ -61,7 +61,6 @@ export function MultiAgent() {
   const approvedAgents = useMemo(() => agents.filter((agent) => agent.approved && agent.enabled), [agents]);
 
   const load = useCallback(async () => {
-    setLoading(true);
     try {
       const [projectsRes, agentsRes, orchRes, rolesRes] = await Promise.all([
         apiClient.projects(),

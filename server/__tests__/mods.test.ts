@@ -144,7 +144,7 @@ before(async () => {
     host: "127.0.0.1",
     dataDir: path.join(tempDir, "data"),
     seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
-    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
+    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] }, env: { ...process.env, EPIC_STATE_DIR: "", LOCALAPPDATA: "" },
     quiet: true,
   });
   baseUrl = server.url;
@@ -358,7 +358,7 @@ test("lobby snapshot restores human host and members after server restart", asyn
     host: "127.0.0.1",
     dataDir: path.join(restartDir, "data"),
     seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
-    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
+    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] }, env: { ...process.env, EPIC_STATE_DIR: "", LOCALAPPDATA: "" },
     quiet: true,
   });
   const firstUrl = first.url;
@@ -394,7 +394,7 @@ test("lobby snapshot restores human host and members after server restart", asyn
     host: "127.0.0.1",
     dataDir: path.join(restartDir, "data"),
     seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
-    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
+    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] }, env: { ...process.env, EPIC_STATE_DIR: "", LOCALAPPDATA: "" },
     quiet: true,
   });
   try {

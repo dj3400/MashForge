@@ -34,6 +34,7 @@ export interface StartServerOptions {
   staticDir?: string;
   seedDir?: string;
   scanRoots?: ScanRoots;
+  env?: NodeJS.ProcessEnv;
   quiet?: boolean;
 }
 
@@ -313,6 +314,7 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
       dataDir,
       version: SERVER_VERSION,
       scanRoots: options.scanRoots,
+      scanEnv: options.env,
       timers,
       network,
     }),

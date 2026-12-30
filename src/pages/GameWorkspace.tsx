@@ -60,7 +60,6 @@ export function GameWorkspace() {
 
   const load = useCallback(async () => {
     if (!slug) return;
-    setLoading(true);
     try {
       const res = await apiClient.gameWorkspace(slug);
       setData(res);

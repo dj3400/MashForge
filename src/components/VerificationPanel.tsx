@@ -57,7 +57,6 @@ export function VerificationPanel({ projectId, onProjectChange }: { projectId: s
 
   const load = useCallback(async () => {
     if (!projectId) return;
-    setLoading(true);
     try {
       const [latestRes, listRes] = await Promise.all([
         apiClient.latestVerification(projectId).catch(() => ({ report: null })),

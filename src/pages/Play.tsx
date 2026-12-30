@@ -47,7 +47,6 @@ export function Play() {
   useEffect(() => {
     if (arenaIdParam && arenaIdParam === arenaIdRef.current && state) return;
     let cancelled = false;
-    setLoading(true);
     setError(null);
     (async () => {
       try {

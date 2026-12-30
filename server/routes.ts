@@ -78,6 +78,7 @@ export interface ApiContext {
   dataDir: string;
   version: string;
   scanRoots?: ScanRoots;
+  scanEnv?: NodeJS.ProcessEnv;
   timers: Set<NodeJS.Timeout>;
   network: NetworkInfo;
 }
@@ -206,7 +207,7 @@ export function createApiRouter(ctx: ApiContext): Router {
   };
 
   const libraryFor = (profile: Profile, force = false): Promise<Game[]> =>
-    ensureLibrary(store, profile, ctx.scanRoots, { force });
+    ensureLibrary(store, profile, ctx.scanRoots, { force }, ctx.scanEnv);
 
   const aggregateModStatus = (statuses: ModStatus[]): ModStatus | undefined => {
     const priority: ModStatus[] = [
@@ -808,7 +809,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     wrap(async (req, res) => {
       const profile = req.profile!;
       const lib = store.getLibrary(profile.id);
-      if (!lib.scannedAt) await scanLibrary(store, profile, ctx.scanRoots);
+      if (!lib.scannedAt) await scanLibrary(store, profile, ctx.scanRoots, ctx.scanEnv);
       res.json({ launchers: store.getLibrary(profile.id).launchers ?? [] });
     }),
   );
@@ -821,7 +822,7 @@ export function createApiRouter(ctx: ApiContext): Router {
       const profile = req.profile!;
       const lib = store.getLibrary(profile.id);
       lib.removed = [];
-      const scanned = await scanLibrary(store, profile, ctx.scanRoots);
+      const scanned = await scanLibrary(store, profile, ctx.scanRoots, ctx.scanEnv);
       const games = await libraryFor(profile);
       const counts = countInstalledBySource(games);
       res.json({ games, detected: counts.detected, demo: counts.demo, launchers: scanned.launchers });
@@ -835,7 +836,7 @@ export function createApiRouter(ctx: ApiContext): Router {
       if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Scanning Steam libraries is only available on the host PC");
       const profile = req.profile!;
       store.getLibrary(profile.id).removed = [];
-      const scanned = await scanLibrary(store, profile, ctx.scanRoots);
+      const scanned = await scanLibrary(store, profile, ctx.scanRoots, ctx.scanEnv);
       res.json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
     }),
   );
@@ -865,7 +866,7 @@ export function createApiRouter(ctx: ApiContext): Router {
       if (!extras.some((item) => item.toLowerCase() === normalized.toLowerCase())) extras.push(normalized);
       lib.steamExtraLibraries = extras;
       store.scheduleSave();
-      const scanned = await scanLibrary(store, profile, ctx.scanRoots);
+      const scanned = await scanLibrary(store, profile, ctx.scanRoots, ctx.scanEnv);
       res.status(201).json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
     }),
   );
@@ -884,7 +885,7 @@ export function createApiRouter(ctx: ApiContext): Router {
         (item) => item.replace(/\//g, "\\").toLowerCase() !== rawPath,
       );
       store.scheduleSave();
-      const scanned = await scanLibrary(store, profile, ctx.scanRoots);
+      const scanned = await scanLibrary(store, profile, ctx.scanRoots, ctx.scanEnv);
       res.json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
     }),
   );
@@ -896,7 +897,7 @@ export function createApiRouter(ctx: ApiContext): Router {
       if (!isLocalRequest(req)) fail(403, "LOCAL_ONLY", "Scanning Epic libraries is only available on the host PC");
       const profile = req.profile!;
       store.getLibrary(profile.id).removed = [];
-      const scanned = await scanLibrary(store, profile, ctx.scanRoots);
+      const scanned = await scanLibrary(store, profile, ctx.scanRoots, ctx.scanEnv);
       res.json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
     }),
   );
@@ -919,7 +920,7 @@ export function createApiRouter(ctx: ApiContext): Router {
       lib.epicExtraManifests = extras;
       lib.removed = [];
       store.scheduleSave();
-      const scanned = await scanLibrary(store, profile, ctx.scanRoots);
+      const scanned = await scanLibrary(store, profile, ctx.scanRoots, ctx.scanEnv);
       res.status(201).json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
     }),
   );
@@ -939,7 +940,7 @@ export function createApiRouter(ctx: ApiContext): Router {
       );
       lib.removed = [];
       store.scheduleSave();
-      const scanned = await scanLibrary(store, profile, ctx.scanRoots);
+      const scanned = await scanLibrary(store, profile, ctx.scanRoots, ctx.scanEnv);
       res.json({ launchers: scanned.launchers, library: await libraryGamesFor(profile) });
     }),
   );

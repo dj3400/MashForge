@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.5.7 - new Epic launcher support, tunnel host fix, flicker fix (2026-12-30)
+
+### Fixed
+- **New Epic Games Launcher (eglv2) support.** The current Epic launcher no longer writes legacy ProgramData `.item` manifests, so Epic games were invisible. Scans now also read `%LOCALAPPDATA%\com.epicgames.eglv2\installations.jsonl` (dir, namespace, artifact, launch exe, complete flag; last write wins per installation) plus `cache/manifest-summaries/<id>.json` for install size, and find the launcher exe under `%LOCALAPPDATA%\Epic Games\Launcher`. Legacy .item detection is unchanged.
+- **Tunnel host self-lockout.** `scripts/online-host.mjs` now passes `MASHFORGE_HOST_TOKEN` to the server env so its graceful-shutdown call is authenticated when a token is configured (previously it would always 403 and fall back to force-kill).
+- **UI flicker.** Page refreshes (GameLibrary and 11 other pages/panels) no longer flip back to skeleton loaders after first load; content stays visible while refreshing.
+
+### Verification
+- `npm run typecheck`, `npm run build`, `npm run test:server` (incl. new v157 eglv2 tests), `npm run test:arena`, `npm run test:audits`.
+- Live local backend re-test (auth, Epic/Steam scan, projects, uploads, catalog, agents, lobbies, WebSocket, shutdown guards).
+- ONLINE: attempt evidence in TEST-REPORT-v1.5.7-rc.md - cloudflared quick-tunnel hostnames failed to publish in 9/10 tries from this PC (NXDOMAIN); ngrok/bore/SSH relays unavailable without account/key. No ONLINE pass claimed.
+
+
 ## 1.5.6 - Epic launch + rescan fixes (2026-12-30)
 
 ### Fixed

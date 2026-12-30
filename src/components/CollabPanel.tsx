@@ -43,7 +43,6 @@ export function CollabPanel({ project, onProjectChange }: CollabPanelProps) {
   const [proposalFiles, setProposalFiles] = useState<{ path: string; content: string; delete: boolean }[]>([{ path: "", content: "", delete: false }]);
 
   const loadSession = useCallback(async () => {
-    setLoading(true);
     setError(null);
     try {
       const res = await apiClient.collabSession(project.id);

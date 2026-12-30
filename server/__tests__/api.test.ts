@@ -183,7 +183,7 @@ before(async () => {
     host: "127.0.0.1",
     dataDir: path.join(tempDir, "data"),
     seedDir: process.env.MASHFORGE_TEST_SEED_DIR || path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
-    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
+    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] }, env: { ...process.env, EPIC_STATE_DIR: "", LOCALAPPDATA: "" },
     quiet: true,
   });
   baseUrl = server.url;
@@ -1283,7 +1283,9 @@ test("gameScan: parses Steam/Epic/GOG/Riot/Xbox installs and maps them to catalo
   assert.equal(withDemo.find((g) => g.slug === skyrim!.slug)!.source, "steam", "real installs override demo");
   assert.equal(withDemo.filter((g) => g.installed && g.source === "demo").length, 5);
 
-  const empty = await scanGames({ roots: { steam: [], epic: [], gog: [], riot: [], xbox: [] } });
+  const emptyStateDir = path.join(tempDir, "empty-eglv2");
+  await fsp.mkdir(emptyStateDir, { recursive: true });
+  const empty = await scanGames({ roots: { steam: [], epic: [], gog: [], riot: [], xbox: [] }, env: { ...process.env, EPIC_STATE_DIR: emptyStateDir, LOCALAPPDATA: emptyStateDir } });
   assert.deepEqual(empty, []);
 });
 
@@ -1294,7 +1296,7 @@ test("network info reports LAN mode and ICE servers", async () => {
     dataDir: path.join(tempDir, "data-net"),
     seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
     quiet: true,
-    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
+    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] }, env: { ...process.env, EPIC_STATE_DIR: "", LOCALAPPDATA: "" },
   });
   try {
     const res = await fetch(`${lan.url}/api/network`);
@@ -1324,7 +1326,7 @@ test("staticDir SPA fallback, CORS, and graceful close", async () => {
     dataDir: path.join(tempDir, "data2"),
     seedDir: path.join(repoRoot, "server", "__tests__", "fixtures", "seed"),
     staticDir,
-    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] },
+    scanRoots: { steam: [], epic: [], gog: [], riot: [], xbox: [] }, env: { ...process.env, EPIC_STATE_DIR: "", LOCALAPPDATA: "" },
     quiet: true,
   });
   try {
