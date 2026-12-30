@@ -2,9 +2,20 @@
 
 MashForge is a local-first desktop workspace for game mashups and mods: discover mashups, press **Play** once, keep everything in your **Library**, build new mods with your coding agent in **Create**, and play with friends through **MashForge Net** invite-link lobbies and voice chat — all inside one app.
 
-MashForge 1.5.2 keeps the sleek dark **Cobalt Crimson** identity: cobalt-blue and crimson-red gradients, a distinct anvil badge mark, rounded glass panels, a horizontal top navigation with a Tools menu, one-click **Quick Play**, **Surprise me**, and **Quick lobby** actions, and cover art for all 72 games in the library. MashForge runs its own bundled local backend and starts with one built-in test mashup, **MashForge Test Lab**, for exercising online lobbies, voice, Arena, install, and publishing; no third-party backend or catalog is called at runtime. The 1.4.1 universal Agent Harness provider expansion remains intact: **Capy** (primary, official REST API), **DeepAI Code** (secondary, installed CLI), **FreeCode** (third, FreeCode Desktop automation), and **Freebuff** (fourth, interactive CLI) are **ACCEPTED** with real execution evidence; Capy acceptance used real device-mode execution with the free `particle/particle-1` model because the organization has no Capy credits or plan. The 1.4.0 network authentication, verification evidence, audit certification, and 1.3 agent-independent modding workspace remain intact.
+MashForge 1.5.4 keeps the sleek dark **Cobalt Crimson** identity: cobalt-blue and crimson-red gradients, a distinct anvil badge mark, rounded glass panels, a horizontal top navigation with a Tools menu, one-click **Quick Play**, **Surprise me**, and **Quick lobby** actions, and cover art for all 72 games in the library. MashForge runs its own bundled local backend and starts with one built-in test mashup, **MashForge Test Lab**, for exercising online lobbies, voice, Arena, install, and publishing; no third-party backend or catalog is called at runtime. The 1.4.1 universal Agent Harness provider expansion remains intact: **Capy** (primary, official REST API), **DeepAI Code** (secondary, installed CLI), **FreeCode** (third, FreeCode Desktop automation), and **Freebuff** (fourth, interactive CLI) are **ACCEPTED** with real execution evidence; Capy acceptance used real device-mode execution with the free `particle/particle-1` model because the organization has no Capy credits or plan. The 1.4.0 network authentication, verification evidence, audit certification, and 1.3 agent-independent modding workspace remain intact.
 
 > Independent project for personal use. Catalog metadata and media are provided for personal use. Proprietary game-patching engines, bundled AI models, and third-party game files are not included.
+
+## What's new in 1.5.4
+
+- **Live shared server sync & onboarding fixes** — the live shared server now serves the current `1.5.4` UI and backend (no longer serving the older `1.5.2` onboarding page that hid the network password field), and `DEFAULT_SHARED_SERVER_URL` points to `https://myspace-direct-proposal-mpeg.trycloudflare.com`.
+- **Short & duplicate handle fix** — `handleize` pads short display names to at least 3 characters and lets the server auto-generate unique handles when not customized, preventing `INVALID_HANDLE` and `HANDLE_TAKEN` failures on signup.
+- **Packaging** — `MashForge-Setup-1.5.4.exe`, `MashForge-Portable-1.5.4.exe`, and `release/win-unpacked/MashForge.exe`; the frozen `v1.5.3-rc` and earlier assets remain unchanged.
+
+## What's new in 1.5.3
+
+- **Reliability, security & two-player polish** — synchronous `app:config` IPC for accurate remote mode detection, `deeplink:ready` handshake, remote `/api/health` probing and unreachable-server recovery dialog, authenticated WebSocket upgrades with origin checks, lobby launch authorization checks, ICE restart and output-device selection for voice chat, `.bak` store recovery, graceful host shutdown with tunnel health probing, and a React error boundary.
+- **Packaging** — `MashForge-Setup-1.5.3.exe`, `MashForge-Portable-1.5.3.exe`, and `release/win-unpacked/MashForge.exe`; the frozen `v1.5.2-rc` and earlier assets remain unchanged.
 
 ## What's new in 1.5.2
 
