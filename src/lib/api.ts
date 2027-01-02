@@ -162,21 +162,48 @@ function xhrRequest<T>(
   body: Document | XMLHttpRequestBodyInit | null,
   headers: Record<string, string>,
   onProgress?: (percent: number) => void,
+  signal?: AbortSignal,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new ApiError(0, "ABORTED", "Upload cancelled"));
+      return;
+    }
     const xhr = new XMLHttpRequest();
+    const onAbort = () => {
+      try {
+        xhr.abort();
+      } catch {
+        /* ignore */
+      }
+      reject(new ApiError(0, "ABORTED", "Upload cancelled"));
+    };
+    if (signal) signal.addEventListener("abort", onAbort, { once: true });
     xhr.open(method, url);
+    xhr.timeout = 120_000;
     const token = getSessionToken();
     if (token) xhr.setRequestHeader("Authorization", `Bearer ${token}`);
     for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && onProgress) onProgress(Math.round((event.loaded / event.total) * 100));
     };
-    xhr.timeout = 10 * 60 * 1000; // large mods over a tunnel can be slow; fail loudly instead of hanging forever
-    xhr.onerror = () => reject(new ApiError(0, "NETWORK", "Network error while uploading. The shared server may be offline or the connection dropped - check that the host PC is online, then try again."));
-    xhr.ontimeout = () => reject(new ApiError(0, "UPLOAD_TIMEOUT", "Upload timed out after 10 minutes. The connection may have dropped; check the server is reachable and try again."));
-    xhr.onabort = () => reject(new ApiError(0, "ABORTED", "Upload cancelled"));
+    const cleanup = () => {
+      if (signal) signal.removeEventListener("abort", onAbort);
+    };
+    xhr.onerror = () => {
+      cleanup();
+      reject(new ApiError(0, "NETWORK", "Network error while uploading. Check your connection to the MashForge server and try again."));
+    };
+    xhr.ontimeout = () => {
+      cleanup();
+      reject(new ApiError(0, "TIMEOUT", "Upload timed out while waiting for the MashForge server."));
+    };
+    xhr.onabort = () => {
+      cleanup();
+      reject(new ApiError(0, "ABORTED", "Upload cancelled"));
+    };
     xhr.onload = () => {
+      cleanup();
       let data: unknown = null;
       try {
         data = xhr.responseText ? JSON.parse(xhr.responseText) : null;
@@ -188,10 +215,95 @@ function xhrRequest<T>(
         return;
       }
       const err = (data as { error?: { code?: string; message?: string } } | null)?.error;
-      reject(new ApiError(xhr.status, err?.code || `HTTP_${xhr.status}`, err?.message || `Request failed (${xhr.status})`));
+      const fallbackMsg =
+        xhr.status === 413
+          ? "The upload is larger than the server or tunnel allows in one request."
+          : `Request failed (${xhr.status})`;
+      reject(new ApiError(xhr.status, err?.code || `HTTP_${xhr.status}`, err?.message || fallbackMsg));
     };
     xhr.send(body);
   });
+}
+
+const CHUNKED_THRESHOLD_BYTES = 4 * 1024 * 1024;
+const DEFAULT_UPLOAD_CHUNK_BYTES = 4 * 1024 * 1024;
+
+function isRetryableUploadError(err: unknown): boolean {
+  if (!(err instanceof ApiError)) return false;
+  if (err.code === "ABORTED") return false;
+  if (err.code === "NETWORK" || err.code === "TIMEOUT") return true;
+  return err.status >= 500 || err.status === 429;
+}
+
+async function sleep(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function uploadChunkedFile(
+  file: Blob,
+  fileName: string,
+  options: { gameSlug?: string; adapterId?: string; installRoot?: string; projectId?: string },
+  onProgress?: (percent: number) => void,
+  signal?: AbortSignal,
+): Promise<{ inspection: UploadInspection }> {
+  const init = await api<{ uploadId: string; chunkSize: number; totalChunks: number }>("/api/uploads/chunked/init", {
+    method: "POST",
+    body: {
+      fileName,
+      sizeBytes: file.size,
+      chunkSize: DEFAULT_UPLOAD_CHUNK_BYTES,
+      gameSlug: options.gameSlug,
+      adapterId: options.adapterId,
+      installRoot: options.installRoot,
+      projectId: options.projectId,
+    },
+    signal,
+  });
+  let uploadedBytes = 0;
+  try {
+    for (let index = 0; index < init.totalChunks; index += 1) {
+      if (signal?.aborted) throw new ApiError(0, "ABORTED", "Upload cancelled");
+      const start = index * init.chunkSize;
+      const end = Math.min(file.size, start + init.chunkSize);
+      const chunk = file.slice(start, end);
+      let lastErr: unknown = null;
+      for (let attempt = 0; attempt < 3; attempt += 1) {
+        try {
+          await xhrRequest<{ ok: boolean }>(
+            "PUT",
+            `/api/uploads/chunked/${encodeURIComponent(init.uploadId)}/chunk?index=${index}`,
+            chunk,
+            { "Content-Type": "application/octet-stream" },
+            (pct) => {
+              if (onProgress && file.size > 0) {
+                const loaded = uploadedBytes + Math.round((pct / 100) * chunk.size);
+                onProgress(Math.min(99, Math.round((loaded / file.size) * 100)));
+              }
+            },
+            signal,
+          );
+          lastErr = null;
+          break;
+        } catch (err) {
+          lastErr = err;
+          if (!isRetryableUploadError(err) || attempt === 2) throw err;
+          await sleep(600 * (attempt + 1));
+        }
+      }
+      if (lastErr) throw lastErr;
+      uploadedBytes += chunk.size;
+      if (onProgress && file.size > 0) onProgress(Math.min(99, Math.round((uploadedBytes / file.size) * 100)));
+    }
+    const result = await api<{ inspection: UploadInspection }>(`/api/uploads/chunked/${encodeURIComponent(init.uploadId)}/complete`, {
+      method: "POST",
+      signal,
+    });
+    if (onProgress) onProgress(100);
+    return result;
+  } catch (err) {
+    void api(`/api/uploads/chunked/${encodeURIComponent(init.uploadId)}`, { method: "DELETE" }).catch(() => undefined);
+    throw err;
+  }
 }
 
 async function fileToBase64(file: File): Promise<string> {
@@ -203,6 +315,70 @@ async function fileToBase64(file: File): Promise<string> {
     binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
   }
   return btoa(binary);
+}
+
+const CRC32_TABLE = (() => {
+  const table = new Uint32Array(256);
+  for (let i = 0; i < 256; i += 1) {
+    let c = i;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[i] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes: Uint8Array): number {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i += 1) c = CRC32_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+async function buildStoreZipBlob(files: { path: string; file: File }[]): Promise<Blob> {
+  const encoder = new TextEncoder();
+  const parts: BlobPart[] = [];
+  const central: BlobPart[] = [];
+  let offset = 0;
+  for (const item of files) {
+    const cleanPath = item.path.replace(/\\/g, "/").replace(/^\/+/, "");
+    const nameBytes = encoder.encode(cleanPath);
+    const data = new Uint8Array(await item.file.arrayBuffer());
+    const crc = crc32(data);
+    const localHeader = new ArrayBuffer(30);
+    const lv = new DataView(localHeader);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);
+    lv.setUint16(6, 0x0800, true);
+    lv.setUint16(8, 0, true);
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, data.length, true);
+    lv.setUint32(22, data.length, true);
+    lv.setUint16(26, nameBytes.length, true);
+    parts.push(localHeader, nameBytes, data);
+
+    const centralHeader = new ArrayBuffer(46);
+    const cv = new DataView(centralHeader);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, data.length, true);
+    cv.setUint32(24, data.length, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint32(42, offset, true);
+    central.push(centralHeader, nameBytes);
+    offset += 30 + nameBytes.length + data.length;
+  }
+  const centralSize = central.reduce((sum, part) => sum + (part instanceof ArrayBuffer ? part.byteLength : (part as Uint8Array).byteLength), 0);
+  const end = new ArrayBuffer(22);
+  const ev = new DataView(end);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, centralSize, true);
+  ev.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], { type: "application/zip" });
 }
 
 export const apiClient = {
@@ -287,11 +463,15 @@ export const apiClient = {
   removeEpicManifests: (path: string) =>
     api<{ launchers: import("../../shared/types").LauncherInfo[]; library: LibraryGamesResponse }>("/api/library/epic/manifests", { method: "DELETE", body: { path } }),
 
-  inspectUpload: (
+  inspectUpload: async (
     file: File,
     options: { gameSlug?: string; adapterId?: string; installRoot?: string; projectId?: string } = {},
     onProgress?: (percent: number) => void,
+    signal?: AbortSignal,
   ) => {
+    if (file.size > CHUNKED_THRESHOLD_BYTES) {
+      return uploadChunkedFile(file, file.name, options, onProgress, signal);
+    }
     const headers: Record<string, string> = {
       "Content-Type": "application/octet-stream",
       "x-file-name": encodeURIComponent(file.name),
@@ -300,29 +480,37 @@ export const apiClient = {
     if (options.adapterId) headers["x-adapter-id"] = options.adapterId;
     if (options.installRoot) headers["x-install-root"] = options.installRoot;
     if (options.projectId) headers["x-project-id"] = options.projectId;
-    const attempt = (retriesLeft: number): Promise<{ inspection: UploadInspection }> =>
-      xhrRequest<{ inspection: UploadInspection }>("POST", "/api/uploads/inspect", file, headers, onProgress).catch((err) => {
-        const transient = err instanceof ApiError && (err.status === 0 || err.status === 502 || err.status === 503 || err.status === 504);
-        if (!transient || retriesLeft <= 0) throw err;
-        onProgress?.(0);
-        return new Promise((resolve) => setTimeout(resolve, 1500)).then(() => attempt(retriesLeft - 1));
-      });
-    return attempt(2);
+    try {
+      return await xhrRequest<{ inspection: UploadInspection }>("POST", "/api/uploads/inspect", file, headers, onProgress, signal);
+    } catch (err) {
+      if (isRetryableUploadError(err) && !signal?.aborted) {
+        return uploadChunkedFile(file, file.name, options, onProgress, signal);
+      }
+      throw err;
+    }
   },
   inspectFolder: async (
     name: string,
     files: { path: string; file: File }[],
-    options: { gameSlug?: string; adapterId?: string; installRoot?: string } = {},
+    options: { gameSlug?: string; adapterId?: string; installRoot?: string; projectId?: string } = {},
     onProgress?: (percent: number) => void,
+    signal?: AbortSignal,
   ) => {
+    const totalBytes = files.reduce((sum, item) => sum + item.file.size, 0);
+    if (totalBytes > 3 * 1024 * 1024) {
+      const zipBlob = await buildStoreZipBlob(files);
+      const safeName = `${(name || "folder").replace(/[^a-zA-Z0-9._-]+/g, "_")}.zip`;
+      return uploadChunkedFile(zipBlob, safeName, options, onProgress, signal);
+    }
     const payload = {
       name,
       gameSlug: options.gameSlug,
       adapterId: options.adapterId,
       installRoot: options.installRoot,
+      projectId: options.projectId,
       files: await Promise.all(files.map(async (item) => ({ path: item.path, base64: await fileToBase64(item.file) }))),
     };
-    return xhrRequest<{ inspection: UploadInspection }>("POST", "/api/uploads/folder", JSON.stringify(payload), { "Content-Type": "application/json" }, onProgress);
+    return xhrRequest<{ inspection: UploadInspection }>("POST", "/api/uploads/folder", JSON.stringify(payload), { "Content-Type": "application/json" }, onProgress, signal);
   },
   commitUpload: (id: string, input: UploadCommitInput) =>
     api<UploadCommitResult>(`/api/uploads/${encodeURIComponent(id)}/commit`, { method: "POST", body: input }),

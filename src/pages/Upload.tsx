@@ -85,8 +85,11 @@ export function Upload() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useApp();
+  const isLoopbackHost = ["localhost", "127.0.0.1", "::1", "[::1]"].includes(window.location.hostname);
+  const isRemoteServer = window.mashforge ? window.mashforge.isRemoteServer : !isLoopbackHost;
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const folderInputRef = useRef<HTMLInputElement | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
   const [games, setGames] = useState<Game[]>([]);
   const [adapters, setAdapters] = useState<AdapterInfo[]>([]);
   const [projects, setProjects] = useState<ModProject[]>([]);
@@ -148,10 +151,13 @@ export function Upload() {
   useEffect(() => {
     if (!selected) return;
     const inspection = selected.inspection;
-    setGameSlug(inspection.suggestedGameSlug || "");
-    setAdapterId(inspection.detectedAdapterId || "");
+    if (inspection.suggestedGameSlug) setGameSlug(inspection.suggestedGameSlug);
+    else if (mode !== "add-to-project") setGameSlug("");
+    if (inspection.detectedAdapterId) setAdapterId(inspection.detectedAdapterId);
+    else if (mode !== "add-to-project") setAdapterId("");
     setName(inspection.suggestedName || "");
-    setInstallRoot(inspection.suggestedInstallRoot || "");
+    if (inspection.suggestedInstallRoot) setInstallRoot(inspection.suggestedInstallRoot);
+    else if (mode !== "add-to-project") setInstallRoot("");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected?.inspection.id]);
 
@@ -160,24 +166,38 @@ export function Upload() {
     setSelectedId(inspection.id);
   };
 
+  const cancelUpload = () => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+  };
+
   const inspectFiles = async (files: File[]) => {
     if (files.length === 0) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
     setBusy(true);
     try {
       for (const file of files) {
+        if (controller.signal.aborted) break;
         setUploadProgress({ name: file.name, percent: 0 });
         try {
           const res = await apiClient.inspectUpload(
             file,
             { gameSlug: gameSlug || undefined, adapterId: adapterId || undefined, installRoot: installRoot || undefined, projectId: mode === "add-to-project" ? projectId : undefined },
             (percent) => setUploadProgress({ name: file.name, percent }),
+            controller.signal,
           );
           addInspection(res.inspection);
         } catch (err) {
+          if (controller.signal.aborted) {
+            toast({ kind: "info", title: "Upload cancelled", text: file.name });
+            break;
+          }
           toast({ kind: "error", title: `Could not inspect ${file.name}`, text: err instanceof Error ? err.message : undefined });
         }
       }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
       setUploadProgress(null);
     }
@@ -185,18 +205,34 @@ export function Upload() {
 
   const inspectFolderFiles = async (folderName: string, files: { path: string; file: File }[]) => {
     if (files.length === 0) return;
+    const controller = new AbortController();
+    abortRef.current = controller;
     setBusy(true);
+    setUploadProgress({ name: folderName, percent: 0 });
     try {
-      const res = await apiClient.inspectFolder(folderName, files, {
-        gameSlug: gameSlug || undefined,
-        adapterId: adapterId || undefined,
-        installRoot: installRoot || undefined,
-      });
+      const res = await apiClient.inspectFolder(
+        folderName,
+        files,
+        {
+          gameSlug: gameSlug || undefined,
+          adapterId: adapterId || undefined,
+          installRoot: installRoot || undefined,
+          projectId: mode === "add-to-project" ? projectId : undefined,
+        },
+        (percent) => setUploadProgress({ name: folderName, percent }),
+        controller.signal,
+      );
       addInspection(res.inspection);
     } catch (err) {
-      toast({ kind: "error", title: "Could not inspect folder", text: err instanceof Error ? err.message : undefined });
+      if (controller.signal.aborted) {
+        toast({ kind: "info", title: "Upload cancelled", text: folderName });
+      } else {
+        toast({ kind: "error", title: "Could not inspect folder", text: err instanceof Error ? err.message : undefined });
+      }
     } finally {
+      if (abortRef.current === controller) abortRef.current = null;
       setBusy(false);
+      setUploadProgress(null);
     }
   };
 
@@ -282,7 +318,11 @@ export function Upload() {
       <div className="page-head">
         <div className="page-head-left">
           <h1 className="page-title">Upload & Import</h1>
-          <p className="page-sub">Bring in mod archives, ZIPs, project folders, textures, configuration, and localization files. Everything is inspected locally before you commit it — nothing is uploaded to an online server and uploaded files are never executed automatically.</p>
+          <p className="page-sub">
+            {isRemoteServer
+              ? "Bring in mod archives, ZIPs, project folders, textures, configuration, and localization files. Large uploads transfer in 4 MB chunks with automatic retry and are inspected on your shared MashForge server before import. Uploaded files are never executed automatically."
+              : "Bring in mod archives, ZIPs, project folders, textures, configuration, and localization files. Everything is inspected locally before you commit it — uploaded files are never executed automatically."}
+          </p>
         </div>
         <div className="page-actions">
           <button className="btn btn-secondary" onClick={() => navigate("/games")}>
@@ -324,14 +364,19 @@ export function Upload() {
             <FolderUp size={15} /> Choose folder
           </button>
         </div>
-        <div className="upload-dropzone-note"><Info size={13} /> Local only. Do not upload a complete commercial game installation; import mods and project files instead.</div>
+        <div className="upload-dropzone-note"><Info size={13} /> {isRemoteServer ? "Sent to your shared MashForge server in safe chunks." : "Local only."} Do not upload a complete commercial game installation; import mods and project files instead.</div>
       </div>
 
       {uploadProgress && (
         <div className="panel upload-progress-panel">
           <div className="row-between">
             <strong><LoaderCircle size={15} className="spin" /> Inspecting {uploadProgress.name}</strong>
-            <span className="muted small">{uploadProgress.percent}%</span>
+            <div className="row" style={{ gap: 10 }}>
+              <span className="muted small">{uploadProgress.percent}%</span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={cancelUpload}>
+                Cancel
+              </button>
+            </div>
           </div>
           <div className="detail-progress-bar" style={{ marginTop: 8 }}>
             <span style={{ width: `${Math.max(3, uploadProgress.percent)}%` }} />

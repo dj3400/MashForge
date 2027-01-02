@@ -282,7 +282,7 @@ function senderWindow(event) {
 function registerIpc() {
   ipcMain.on("app:config", (event) => {
     event.returnValue = {
-      appVersion: app.getVersion() || process.env.npm_package_version || "1.5.4",
+      appVersion: app.getVersion() || process.env.npm_package_version || "1.5.8",
       isRemoteServer: isRemoteMode,
     };
   });

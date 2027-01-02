@@ -1,5 +1,29 @@
 # Changelog
 
+## 1.5.8 — chunked resilient uploads and discovery URL validation (2027-01-01)
+
+### Fixed
+
+- **Chunked, resilient mod uploads.** Added `POST /api/uploads/chunked/init`, `PUT /api/uploads/chunked/:id/chunk`, `POST /api/uploads/chunked/:id/complete`, and `DELETE /api/uploads/chunked/:id` (`server/uploads.ts`, `server/routes.ts`). Files over 4 MB and folders over 3 MB (packed as STORE ZIPs in-browser) now upload in 4 MB chunks with automatic retry, progress reporting, and cancellation — avoiding Cloudflare Tunnel's 100 MB per-request limit and transient network errors.
+- **Restart-safe upload staging.** Persisted staged upload metadata (`.inspection.json`) to disk so upload previews remain committable across server restarts, while preserving the 1.5.5 `flushNow()` durability fix.
+- **Shared server discovery validation.** `scripts/online-host.mjs` now strictly validates HTTPS tunnel URLs before writing/committing/pushing `public-server.json` (never publishes `"url": null`) and uses exponential backoff on failed pushes, while preserving the 1.5.7 `waitForPublicHealth` check and HTTP graceful shutdown.
+- **CORS, upload UI & messaging.** Exposed `Content-Disposition` and `x-mashforge-*` headers via `Access-Control-Expose-Headers`, preserved target `gameSlug`/`adapterId` when adding files to an existing project, wired `projectId`/`onProgress`/`AbortSignal` through folder uploads, and updated local vs remote server messages.
+
+### Verification
+
+- `npm run typecheck`, `npm run build`, `npm run test:server` (95/95, including `v155`, `v156`, `v157`, and new `v158` regression tests), `npm run test:arena` (18/18), and `npm run test:audits` (23/23) pass.
+- `npm run test:e2e` passes 66/66 with 0 page errors.
+- Packaged 1.5.8 local smoke: `release/win-unpacked/MashForge.exe` launched with `MASHFORGE_LOCAL_ONLY=1` and isolated `MASHFORGE_USER_DATA_DIR`, title `MashForge | Mashups and Mods`, health `{ ok: true, version: "1.5.8" }`.
+- Packaged 1.5.8 auto-discovery smoke: automatically connected to `http://127.0.0.1:8787/onboarding` with title `MashForge | Mashups and Mods`.
+- Live shared server verified on both `http://127.0.0.1:8787` and `https://albert-disabled-ministry-bringing.trycloudflare.com` with `version: "1.5.8"` and all 3 existing profiles (`Dj3400`, `Player 279`, `Riden141`) intact.
+- Packaging: `MashForge-Setup-1.5.8.exe` (146,726,175 bytes, SHA-256 `C1CD3F8F510E4F0BA2EF94C3668C755D0DD647090DF6AFA38C39949D2E8D358E`), `MashForge-Portable-1.5.8.exe` (134,027,810 bytes, SHA-256 `6BC3983E460B23CCE1379C5FD7ACA7944EEF2BFDC94A050C640ADAA4B38D0951`), and `release/win-unpacked/MashForge.exe` (250,926,080 bytes, SHA-256 `859BFE7A19C2BD6E062FD23E7060E8F0A881CFF349AF9A4378DB4E3137B44ADD`), unsigned.
+
+### Includes everything from 1.5.5–1.5.7
+
+- Durable uploads and Windows-safe HTTP graceful host shutdown (`1.5.5`).
+- Epic launcher protocol launch, Epic manifest validation, and rescan clearing removed list (`1.5.6`).
+- New Epic launcher (`eglv2`) support, tunnel host hardening, and UI flicker fixes (`1.5.7`).
+
 ## 1.5.7 - new Epic launcher support, tunnel host fix, flicker fix (2026-12-30)
 
 ### Fixed

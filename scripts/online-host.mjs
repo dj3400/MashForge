@@ -194,8 +194,28 @@ function startServer(publicUrl) {
   log("Server started on", localUrl, "public", publicUrl);
 }
 
+function isValidPublicUrl(raw) {
+  if (typeof raw !== "string" || !raw.trim()) return false;
+  try {
+    const parsed = new URL(raw.trim());
+    return parsed.protocol === "https:" && Boolean(parsed.hostname) && parsed.hostname.includes(".");
+  } catch {
+    return false;
+  }
+}
+
+let lastPushAttemptAt = 0;
+let pushBackoffMs = 5000;
+
 function publishDiscovery(url) {
+  if (!isValidPublicUrl(url)) {
+    log("Skipping discovery publish: invalid tunnel URL", url);
+    return;
+  }
   if (lastPublishedUrl === url) return;
+  const now = Date.now();
+  if (now - lastPushAttemptAt < pushBackoffMs) return;
+  lastPushAttemptAt = now;
   let current = null;
   try { current = JSON.parse(fs.readFileSync(discoveryFile, "utf8")); } catch {}
   const needsWrite = !current || current.url !== url || current.localUrl !== localUrl;
@@ -205,6 +225,7 @@ function publishDiscovery(url) {
   }
   if (process.env.MASHFORGE_AUTO_PUBLISH === "0") {
     lastPublishedUrl = url;
+    pushBackoffMs = 5000;
     log("Discovery file updated locally (auto publish disabled)");
     return;
   }
@@ -223,8 +244,10 @@ function publishDiscovery(url) {
   log("Discovery published:", add.status, commit.status, push.status, (push.stderr || "").trim().slice(-200));
   if (push.status === 0) {
     lastPublishedUrl = url;
+    pushBackoffMs = 5000;
   } else {
-    log("Discovery push failed; will retry on next tick.");
+    pushBackoffMs = Math.min(pushBackoffMs * 2, 120000);
+    log(`Discovery push failed; retrying in ${Math.round(pushBackoffMs / 1000)}s.`);
   }
 }
 
@@ -289,29 +312,33 @@ async function ensureHost() {
       tunnelUrl = null;
       await startTunnel();
     }
-    if (!serverProc || serverPublicUrl !== tunnelUrl) {
+    const activeTunnelUrl = tunnelUrl;
+    if (!isValidPublicUrl(activeTunnelUrl)) {
+      throw new Error("Tunnel did not yield a valid HTTPS URL");
+    }
+    if (!serverProc || serverPublicUrl !== activeTunnelUrl) {
       await stopServerGracefully(serverProc);
       serverProc = null;
-      startServer(tunnelUrl);
+      startServer(activeTunnelUrl);
       const healthy = await waitForHealth(localUrl, 15000);
       if (!healthy) {
         throw new Error(`Local MashForge server on ${localUrl} failed to become healthy`);
       }
     }
-    const publicHealthy = await waitForPublicHealth(tunnelUrl, 180000);
+    const publicHealthy = await waitForPublicHealth(activeTunnelUrl, 180000);
     if (!publicHealthy) {
       // This hostname never published (seen repeatedly with quick tunnels:
       // ~1 in 6 publishes). Restarting gives a fresh name a chance to
       // publish, while discovery keeps pointing at the last verified URL.
-      log(`Public tunnel URL ${tunnelUrl} never published within 180s; restarting tunnel for a fresh hostname. Last verified URL remains published: ${lastVerifiedUrl || '(none)'}`);
+      log(`Public tunnel URL ${activeTunnelUrl} never published within 180s; restarting tunnel for a fresh hostname. Last verified URL remains published: ${lastVerifiedUrl || '(none)'}`);
       killTree(tunnelProc);
       tunnelProc = null;
       tunnelUrl = null;
       tunnelStartedAt = 0;
       return;
     }
-    lastVerifiedUrl = tunnelUrl;
-    publishDiscovery(tunnelUrl);
+    lastVerifiedUrl = activeTunnelUrl;
+    publishDiscovery(activeTunnelUrl);
   } catch (err) {
     log("Host error:", err && err.message ? err.message : String(err));
   } finally {

@@ -17,7 +17,7 @@ function subscribe(channel, callback) {
   };
 }
 
-let appConfig = { appVersion: "1.5.5", isRemoteServer: false };
+let appConfig = { appVersion: "1.5.8", isRemoteServer: false };
 try {
   const cfg = ipcRenderer.sendSync("app:config");
   if (cfg && typeof cfg === "object") {

@@ -36,6 +36,25 @@ interface StagedUpload {
   inspection: UploadInspection;
 }
 
+interface ChunkedUploadMeta {
+  id: string;
+  profileId: string;
+  dir: string;
+  fileName: string;
+  sizeBytes: number;
+  chunkSize: number;
+  totalChunks: number;
+  receivedChunks: number[];
+  gameSlug: string | null;
+  adapterId: string | null;
+  installRoot: string | null;
+  projectId: string | null;
+  createdAt: string;
+}
+
+const DEFAULT_CHUNK_SIZE = 4 * 1024 * 1024;
+const MAX_CHUNK_SIZE = 16 * 1024 * 1024;
+const MIN_CHUNK_SIZE = 64 * 1024;
 const MAX_UPLOAD_BYTES = 200 * 1024 * 1024;
 const MAX_ARCHIVE_ENTRIES = 2000;
 const MAX_ARCHIVE_UNCOMPRESSED = 100 * 1024 * 1024;
@@ -392,6 +411,7 @@ export class UploadManager {
   private readonly mods: ModManager;
   private readonly dataDir: string;
   private readonly staged = new Map<string, StagedUpload>();
+  private readonly chunked = new Map<string, ChunkedUploadMeta>();
 
   constructor(options: UploadManagerOptions) {
     this.store = options.store;
@@ -401,6 +421,196 @@ export class UploadManager {
 
   private uploadDir(profileId: string, uploadId: string): string {
     return path.join(this.dataDir, "uploads", profileId, uploadId);
+  }
+
+  private chunkedDir(profileId: string, uploadId: string): string {
+    return path.join(this.dataDir, "uploads", profileId, `chunked-${uploadId}`);
+  }
+
+  private async persistStagedMeta(staged: StagedUpload): Promise<void> {
+    try {
+      const meta = {
+        id: staged.id,
+        profileId: staged.profileId,
+        fileName: staged.fileName,
+        isFolder: Boolean(staged.folderFiles),
+        folderFilePaths: staged.folderFiles ? staged.folderFiles.map((f) => f.path) : null,
+        inspection: staged.inspection,
+      };
+      await fsp.writeFile(path.join(staged.dir, ".inspection.json"), JSON.stringify(meta, null, 2), "utf8");
+    } catch {
+      // non-fatal; in-memory map still holds it
+    }
+  }
+
+  private async tryLoadStagedFromDisk(profileId: string, id: string): Promise<StagedUpload | null> {
+    if (!/^[a-zA-Z0-9_-]{8,80}$/.test(id)) return null;
+    const dir = this.uploadDir(profileId, id);
+    try {
+      const raw = await fsp.readFile(path.join(dir, ".inspection.json"), "utf8");
+      const meta = JSON.parse(raw) as {
+        id: string;
+        profileId: string;
+        fileName: string;
+        isFolder?: boolean;
+        folderFilePaths?: string[] | null;
+        inspection: UploadInspection;
+      };
+      if (!meta || meta.id !== id || meta.profileId !== profileId || !meta.inspection) return null;
+      let filePath: string | null = null;
+      let folderFiles: { path: string; buffer: Buffer }[] | null = null;
+      if (meta.isFolder && Array.isArray(meta.folderFilePaths)) {
+        folderFiles = [];
+        for (const rel of meta.folderFilePaths) {
+          const safe = normalizeRelativePath(rel);
+          if (!safe) continue;
+          const target = safeJoin(dir, safe);
+          const buffer = await fsp.readFile(target);
+          folderFiles.push({ path: safe, buffer });
+        }
+      } else {
+        const candidate = safeJoin(dir, sanitizeFileName(meta.fileName));
+        await fsp.access(candidate);
+        filePath = candidate;
+      }
+      const restored: StagedUpload = {
+        id,
+        profileId,
+        dir,
+        fileName: sanitizeFileName(meta.fileName),
+        filePath,
+        folderFiles,
+        inspection: meta.inspection,
+      };
+      this.staged.set(id, restored);
+      return restored;
+    } catch {
+      return null;
+    }
+  }
+
+  async initChunkedUpload(
+    profile: Profile,
+    input: {
+      fileName: string;
+      sizeBytes: number;
+      chunkSize?: number;
+      gameSlug?: string | null;
+      adapterId?: string | null;
+      installRoot?: string | null;
+      projectId?: string | null;
+    },
+  ): Promise<{ uploadId: string; chunkSize: number; totalChunks: number }> {
+    const sizeBytes = Number(input.sizeBytes);
+    if (!Number.isFinite(sizeBytes) || sizeBytes <= 0) fail(400, "EMPTY_UPLOAD", "The uploaded file is empty");
+    if (sizeBytes > MAX_UPLOAD_BYTES) fail(413, "UPLOAD_TOO_LARGE", "Uploads are limited to 200 MB");
+    const requestedChunk = Number(input.chunkSize ?? DEFAULT_CHUNK_SIZE);
+    const chunkSize = Number.isFinite(requestedChunk)
+      ? Math.max(MIN_CHUNK_SIZE, Math.min(MAX_CHUNK_SIZE, Math.floor(requestedChunk)))
+      : DEFAULT_CHUNK_SIZE;
+    const totalChunks = Math.ceil(sizeBytes / chunkSize);
+    const uploadId = crypto.randomUUID();
+    const dir = this.chunkedDir(profile.id, uploadId);
+    await fsp.mkdir(dir, { recursive: true });
+    const meta: ChunkedUploadMeta = {
+      id: uploadId,
+      profileId: profile.id,
+      dir,
+      fileName: sanitizeFileName(input.fileName),
+      sizeBytes,
+      chunkSize,
+      totalChunks,
+      receivedChunks: [],
+      gameSlug: input.gameSlug?.trim() || null,
+      adapterId: input.adapterId?.trim() || null,
+      installRoot: input.installRoot?.trim() || null,
+      projectId: input.projectId?.trim() || null,
+      createdAt: nowIso(),
+    };
+    await fsp.writeFile(path.join(dir, ".meta.json"), JSON.stringify(meta, null, 2), "utf8");
+    this.chunked.set(uploadId, meta);
+    return { uploadId, chunkSize, totalChunks };
+  }
+
+  private async getChunkedMeta(profile: Profile, uploadId: string): Promise<ChunkedUploadMeta> {
+    const cached = this.chunked.get(uploadId);
+    if (cached && cached.profileId === profile.id) return cached;
+    if (/^[a-zA-Z0-9_-]{8,80}$/.test(uploadId)) {
+      const dir = this.chunkedDir(profile.id, uploadId);
+      try {
+        const meta = JSON.parse(await fsp.readFile(path.join(dir, ".meta.json"), "utf8")) as ChunkedUploadMeta;
+        if (meta && meta.id === uploadId && meta.profileId === profile.id) {
+          this.chunked.set(uploadId, meta);
+          return meta;
+        }
+      } catch {
+        // fall through
+      }
+    }
+    fail(404, "UPLOAD_NOT_FOUND", "Upload session not found or expired");
+  }
+
+  async writeChunk(
+    profile: Profile,
+    uploadId: string,
+    index: number,
+    buffer: Buffer,
+  ): Promise<{ ok: true; index: number; receivedChunks: number; totalChunks: number }> {
+    const meta = await this.getChunkedMeta(profile, uploadId);
+    if (!Number.isInteger(index) || index < 0 || index >= meta.totalChunks) {
+      fail(400, "INVALID_CHUNK_INDEX", `Chunk index must be between 0 and ${meta.totalChunks - 1}`);
+    }
+    if (!Buffer.isBuffer(buffer) || buffer.length === 0) fail(400, "EMPTY_CHUNK", "Uploaded chunk is empty");
+    if (buffer.length > meta.chunkSize + 1024) fail(413, "CHUNK_TOO_LARGE", "Chunk exceeds the configured chunk size");
+    const chunkPath = path.join(meta.dir, `part-${String(index).padStart(6, "0")}.bin`);
+    await fsp.writeFile(chunkPath, buffer);
+    if (!meta.receivedChunks.includes(index)) {
+      meta.receivedChunks.push(index);
+      meta.receivedChunks.sort((a, b) => a - b);
+      await fsp.writeFile(path.join(meta.dir, ".meta.json"), JSON.stringify(meta, null, 2), "utf8");
+    }
+    return { ok: true, index, receivedChunks: meta.receivedChunks.length, totalChunks: meta.totalChunks };
+  }
+
+  async completeChunkedUpload(profile: Profile, uploadId: string): Promise<UploadInspection> {
+    const meta = await this.getChunkedMeta(profile, uploadId);
+    const parts: Buffer[] = [];
+    let total = 0;
+    for (let i = 0; i < meta.totalChunks; i += 1) {
+      const chunkPath = path.join(meta.dir, `part-${String(i).padStart(6, "0")}.bin`);
+      let part: Buffer;
+      try {
+        part = await fsp.readFile(chunkPath);
+      } catch {
+        fail(400, "MISSING_CHUNK", `Upload is incomplete: missing chunk ${i + 1} of ${meta.totalChunks}`);
+      }
+      total += part.length;
+      if (total > MAX_UPLOAD_BYTES) {
+        await this.abortChunkedUpload(profile, uploadId).catch(() => undefined);
+        fail(413, "UPLOAD_TOO_LARGE", "Uploads are limited to 200 MB");
+      }
+      parts.push(part);
+    }
+    const assembled = Buffer.concat(parts, total);
+    const inspection = await this.inspectBuffer(profile, {
+      fileName: meta.fileName,
+      buffer: assembled,
+      gameSlug: meta.gameSlug,
+      adapterId: meta.adapterId,
+      installRoot: meta.installRoot,
+      projectId: meta.projectId,
+    });
+    await this.abortChunkedUpload(profile, uploadId).catch(() => undefined);
+    return inspection;
+  }
+
+  async abortChunkedUpload(profile: Profile, uploadId: string): Promise<void> {
+    const meta = this.chunked.get(uploadId);
+    if (meta && meta.profileId !== profile.id) fail(404, "UPLOAD_NOT_FOUND", "Upload session not found");
+    this.chunked.delete(uploadId);
+    if (/^[a-zA-Z0-9_-]{8,80}$/.test(uploadId)) {
+      await fsp.rm(this.chunkedDir(profile.id, uploadId), { recursive: true, force: true }).catch(() => undefined);
+    }
   }
 
   private duplicatesFor(profile: Profile, sha: string, name: string): UploadDuplicate[] {
@@ -708,13 +918,15 @@ export class UploadManager {
       errors,
       safeFallback,
     });
-    this.staged.set(id, { id, profileId: profile.id, dir, fileName, filePath, folderFiles: null, inspection });
+    const staged: StagedUpload = { id, profileId: profile.id, dir, fileName, filePath, folderFiles: null, inspection };
+    this.staged.set(id, staged);
+    await this.persistStagedMeta(staged);
     return inspection;
   }
 
   async inspectFolder(
     profile: Profile,
-    input: { name: string; files: { path: string; base64: string }[]; gameSlug?: string | null; adapterId?: string | null; installRoot?: string | null },
+    input: { name: string; files: { path: string; base64: string }[]; gameSlug?: string | null; adapterId?: string | null; installRoot?: string | null; projectId?: string | null },
   ): Promise<UploadInspection> {
     if (!Array.isArray(input.files) || input.files.length === 0) fail(400, "EMPTY_UPLOAD", "The folder is empty");
     if (input.files.length > MAX_FOLDER_FILES) fail(413, "UPLOAD_TOO_LARGE", `Folders are limited to ${MAX_FOLDER_FILES} files`);
@@ -790,8 +1002,13 @@ export class UploadManager {
       }
     }
     const hasCsproj = stripped.some((name) => name.endsWith(".csproj"));
+    let projectGameSlug: string | null = null;
+    if (input.projectId) {
+      const project = this.store.findModProject(profile.id, input.projectId);
+      if (project) projectGameSlug = project.gameSlug;
+    }
     let detectedAdapterId = "generic-overlay";
-    let suggestedGameSlug = input.gameSlug?.trim() || null;
+    let suggestedGameSlug = input.gameSlug?.trim() || projectGameSlug || null;
     let suggestedName = input.name.trim().slice(0, 80) || "Imported Folder";
     let suggestedRoot = input.installRoot?.trim() || null;
     if (manifest) {
@@ -873,7 +1090,9 @@ export class UploadManager {
       errors,
       safeFallback: null,
     });
-    this.staged.set(id, { id, profileId: profile.id, dir, fileName: `${sanitizeFileName(input.name || "folder")}.zip`, filePath: null, folderFiles, inspection });
+    const staged: StagedUpload = { id, profileId: profile.id, dir, fileName: `${sanitizeFileName(input.name || "folder")}.zip`, filePath: null, folderFiles, inspection };
+    this.staged.set(id, staged);
+    await this.persistStagedMeta(staged);
     return inspection;
   }
 
@@ -883,8 +1102,16 @@ export class UploadManager {
     return staged;
   }
 
+  async getStagedAsync(profile: Profile, id: string): Promise<StagedUpload> {
+    const staged = this.staged.get(id);
+    if (staged && staged.profileId === profile.id) return staged;
+    const restored = await this.tryLoadStagedFromDisk(profile.id, id);
+    if (!restored) fail(404, "UPLOAD_NOT_FOUND", "Upload preview not found or expired");
+    return restored;
+  }
+
   async commit(profile: Profile, id: string, input: UploadCommitInput): Promise<UploadCommitResult> {
-    const staged = this.getStaged(profile, id);
+    const staged = await this.getStagedAsync(profile, id);
     const inspection = staged.inspection;
     if (!inspection.canImport) fail(400, "UPLOAD_NOT_IMPORTABLE", inspection.errors.join(" ") || "This upload cannot be imported");
     const gameSlug = input.gameSlug?.trim();
@@ -992,7 +1219,7 @@ export class UploadManager {
   }
 
   async discard(profile: Profile, id: string): Promise<void> {
-    const staged = this.getStaged(profile, id);
+    const staged = await this.getStagedAsync(profile, id);
     await this.cleanup(staged);
   }
 }

@@ -1875,6 +1875,58 @@ export function createApiRouter(ctx: ApiContext): Router {
   );
 
   router.post(
+    "/uploads/chunked/init",
+    requireProfile,
+    wrap(async (req, res) => {
+      const body = bodyOf(req);
+      const fileName = typeof body.fileName === "string" && body.fileName.trim() ? body.fileName.trim() : "upload.bin";
+      const sizeBytes = Number(body.sizeBytes);
+      const chunkSize = body.chunkSize !== undefined ? Number(body.chunkSize) : undefined;
+      const result = await uploads.initChunkedUpload(req.profile!, {
+        fileName,
+        sizeBytes,
+        chunkSize,
+        gameSlug: typeof body.gameSlug === "string" ? body.gameSlug : null,
+        adapterId: typeof body.adapterId === "string" ? body.adapterId : null,
+        installRoot: typeof body.installRoot === "string" ? body.installRoot : null,
+        projectId: typeof body.projectId === "string" ? body.projectId : null,
+      });
+      res.status(201).json(result);
+    }),
+  );
+
+  router.put(
+    "/uploads/chunked/:id/chunk",
+    requireProfile,
+    express.raw({ type: () => true, limit: "16mb" }),
+    wrap(async (req, res) => {
+      const indexRaw = queryString(req.query.index) ?? req.header("x-chunk-index") ?? "";
+      const index = Number(indexRaw);
+      const buffer = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+      const result = await uploads.writeChunk(req.profile!, String(req.params.id ?? ""), index, buffer);
+      res.json(result);
+    }),
+  );
+
+  router.post(
+    "/uploads/chunked/:id/complete",
+    requireProfile,
+    wrap(async (req, res) => {
+      const inspection = await uploads.completeChunkedUpload(req.profile!, String(req.params.id ?? ""));
+      res.status(201).json({ inspection });
+    }),
+  );
+
+  router.delete(
+    "/uploads/chunked/:id",
+    requireProfile,
+    wrap(async (req, res) => {
+      await uploads.abortChunkedUpload(req.profile!, String(req.params.id ?? ""));
+      res.json({ ok: true });
+    }),
+  );
+
+  router.post(
     "/uploads/folder",
     requireProfile,
     wrap(async (req, res) => {
@@ -1892,6 +1944,7 @@ export function createApiRouter(ctx: ApiContext): Router {
         gameSlug: typeof body.gameSlug === "string" ? body.gameSlug : null,
         adapterId: typeof body.adapterId === "string" ? body.adapterId : null,
         installRoot: typeof body.installRoot === "string" ? body.installRoot : null,
+        projectId: typeof body.projectId === "string" ? body.projectId : null,
       });
       res.status(201).json({ inspection });
     }),
@@ -1901,7 +1954,7 @@ export function createApiRouter(ctx: ApiContext): Router {
     "/uploads/:id",
     requireProfile,
     wrap(async (req, res) => {
-      const staged = uploads.getStaged(req.profile!, String(req.params.id ?? ""));
+      const staged = await uploads.getStagedAsync(req.profile!, String(req.params.id ?? ""));
       res.json({ inspection: staged.inspection });
     }),
   );

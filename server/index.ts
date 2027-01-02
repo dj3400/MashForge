@@ -265,6 +265,10 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
       "Access-Control-Allow-Headers",
       "Content-Type, Authorization, x-file-name, x-game-slug, x-adapter-id, x-install-root, x-project-id",
     );
+    res.setHeader(
+      "Access-Control-Expose-Headers",
+      "Content-Disposition, x-mashforge-sha256, x-mashforge-version, x-mashforge-files, x-mashforge-executables",
+    );
     res.setHeader("Access-Control-Max-Age", "600");
     if (req.method === "OPTIONS") {
       res.status(204).end();
@@ -273,12 +277,13 @@ export async function startServer(options: StartServerOptions = {}): Promise<Sta
     next();
   });
   app.use("/api/uploads/inspect", express.raw({ type: () => true, limit: "200mb" }));
+  app.use("/api/uploads/chunked/:id/chunk", express.raw({ type: () => true, limit: "16mb" }));
   app.use("/api/uploads/folder", express.json({ limit: "200mb" }));
   app.use("/api/projects/import", express.json({ limit: "150mb" }));
   app.use("/api/agent-bridge/tasks", express.json({ limit: "150mb" }));
   app.use("/api/projects", express.json({ limit: "25mb" }));
   app.use((req, res, next) => {
-    if (req.path === "/api/uploads/inspect") {
+    if (req.path === "/api/uploads/inspect" || /^\/api\/uploads\/chunked\/[^/]+\/chunk$/.test(req.path)) {
       next();
       return;
     }

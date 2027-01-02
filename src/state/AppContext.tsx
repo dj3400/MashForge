@@ -229,7 +229,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
           setProfile(null);
         } else {
           console.error("bootstrap failed", err);
-          toast({ kind: "error", title: "Could not reach the local MashForge service", text: "Make sure the backend is running, then reload." });
+          toast({ kind: "error", title: "Could not reach the MashForge server", text: "Make sure the MashForge server is running, then reload." });
         }
       } finally {
         setBooting(false);
